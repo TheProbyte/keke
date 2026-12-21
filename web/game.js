@@ -32,7 +32,7 @@ function fresh() {
     orders: 0,
     served: 0,
     rush: 0,
-    heat: 0,
+    staff: 0,
     night: false,
     rank: 0,
     nextGift: 10,
@@ -66,16 +66,22 @@ function toast(msg) {
   void el.offsetWidth;
   el.className = "show";
 }
-function earn(offline = false, manual = false) {
+function earn(offline = false) {
   let now = Date.now(),
     elapsed = Math.max(0, (now - save.time) / 1000),
     sold = 0,
     total = 0;
+  // Only drinks finished inside the bonus window earn double, even across a reload.
+  const boostedSeconds = Math.min(
+    elapsed,
+    Math.max(0, (save.rush - save.time) / 1000),
+  );
   save.time = now;
   for (let i of active()) {
-    let [name, drink, period, value] = machines[i];
+    let [, , period, value] = machines[i];
+    const boosted = Math.floor((save.timers[i] + boostedSeconds) / period);
     let time = save.timers[i] + elapsed,
-      n = Math.floor(time / period) + (manual && i === save.main ? 1 : 0);
+      n = Math.floor(time / period);
     save.timers[i] = time % period;
     if (!n) continue;
     sold += n;
@@ -86,24 +92,12 @@ function earn(offline = false, manual = false) {
       if (offline || n > 1) value += chance * (milk ? 1 : 0.5);
       else if (Math.random() < chance) {
         value += milk ? 1 : 0.5;
-        drink = milk ? "Latte" : "Iced " + drink;
       }
     }
-    if (
-      manual &&
-      !menu &&
-      !panel &&
-      !home &&
-      !offline &&
-      n === 1 &&
-      drink !== machines[i][1]
-    )
-      toast(drink + "  " + cash(value));
-    total += n * value;
+    total += (n + boosted) * value;
   }
   if (sold) {
-    total *= rankBonus();
-    if (!offline && now < save.rush) total *= 2;
+    total *= rankBonus() * staffBonus();
     const tip = collectTip(sold);
 
     if (save.count < 50 && save.count + sold >= 50) {
@@ -114,7 +108,7 @@ function earn(offline = false, manual = false) {
     save.cash = Math.round((save.cash + total) * 100) / 100;
     if (offline) toast("You sold " + sold + " coffees while you were away!");
     else if (!menu && !home && !panel) {
-      sale(total, manual, tip);
+      sale(tip);
     }
   }
   if (!sold && offline) collectTip(0);
@@ -319,13 +313,8 @@ function page() {
     const info = document.createElement("div");
     info.className = "explanation";
     info.innerHTML =
-      "<div></div><small>Tap below to sell an extra cup.</small>";
-    const sell = button(
-      icon("cup") + "<div>Sell 1 cup <span></span></div>",
-      (e) => brew(e.clientX, e.clientY),
-      "action boost",
-    );
-    sell.setAttribute("aria-label", "Sell 1 cup");
+      '<div></div><div aria-hidden="true" class="meter"><i></i></div>';
+    const sell = pourControl();
     let upgrade = button("Upgrade", () => openPanel("Upgrade"), "upgrade");
     upgrade.setAttribute("aria-label", "Upgrade");
     f.append(info, sell, upgrade);
@@ -344,6 +333,7 @@ function closePanel() {
   checks = [];
 }
 function openPanel(title) {
+  cancelPour();
   const changed = panel !== title;
   panel = title;
   checks = [];
@@ -380,23 +370,47 @@ function openPanel(title) {
       home = true;
       page();
     });
-    add(icon("Recipes") + "Recipes", () => openPanel("Recipes"));
+
     add(icon("gear") + "Settings", () => openPanel("Settings"));
   } else if (title === "How to play") {
     list.innerHTML = `<div class="guide">
       <p><b>Let Keke sell.</b> Your machines earn cash even when the game is closed.</p>
-      <p><b>Sell 1 cup</b> adds an instant sale. Tap 12 times for 10 seconds of double cash.</p>
+      <p><b>Hold to pour.</b> Release in green for 25 seconds of double cash. A partial pour gives 8 seconds. Overflow earns no bonus.</p>
+      <p><b>Hire a barista</b> for permanent double income, even offline. Training adds another multiplier level. Pouring by hand is always optional.</p>
       <p><b>Upgrade</b> buys better machines. Main upgrades earn Dream Points to spend at Home.</p>
       <p><b>Tips come automatically.</b> Every completed order earns a cash bonus. Tap the cat’s gift for a bonus.</p>
     </div>`;
     add("Back to cart", closePanel);
   } else if (title === "Upgrade") {
     list.innerHTML =
-      "<small>Running now · " +
+      "<small>Base sales · " +
+      cash(perMinute()) +
+      "/min · " +
       active()
         .map((i) => machines[i][0])
         .join(" + ") +
       "</small>";
+    const price = staffCosts[save.staff];
+    if (price)
+      row(
+        "star",
+        save.staff ? "Train barista" : "Hire barista",
+        "Permanent " +
+          (staffBonus() + 1) +
+          "× sales, even offline" +
+          gain(perMinute() / staffBonus()),
+        "$" + price,
+        () => save.cash >= price,
+        () => {
+          save.cash -= price;
+          save.staff++;
+        },
+      );
+    else
+      list.insertAdjacentHTML(
+        "beforeend",
+        "<small>Barista · 5× automatic sales</small>",
+      );
     machines.forEach(([name, drink, period, value, cost, prev], i) => {
       if (!offered(i)) return;
       const main = prev !== undefined;
@@ -406,7 +420,14 @@ function openPanel(title) {
       row(
         "cup",
         name,
-        drink + " · $" + value + " / " + period + "s<br>" + note,
+        drink +
+          " · $" +
+          value +
+          " / " +
+          period +
+          "s<br>" +
+          note +
+          gain(perMinute([i]) - (main ? perMinute([prev]) : 0)),
         "$" + cost,
         () => offered(i) && save.cash >= cost,
         () => {
@@ -419,8 +440,7 @@ function openPanel(title) {
         },
       );
     });
-    if (save.main === 6 && !save.mods.includes("Milk"))
-      add("Unlock Milk for Matcha", () => openPanel("Recipes"));
+
     if (save.main === 6) {
       let maxed = save.rank === 5;
       row(
@@ -428,7 +448,10 @@ function openPanel(title) {
         "Cart rank " + save.rank,
         maxed
           ? "All five stars · 3.5× sale prices"
-          : "New canopy · " + (rankBonus() + 0.5) + "× sale prices · +1 DP",
+          : "New canopy · " +
+              (rankBonus() + 0.5) +
+              "× sale prices · +1 DP" +
+              gain((perMinute() * 0.5) / rankBonus()),
         maxed ? "Max" : "$" + rankCost(),
         () => !maxed && save.cash >= rankCost(),
         () => {
@@ -439,18 +462,24 @@ function openPanel(title) {
         },
       );
     }
-  } else if (title === "Recipes") {
+    list.insertAdjacentHTML("beforeend", "<b>Recipes</b>");
     if (save.main !== 6)
-      list.textContent = "Unlock Full Breville to use modifiers.";
+      list.insertAdjacentHTML(
+        "beforeend",
+        "<small>Unlock Full Breville for Milk and Ice.</small>",
+      );
     else
       for (let m of ["Milk", "Ice"]) {
         let on = save.mods.includes(m);
         row(
           "Recipes",
           m,
-          m === "Milk"
+          (m === "Milk"
             ? "10% Latte · +$1 · Enables Matcha"
-            : "5% Iced Espresso or Matcha · +$0.50",
+            : "5% Iced Espresso or Matcha · +$0.50") +
+            (on
+              ? ""
+              : gain(perMinute(active(), [...save.mods, m]) - perMinute())),
           on ? "Active" : "Unlock",
           () => !on,
           () => {
@@ -570,6 +599,7 @@ window.onkeydown = (e) => {
   if (e.key === "Escape") closePanel();
 };
 function sleep() {
+  cancelPour();
   earn();
   persist();
 }
@@ -581,7 +611,7 @@ function loop(t) {
   if (!document.hidden && t - last > 40) {
     earn();
     draw(t);
-    if (save.rush > Date.now() - 200 || $(".hot")) rushDisplay();
+    if (pouring || save.rush > Date.now() - 200 || $(".hot")) pourDisplay();
     last = t;
   }
   requestAnimationFrame(loop);

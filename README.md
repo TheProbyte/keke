@@ -1,6 +1,6 @@
 # Keke’s Origin
 
-[Download the Android v1.4 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
+[Download the Android v1.5 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
 
 A portrait pixel-art coffee cart game. Made for Android 8+ with an up-to-date Android System WebView. The app uses local HTML, JavaScript and canvas and works offline. The Android updater connects to GitHub only on request. The APK is signed with a local test key.
 
@@ -14,18 +14,19 @@ Install the linked APK over your existing GitHub download once. **Do not uninsta
 
 The app checks the published version in `downloads/update.json` on the main branch. It checks the downloaded APK's SHA-256, package, signing certificate and newer version before sharing the file with Android's installer. No GitHub account or storage permission is required.
 
-## The Lantern Update · 1.1
+## The coffee cart · 1.5
 
 Install the linked APK over the original GitHub download to keep your save. Both builds use the same signing certificate.
 
-- Tap 12 times for a 10-second double-pay rush. Coins and chimes follow your taps.
+- Hold to pour and release in green for 25 seconds of double cash. A short or late pour gives 8 seconds. Quick taps and overflows give no bonus.
+- Hire a barista for $120 to double all automatic income. Train them to reach 5×. The optional pour bonus stacks with this.
 - Tips are collected automatically. Two completed orders unlock moonlight in Settings. Each Night Market order gives a Dream Point.
 - Tap the gift above Mochi the cat after 10 cups, then every 24 cups after collection.
 - With Full Breville, buy up to five cart ranks in Upgrade for new canopies and permanent sale bonuses.
 
 ## Play
 
-Coffee sells automatically, even while you're away. Tap **Sell 1 cup** for an extra sale at the displayed price. Recipe bonuses can increase the payout. Each tap leaves all automatic timers running. Keke serves at the counter. Open **Menu → How to play** for a short guide. Buy new machines in **Upgrade**. After the Full Breville, unlock Milk and Ice in **Menu → Recipes**.
+Coffee sells automatically, even while you're away. Upgrade cards show the expected increase in dollars per minute before tips and temporary bonuses. Open **Menu → How to play** for a short guide. Buy machines and hire staff in **Upgrade**. Scroll to **Recipes** in the same panel to unlock Milk and Ice after buying the Full Breville.
 
 Main machine upgrades and your first 50 cups earn Dream Points. Use **Menu → Home → Furnish** to spend them. Tap the room to walk. Settings includes sound, a confirmed reset, and Secret Dev Settings for testing. Progress saves locally. Clearing app data or uninstalling erases progress.
 

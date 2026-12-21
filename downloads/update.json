@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "sha256": "243242ed7537593723e4ef89270b21e227bedcd4ecbb42e1f08f221cafe56e55",
-  "notes": "A simpler cart with Sell 1 cup, Upgrade and Menu. Keke collects tips automatically. Open Menu for How to play, Home, Recipes and Settings."
+  "versionCode": 6,
+  "versionName": "1.5",
+  "sha256": "7eb8a493c9490f193971538949496ea19ee73600c6ec8beecaf4b64466008634",
+  "notes": "A new cart based on the real Origin stall. Time a pour for bonus income, hire and train a barista for permanent earnings, and find recipes in Upgrades."
 }

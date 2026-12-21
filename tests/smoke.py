@@ -8,7 +8,7 @@ with sync_playwright() as p:
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.goto(os.getenv('GAME_URL','http://localhost:4173'))
  def tap(s):
-  if s in ("Settings","Recipes","Home"): t.get_by_role("button",name="Menu",exact=True).click()
+  if s in ("Settings","Home"): t.get_by_role("button",name="Menu",exact=True).click()
   t.get_by_role('button',name=s,exact=True).first.click()
  def js(s): return t.evaluate(s)
  def snap(s):
@@ -16,12 +16,12 @@ with sync_playwright() as p:
  tap('Play')
  t.wait_for_timeout(3100)
  assert js('save.cash')>=1
- tap('Recipes');assert 'Unlock Full' in t.inner_text('article');tap('Close')
+ tap('Upgrade');assert 'Unlock Full' in t.inner_text('article');tap('Close')
  tap('Settings');tap('Sound on');tap('Secret Dev Settings')
  for i in range(19):tap('+100 Cash')
  tap('Close');tap('Upgrade');snap('upgrade')
  for cost in [25,100,50,150,250,500]:tap('$'+str(cost))
- tap('Close');tap('Recipes');tap('Unlock');tap('Unlock');tap('Close')
+ tap('Unlock');tap('Unlock');tap('Close')
  tap('Upgrade');tap('$750');tap('Close');snap('full')
  assert js('active()')==[6,2,4,7]
  tap('Home');tap('Furnish')

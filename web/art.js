@@ -108,182 +108,6 @@ function leaves(x, y, w, h, pal) {
 }
 const green = ["#376259", "#53855a", "#8eb951", "#ccdb69"],
   blossom = ["#ae5060", "#e47783", "#ffacac", "#ffd0bd"];
-function tree(x, y, dir) {
-  for (let i = 0; i < 4; i++) {
-    let col = [ink, "#6f4042", "#995344", "#ba7752"][i],
-      s = 18 - i * 4;
-    line(x + i * 2, y - s, x + i * 2, y - 90, col, s);
-    line(
-      x + i * 2,
-      y - 44,
-      x + dir * 41 + i * 2,
-      y - 91,
-      col,
-      Math.ceil(s * 0.6),
-    );
-    line(
-      x + i * 2,
-      y - 66,
-      x - dir * 30 + i * 2,
-      y - 105,
-      col,
-      Math.ceil(s * 0.55),
-    );
-  }
-  for (let [a, b, w] of [
-    [-29, -98, 35],
-    [13, -103, 33],
-    [43, -108, 23],
-    [6, -130, 46],
-    [44, -134, 32],
-    [62, -126, 18],
-    [25, -153, 50],
-  ])
-    leaves(x + dir * a, y + b, w, 21, blossom);
-}
-function scenery() {
-  seed = 751;
-  let L = Math.ceil(W / 2);
-  sky(L);
-  const shoreSeed = seed;
-  waterfront(L);
-  seed = shoreSeed;
-  for (let x = -L; x < L; x += 19) leaves(x, 149, 13, 6, green);
-  r(-L, 149, W + 1, H, "#9abd58");
-  // Wooden railing
-  for (let y of [148, 158]) {
-    r(-L, y, W + 1, 5, "#73423b");
-    r(-L, y, W + 1, 2, "#e39a55");
-  }
-  for (let x = -L; x < L; x += 35) {
-    box(x, 144, 6, 29, "#ad6240");
-    r(x + 1, 145, 4, 3, sun);
-  }
-  for (let x = -L; x < L; x += 20) leaves(x, 174, 15, 7, green);
-  for (let s of [-1, 1]) {
-    tree((Math.min(L * 0.83, 147) + 32) * s - 8, 173, -s);
-    for (let x = 200; x < L + 60; x += 115) tree(x * s, 166, -s);
-  }
-  // Sunlit stone walk
-  for (let y = 184; y < H + 16; y += 12) {
-    let a = Math.min(L + 40, 112 + (y - 184) * 0.82);
-    for (let x = -a + rand() * 8; x < a; x += 27) {
-      let col = pick(["#fbd99f", "#f5cf96", "#ffe0a8", "#f9d197"]);
-      box(x, y, 28, 13, col, "#e5ae7c");
-      r(x + 2, y + 1, 24, 1, "#ffe6b7");
-      for (let i = 0; i < 5; i++)
-        r(x + 2 + rand() * 20, y + 3 + rand() * 7, rand() * 3, 1, "#edbc85");
-    }
-  }
-  for (let s of [-1, 1]) {
-    for (let y = 188; y < H + 15; y += 11) {
-      let x = s * (118 + (y - 184) * 0.79);
-      if (y > 259) x = s * Math.min(Math.abs(x), L - (y - 259) * 0.28 + 15);
-      for (let a = Math.abs(x); a < L + 18; a += 22)
-        leaves(a * s, y, 16, 8, green);
-    }
-    for (let j = 0; j < 220; j++) {
-      let x = rand() * L,
-        y = 176 + rand() * (H - 172);
-      if (
-        x <
-        Math.min(
-          112 + (y - 184) * 0.79,
-          y > 259 ? L - (y - 259) * 0.28 + 9 : L + 1,
-        )
-      )
-        continue;
-      oval(x * s, y, 2, 2, pick([pink, cream, sun]));
-      r(x * s, y, 1, 1, wood);
-    }
-  }
-  for (let i = 0; i < 250; i++)
-    r(
-      rand() * W - L,
-      188 + rand() * (H - 188),
-      3,
-      1,
-      pick(["#ffae98", "#ffe9c3"]),
-    );
-  oval(4, 202, 88, 13, "#cf946c");
-  // tent posts and canvas
-  for (let x of [-74, 71, -52, 49]) {
-    box(x, 102, 4, 104, "#aaa4a0");
-    r(x + 1, 103, 1, 101, cream);
-    box(x - 2, 202, 8, 5, "#756167");
-  }
-  r(-73, 105, 145, 13, "#bd8366");
-  for (let i = 0; i < 43; i++) {
-    let w = Math.round(3 + 73 * Math.pow(i / 42, 1.35));
-    r(-w - 2, 61 + i, 2 * w + 4, 3, "#674047");
-    r(-w, 61 + i, 2 * w + 1, 2, "#fffbee");
-    r(w * 0.48, 61 + i, w * 0.52 + 1, 2, "#e5cdbb");
-    r(-w, 61 + i, w * 0.26, 2, "#f7e6ce");
-    r(w * 0.32, 61 + i, 1, 2, "#f1dac4");
-  }
-  box(-79, 102, 159, 11, "#fff2da", "#68403d");
-  r(-77, 103, 155, 2, "#ffffff");
-  for (let x = -78; x < 78; x += 13) {
-    oval(x + 6, 111, 6, 4, "#784341");
-    oval(x + 6, 110, 6, 4, "#ecd0b7");
-    oval(x + 6, 109, 6, 4, "#fff1d6");
-  }
-  for (let s of [-1, 1])
-    for (let i = 0; i < 43; i++) {
-      let y = 115 + Math.round(Math.sin((i * Math.PI) / 42) * 8);
-      r((31 + i) * s, y, 1, 1, ink);
-      if (i % 9 === 5) {
-        r((31 + i) * s, y, 1, 4, ink);
-        oval((31 + i) * s, y + 5, 2, 3, "#ed9743");
-        oval((31 + i) * s, y + 4, 1, 2, "#fffec4");
-      }
-    }
-  tentDetails();
-  rankArt();
-  // fascia
-  box(-49, 92, 99, 21, "#864331");
-  box(-47, 94, 95, 17, "#b96739", "#ffcd80");
-  r(-45, 96, 91, 13, "#924632");
-  for (let s of [-1, 1]) {
-    r(s * 42 - 1, 101, 3, 3, sun);
-    r(s * 42, 100, 1, 5, sun);
-  }
-  // slatted cart
-  for (let x of [-49, 43]) box(x, 196, 8, 11, "#6b5556");
-  box(-55, 170, 110, 32, wood);
-  for (let j = 0; j < 5; j++) {
-    r(-53, 172 + j * 6, 106, 5, j % 2 ? "#b76439" : "#c87741");
-    r(-53, 172 + j * 6, 106, 1, "#ed9855");
-    for (let i = 0; i < 10; i++)
-      r(rand() * 95 - 50, 174 + j * 6, rand() * 7, 1, "#aa5535");
-  }
-  for (let x of [-54, 49]) box(x, 169, 6, 33, "#774037");
-  box(-59, 164, 118, 8, "#854334");
-  r(-58, 165, 116, 3, "#f1a955");
-  oval(0, 186, 14, 13, ink);
-  oval(0, 186, 13, 12, sun);
-  oval(0, 186, 11, 10, cream);
-  sprite(cup, -9, 177, {}, 2);
-  cartDetails();
-  for (let s of [-1, 1]) {
-    let x = s * 64;
-    box(x - 7, 192, 15, 14, "#c65e39");
-    box(x - 9, 190, 19, 5, "#f7954a");
-    leaves(x, 183, 7, 9, green);
-    for (let i = 0; i < 8; i++)
-      oval(
-        x + rand() * 14 - 7,
-        182 + rand() * 9,
-        2,
-        2,
-        pick([pink, sun, cream]),
-      );
-  }
-  // sidewalk menu
-  box(-76, 199, 32, 30, wood);
-  box(-74, 201, 28, 25, "#364548", "#ec985b");
-  for (let x of [-71, -51]) r(x, 228, 3, 3, ink);
-}
 function person(x, y, hair, shirt, step, keke = false) {
   oval(x, y, 11, 3, "#b97d63");
   c.save();
@@ -439,9 +263,6 @@ function resize() {
     decorateRoom();
   } else {
     scenery();
-    finishPlaza();
-    lettering("KEKE’S ORIGIN", 0, 99, "#fffabc", "#532035");
-    sprite(cup, -69, 205, { o: cream, w: "#364548", b: sun }, 2);
   }
   c = ctx;
 }
@@ -515,20 +336,20 @@ function paint(t) {
     return;
   }
   let seconds = t / 1000;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 6; i++) {
     let a = seconds + i * 54;
     r(
       Math.sin(a * 0.6) * 13 + ((i * 137 + seconds * 6) % W) - W / 2,
       (a * 11) % 265,
       2,
       2,
-      "#ffadac",
+      "#f9db79",
     );
   }
   cat(56, 221);
   catGift(seconds);
   if (save.night) fireflies(seconds);
-  breeze(seconds);
+
   c.save();
   c.beginPath();
   c.rect(-55, 115, 110, 49);
@@ -536,19 +357,39 @@ function paint(t) {
   c.translate(0, 2);
   barista(0, seconds);
   c.restore();
+  if (save.staff) {
+    c.save();
+    c.beginPath();
+    c.rect(-61, 120, 25, 44);
+    c.clip();
+    person(
+      -49,
+      168 + Math.round(Math.sin(seconds * 2)),
+      "#473442",
+      "#486360",
+      0,
+    );
+    box(-58, 136, 18, 4, canopy[save.rank]);
+    r(-59, 139, 12, 2, ink);
+    c.restore();
+  }
   machine(-26, 164, save.main);
-  if (save.main === 0) dripDetail();
-  plant(50, 164);
+  if (save.main === 0) {
+    box(-43, 141, 33, 14, "#c3cad3", "#3b3641");
+    r(-42, 142, 31, 3, "#f5f6f4");
+    r(-42, 150, 31, 3, "#919aaa");
+    r(-21, 146, 8, 2, "#a55746");
+    box(-40, 136, 12, 5, "#e2ab65");
+    for (let j = 0; j < 4; j++) r(-39 + j * 3, 136, 1, 5, "#936040");
+  }
+  plant(44, 164);
+  box(50, 154, 8, 10, "#443848");
+  r(51, 155, 6, 5, "#99c9d1");
   for (let [i, id] of [2, 4, 7].entries()) {
     let x = [16, 32, -51][i];
     if (save.side.includes(id)) machine(x, 164, id);
-    else if (i === 1) {
-      box(x - 6, 151, 12, 13, "#494254");
-      r(x - 4, 153, 8, 6, "#94ced0");
-      r(x - 3, 154, 4, 1, cream);
-      r(x - 2, 161, 4, 1, sun);
-    } else if (i === 2) pastryCase(x);
-    else sprite(cup, x - 4, 156);
+    else if (i === 2) sprite(cup, -54, 155);
+    else grinder(x);
   }
   for (let i = 0; i < 3; i++)
     r(
@@ -558,6 +399,14 @@ function paint(t) {
       3,
       "#ffffffbb",
     );
+  if (pouring) {
+    // Pour from the chrome spout while the player holds the control.
+    const fill = Math.min(1, (performance.now() - pouring.start) / 2000);
+    box(-9, 155, 11, 9, "#fff2d6");
+    r(-8, 163 - Math.floor(7 * fill), 9, Math.floor(7 * fill), "#9a5338");
+    r(-5, 149, 2, 13 - Math.floor(7 * fill), "#713825");
+    box(-11, 146, 8, 5, "#c6cacf");
+  }
   handoff();
   // Visitors walk in, wait at the cart and head out with a cup.
   for (let i = 0; i < 3; i++) {
@@ -582,73 +431,6 @@ function paint(t) {
   }
 }
 
-// Canvas seams, stitched trim and a little pennant at the peak.
-function tentDetails() {
-  for (let i = 0; i < 40; i++) {
-    let w = Math.floor(3 + 73 * Math.pow(i / 42, 1.35));
-    for (let sign of [-1, 1]) {
-      let x = sign * Math.floor(w * 0.57);
-      r(x, 61 + i, 2, 1, "#c57a6335");
-      r(x - 1, 61 + i, 1, 1, "#fffdf2");
-      if (i > 12) r(sign * (w - 2), 61 + i, 2, 1, "#dda18a");
-    }
-  }
-  for (let i = 0; i < 4; i++) {
-    let y = 90 + 3 * i;
-    for (let sign of [-1, 1])
-      line(sign * (36 + 5 * i), y, sign * (28 + 5 * i), y + 2, "#ffe4bf");
-  }
-  for (let x = -78; x < 78; x += 13) {
-    r(x + 2, 106, 9, 1, "#d99070");
-    r(x + 2, 108, 1, 3, "#d5ad8d");
-    r(x + 5, 110, 4, 1, "#ffffff");
-  }
-}
-function cartDetails() {
-  for (let side of [-1, 1]) {
-    let x = side * 51;
-    r(x - 1, 173, 2, 26, "#e79858");
-    r(x + 1, 176, 1, 19, "#552635");
-    for (let y of [175, 198]) r(x, y, 2, 2, sun);
-    box(side * 41 - 4, 201, 10, 7, ink);
-    r(side * 41 - 2, 202, 6, 4, "#7b5b51");
-    for (let j = 0; j < 8; j++) {
-      let a = side * (19 + 3 * j);
-      let b = 186 + Math.round(4 * Math.sin(j * 0.6));
-      r(a, b, 3, 1, "#ffd380");
-      if (j % 2 === 0) oval(a, b - 2, 1, 1, "#ffca68");
-    }
-  }
-  r(-51, 168, 102, 1, "#b55930");
-  r(-55, 165, 110, 1, "#ffe9aa");
-  for (let j = -42; j < 46; j += 12) r(j, 166, 6, 1, "#e68147");
-}
-function pastryCase(x) {
-  box(x - 9, 148, 19, 16, "#79afb4");
-  r(x - 8, 149, 17, 1, cream);
-  for (let y of [155, 161]) {
-    for (let i of [-4, 3]) {
-      oval(x + i, y - 2, 3, 2, wood);
-      oval(x + i, y - 3, 3, 1, "#ffb64d");
-      r(x + i - 1, y - 4, 2, 1, "#fff5ac");
-    }
-    r(x - 8, y, 17, 1, "#613547");
-  }
-  line(x - 7, 154, x - 3, 150, "#ffffff9a");
-  line(x + 2, 160, x + 7, 155, "#ffffffaa");
-  r(x - 8, 162, 17, 1, sun);
-}
-function dripDetail() {
-  box(-33, 138, 14, 6, "#84433c");
-  r(-32, 139, 12, 2, "#bde4e4");
-  r(-31, 139, 2, 3, cream);
-  r(-34, 145, 16, 1, "#fff8cb");
-  r(-35, 148, 18, 1, "#9f5b45");
-  r(-33, 152, 3, 6, "#9dced6");
-  r(-30, 155, 9, 2, "#c37640");
-  r(-29, 157, 6, 3, "#5b3033");
-  r(-29, 153, 1, 6, "#fff0cb");
-}
 function handoff() {
   const f = (performance.now() - lastSale) / 480;
   if (f < 0 || f >= 1) return;
@@ -656,36 +438,4 @@ function handoff() {
     y = Math.round(155 + 39 * f - 18 * Math.sin(Math.PI * f));
   sprite(cup, x - 4, y - 6);
   sparkle(x - 6, y - 5, cream, 2);
-}
-function waterfront(L) {
-  // Little tiled roofs and warm windows on the opposite shore.
-  for (let x = -L; x < L; x += 10) {
-    const y = 112 + Math.round(rand() * 6);
-    const color = save.night ? "#594476" : "#935573";
-    r(x, y, 9, 122 - y, color);
-    for (let j = 0; j < 3; j++)
-      r(x + j - 1, y - j, 11 - j * 2, 1, save.night ? "#382e66" : "#743e60");
-    for (let j = 1; j < 8; j += 3)
-      r(x + j, y + 2, 1, 2, rand() < 0.65 ? "#ffdc89" : "#c08080");
-    r(x + 1, 123 + rand() * 3, 4, 1, "#ffda9066");
-  }
-}
-function breeze(t) {
-  // Swaying leaf pennant, with each column on the pixel grid.
-  c.save();
-  c.translate(-64, 33);
-  r(0, 52, 1, 18, ink);
-  for (let x = 1; x <= 15; x++) {
-    const y = 52 + Math.round(Math.sin(x * 0.42 - t * 3));
-    const h = 8 - Math.floor(x * 0.42);
-    r(x, y, 1, h + 1, ink);
-    r(x, y + 1, 1, h - 1, "#ee6761");
-    if (x <= 4) r(x, y + 1, 1, 1, "#ffdaa4");
-  }
-  c.restore();
-  // Floating sun flecks on the water
-  for (let i = 0; i < 11; i++) {
-    const x = ((i * 37) % 126) - 63;
-    if (Math.sin(t * 3 + i) > 0.7) r(x, 129 + (i % 7), 3, 1, cream);
-  }
 }
