@@ -148,35 +148,7 @@ function tree(x, y, dir) {
 function scenery() {
   seed = 751;
   let L = Math.ceil(W / 2);
-  for (let i = 0; i < 13; i++)
-    r(
-      -L,
-      10 * i,
-      W + 1,
-      10,
-      "hsl(" + (199 - i) + ",79%," + (68 + i * 2) + "%)",
-    );
-  for (let i = 0; i < W / 45; i++)
-    cloud(rand() * W - L, 30 + rand() * 57, Math.floor(rand() * 10 + 4));
-  for (let j = 0; j < 3; j++)
-    for (let x = -L; x < L; x++) {
-      let h =
-        92 +
-        j * 11 +
-        Math.sin(x * 0.04 + j) * 9 +
-        Math.sin(x * 0.13) * 2 +
-        rand() * 3;
-      r(x, h, 1, 56, ["#93c6c4", "#73aeb2", "#57969a"][j]);
-    }
-  r(-L, 122, W + 1, 52, "#68bfd0");
-  for (let i = 0; i < W * 0.9; i++)
-    r(
-      rand() * W - L,
-      122 + rand() * 31,
-      rand() * 10 + 1,
-      1,
-      pick(["#9ce1df", "#fffad6", "#5db2cb"]),
-    );
+  sky(L);
   for (let x = -L; x < L; x += 19) leaves(x, 149, 13, 6, green);
   r(-L, 149, W + 1, H, "#9abd58");
   // Wooden railing
@@ -267,6 +239,7 @@ function scenery() {
         oval((31 + i) * s, y + 4, 1, 2, "#fffec4");
       }
     }
+  rankArt();
   // fascia
   box(-49, 92, 99, 21, "#864331");
   box(-47, 94, 95, 17, "#b96739", "#ffcd80");
@@ -447,8 +420,13 @@ function resize() {
     canvas.getContext("2d").translate(Math.floor(W / 2), 0);
   }
   c = bg.getContext("2d");
-  if (home) room();
-  else scenery();
+  if (home) {
+    room();
+    decorateRoom();
+  } else {
+    scenery();
+    finishPlaza();
+  }
   c = ctx;
 }
 let targetX = 0,
@@ -458,10 +436,19 @@ let targetX = 0,
 scene.onpointerdown = (e) => {
   if (menu || panel) return;
   let x = (e.clientX / innerWidth - 0.5) * W;
+  if (
+    !home &&
+    save.count >= save.nextGift &&
+    Math.abs(x - 56) < 16 &&
+    Math.abs((e.clientY * H) / innerHeight - 205) < 20
+  ) {
+    gift();
+    return;
+  }
   targetX = Math.max(home ? -65 : -39, Math.min(home ? 65 : 40, x));
   if (home)
     targetY = Math.max(218, Math.min(250, (e.clientY * H) / innerHeight));
-  else earn(false, 1);
+  else brew(e.clientX, e.clientY);
 };
 function cat(x, y) {
   oval(x, y, 11, 2, "#a9654c");
@@ -515,13 +502,15 @@ function draw(t) {
     );
   }
   cat(56, 221);
+  catGift(seconds);
+  fireflies(seconds);
   let x = kx + (moving ? 0 : Math.sin(seconds * 1.3) * 2);
   c.save();
   c.beginPath();
   c.rect(-55, 115, 110, 49);
   c.clip();
   c.translate(0, 2);
-  person(x, 172, "#613035", "#689855", step, true);
+  barista(x, seconds);
   c.restore();
   machine(-26, 164, save.main);
   plant(50, 164);
@@ -561,10 +550,13 @@ function draw(t) {
       ["#6499ad", "#db685a", "#a18ac4"][i],
       dx ? Math.sign(Math.sin(12 * seconds)) : 0,
     );
+    visitorHat(i, dx, y - (dx ? 1 : 0));
     if (p >= 7) sprite(cup, dx + 6, y - 15);
     if (!dx) {
       box(9, 192, 17, 14, cream);
-      sprite(cup, 13, 195);
+      if (performance.now() - lastSale < 850)
+        sprite(heart, 14, 196, { r: "#ff5760" });
+      else sprite(cup, 13, 195);
     }
   }
 }

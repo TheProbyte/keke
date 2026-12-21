@@ -1,3 +1,4 @@
+import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=__import__('shutil').which('chromium'),args=['--no-sandbox'])
@@ -5,7 +6,7 @@ with sync_playwright() as p:
  t.set_default_timeout(2500)
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
- t.goto('http://localhost:4173')
+ t.goto(os.getenv('GAME_URL','http://localhost:4173'))
  def tap(s): t.get_by_role('button',name=s,exact=True).first.click()
  def js(s): return t.evaluate(s)
  def snap(s):

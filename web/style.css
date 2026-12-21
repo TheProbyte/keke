@@ -222,7 +222,7 @@ small {
 }
 aside {
   position: fixed;
-  top: 13%;
+  top: 19%;
   left: 50%;
   transform: translateX(-50%);
   padding: 10px 15px;
@@ -257,12 +257,12 @@ aside.show {
 @keyframes toast {
   0% {
     opacity: 0;
-    top: 8%;
+    top: 16%;
   }
   10%,
   86% {
     opacity: 1;
-    top: 13%;
+    top: 19%;
     visibility: visible;
   }
   100% {
@@ -314,5 +314,135 @@ button:focus-visible {
   }
   nav button {
     font-size: 12px;
+  }
+}
+#brand {
+  position: fixed;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  text-align: center;
+  font: 700 min(15vw, 8vh)/0.8 Pixel;
+  letter-spacing: -0.04em;
+  color: #fff7cb;
+  -webkit-text-stroke: 0.11em #492639;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.07em #c45542,
+    0 0.115em #492639;
+  filter: drop-shadow(0 3px 0 #492639);
+}
+#brand em {
+  color: #ffd579;
+  font-style: normal;
+}
+#order {
+  position: fixed;
+  top: calc(3% + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  overflow: hidden;
+  padding: 5px 15px 10px;
+  min-height: 42px;
+  white-space: nowrap;
+  font: 700 16px Round;
+  background: #5b3040;
+  color: #fff4d3;
+  box-shadow:
+    inset 0 2px #a06055,
+    0 2px #422435;
+  border: 2px solid #442530;
+}
+#order svg {
+  width: 23px;
+  height: 23px;
+}
+#order i,
+.boost:after {
+  height: 6px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #ffcf53;
+  transition: width 0.15s;
+}
+#order.ready {
+  background: #ffe288;
+  color: #532936;
+  box-shadow:
+    inset 0 3px #fffbba,
+    0 3px #603839;
+  animation: bob 1.2s 1;
+}
+@keyframes bob {
+  50% {
+    transform: translate(-50%, -3px) scale(1.04);
+  }
+}
+.boost {
+  position: relative;
+  overflow: hidden;
+  min-width: min(74vw, 250px);
+  padding-bottom: 18px;
+}
+.boost:after {
+  content: "";
+  width: var(--full);
+  height: 9px;
+  background: #ffdc58;
+  box-shadow: inset 0 -3px #ec843d;
+}
+.hot {
+  background: #ffaf47;
+  box-shadow:
+    inset 0 4px #ffec83,
+    0 3px #813e38,
+    0 0 26px #fff661;
+}
+.particle {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+.particle svg {
+  width: 21px;
+  height: 21px;
+}
+.notify {
+  position: relative;
+}
+.notify:after {
+  position: absolute;
+  right: 10%;
+  top: 1px;
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #633342;
+  background: #ff6c42;
+}
+footer {
+  bottom: 2.5%;
+}
+nav {
+  box-shadow:
+    inset 0 -5px #d6a271,
+    inset 0 3px #fffcf2,
+    0 4px #452431,
+    0 8px 18px #52294355;
+}
+aside {
+  top: 20%;
+}
+@media (max-height: 735px) {
+  .boost {
+    padding-bottom: 12px;
+  }
+  #order {
+    top: calc(3% + 54px);
+    min-height: 38px;
+    font-size: 14px;
   }
 }
