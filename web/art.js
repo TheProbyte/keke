@@ -1,6 +1,8 @@
 // The plaza uses a fixed pixel grid with its origin at the cart's center.
-const ctx = scene.getContext("2d"),
+const frame = document.createElement("canvas"),
+  ctx = frame.getContext("2d"),
   bg = document.createElement("canvas");
+let outputWidth, outputHeight;
 let c = ctx,
   W,
   H,
@@ -34,12 +36,6 @@ function box(x, y, w, h, col, b = ink) {
   r(x + 1, y, w - 2, h, b);
   r(x, y + 1, w, h - 2, b);
   r(x + 1, y + 1, w - 2, h - 2, col);
-}
-function label(str, x, y, size, col) {
-  c.textAlign = "center";
-  c.font = "bold " + size + "px Pixel";
-  c.fillStyle = col;
-  c.fillText(str, x, y);
 }
 function sprite(rows, x, y, palette = {}, size = 1) {
   let colors = {
@@ -149,6 +145,9 @@ function scenery() {
   seed = 751;
   let L = Math.ceil(W / 2);
   sky(L);
+  const shoreSeed = seed;
+  waterfront(L);
+  seed = shoreSeed;
   for (let x = -L; x < L; x += 19) leaves(x, 149, 13, 6, green);
   r(-L, 149, W + 1, H, "#9abd58");
   // Wooden railing
@@ -239,12 +238,12 @@ function scenery() {
         oval((31 + i) * s, y + 4, 1, 2, "#fffec4");
       }
     }
+  tentDetails();
   rankArt();
   // fascia
   box(-49, 92, 99, 21, "#864331");
   box(-47, 94, 95, 17, "#b96739", "#ffcd80");
   r(-45, 96, 91, 13, "#924632");
-  label("Keke’s Origin", 0, 107, 13, cream);
   for (let s of [-1, 1]) {
     r(s * 42 - 1, 101, 3, 3, sun);
     r(s * 42, 100, 1, 5, sun);
@@ -265,6 +264,7 @@ function scenery() {
   oval(0, 186, 13, 12, sun);
   oval(0, 186, 11, 10, cream);
   sprite(cup, -9, 177, {}, 2);
+  cartDetails();
   for (let s of [-1, 1]) {
     let x = s * 64;
     box(x - 7, 192, 15, 14, "#c65e39");
@@ -280,9 +280,8 @@ function scenery() {
       );
   }
   // sidewalk menu
-  box(-72, 199, 25, 30, wood);
-  box(-70, 201, 21, 25, "#364548", "#ec985b");
-  label("MENU", -60, 209, 6, cream);
+  box(-76, 199, 32, 30, wood);
+  box(-74, 201, 28, 25, "#364548", "#ec985b");
   for (let j = 0; j < 3; j++) {
     r(-67, 212 + j * 4, 9 - j, 1, cream);
     r(-55, 212 + j * 4, 3, 1, sun);
@@ -406,7 +405,7 @@ function room() {
   oval(0, 232, 66, 22, "#af5c52");
   oval(0, 232, 63, 20, cream);
   oval(0, 232, 59, 18, "#ea876b");
-  label("Keke’s room", 0, 55, 12, wood);
+  lettering("Keke’s room", 0, 48, ink, cream);
 }
 function resize() {
   H = Math.min(
@@ -414,7 +413,26 @@ function resize() {
     Math.max(330, Math.floor((182 * innerHeight) / innerWidth)),
   );
   W = Math.ceil((innerWidth * H) / innerHeight);
-  for (let canvas of [scene, bg]) {
+  // Rasterize at device resolution without the browser's fractional CSS image filtering.
+  scene.width = Math.round(innerWidth * devicePixelRatio);
+  scene.height = Math.round(innerHeight * devicePixelRatio);
+  scene.getContext("2d").imageSmoothingEnabled = false;
+  const zoom = Math.round(scene.height / H);
+  outputWidth = scene.width;
+  outputHeight = scene.height;
+  if (
+    zoom > 0 &&
+    scene.width / zoom >= 168 &&
+    scene.height / zoom >= 320 &&
+    scene.height / zoom <= 415
+  ) {
+    W = Math.ceil(scene.width / zoom);
+    H = Math.ceil(scene.height / zoom);
+    outputWidth = W * zoom;
+    outputHeight = H * zoom;
+  }
+  logo();
+  for (let canvas of [frame, bg]) {
     canvas.width = W;
     canvas.height = H;
     canvas.getContext("2d").translate(Math.floor(W / 2), 0);
@@ -426,6 +444,8 @@ function resize() {
   } else {
     scenery();
     finishPlaza();
+    lettering("KEKE’S ORIGIN", 0, 99, "#fffabc", "#532035");
+    lettering("MENU", -60, 203, cream);
   }
   c = ctx;
 }
@@ -445,10 +465,16 @@ scene.onpointerdown = (e) => {
     gift();
     return;
   }
-  targetX = Math.max(home ? -65 : -39, Math.min(home ? 65 : 40, x));
-  if (home)
-    targetY = Math.max(218, Math.min(250, (e.clientY * H) / innerHeight));
-  else brew(e.clientX, e.clientY);
+  let y = (e.clientY * H) / innerHeight;
+  if (home) {
+    targetX = Math.max(-W / 2 + 12, Math.min(W / 2 - 12, x));
+    targetY = Math.max(
+      215,
+      Math.min(($("footer").offsetTop * H) / innerHeight - 4, y),
+    );
+  } else if (Math.abs(x) < 61 && y > 135 && y < 200) openPanel("Upgrade");
+  else if (Math.abs(x) < 22 && y >= 200 && y < 241) brew(e.clientX, e.clientY);
+  else if (x < -42 && x > -78 && y >= 197 && y < 232) openPanel("Recipes");
 };
 function cat(x, y) {
   oval(x, y, 11, 2, "#a9654c");
@@ -469,6 +495,10 @@ function cat(x, y) {
   );
 }
 function draw(t) {
+  paint(t);
+  scene.getContext("2d").drawImage(frame, 0, 0, outputWidth, outputHeight);
+}
+function paint(t) {
   let moving = Math.abs(kx - targetX) > 1 || Math.abs(ky - targetY) > 1;
   kx += Math.sign(targetX - kx) * Math.min(1.35, Math.abs(targetX - kx));
   ky += Math.sign(targetY - ky) * Math.min(1.35, Math.abs(targetY - ky));
@@ -504,15 +534,16 @@ function draw(t) {
   cat(56, 221);
   catGift(seconds);
   fireflies(seconds);
-  let x = kx + (moving ? 0 : Math.sin(seconds * 1.3) * 2);
+  breeze(seconds);
   c.save();
   c.beginPath();
   c.rect(-55, 115, 110, 49);
   c.clip();
   c.translate(0, 2);
-  barista(x, seconds);
+  barista(0, seconds);
   c.restore();
   machine(-26, 164, save.main);
+  if (save.main === 0) dripDetail();
   plant(50, 164);
   for (let [i, id] of [2, 4, 7].entries()) {
     let x = [16, 32, -51][i];
@@ -522,7 +553,8 @@ function draw(t) {
       r(x - 4, 153, 8, 6, "#94ced0");
       r(x - 3, 154, 4, 1, cream);
       r(x - 2, 161, 4, 1, sun);
-    } else sprite(cup, x - 4, 156);
+    } else if (i === 2) pastryCase(x);
+    else sprite(cup, x - 4, 156);
   }
   for (let id of active()) {
     let x = save.side.includes(id) ? { 2: 16, 4: 32, 7: -51 }[id] : -26;
@@ -538,6 +570,7 @@ function draw(t) {
       3,
       "#ffffffbb",
     );
+  handoff();
   // Visitors walk in, wait at the cart and head out with a cup.
   for (let i = 0; i < 3; i++) {
     let p = (seconds + i * 4) % 12,
@@ -558,5 +591,113 @@ function draw(t) {
         sprite(heart, 14, 196, { r: "#ff5760" });
       else sprite(cup, 13, 195);
     }
+  }
+}
+
+// Canvas seams, stitched trim and a little pennant at the peak.
+function tentDetails() {
+  for (let i = 0; i < 40; i++) {
+    let w = Math.floor(3 + 73 * Math.pow(i / 42, 1.35));
+    for (let sign of [-1, 1]) {
+      let x = sign * Math.floor(w * 0.57);
+      r(x, 61 + i, 2, 1, "#c57a6335");
+      r(x - 1, 61 + i, 1, 1, "#fffdf2");
+      if (i > 12) r(sign * (w - 2), 61 + i, 2, 1, "#dda18a");
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    let y = 90 + 3 * i;
+    for (let sign of [-1, 1])
+      line(sign * (36 + 5 * i), y, sign * (28 + 5 * i), y + 2, "#ffe4bf");
+  }
+  for (let x = -78; x < 78; x += 13) {
+    r(x + 2, 106, 9, 1, "#d99070");
+    r(x + 2, 108, 1, 3, "#d5ad8d");
+    r(x + 5, 110, 4, 1, "#ffffff");
+  }
+}
+function cartDetails() {
+  for (let side of [-1, 1]) {
+    let x = side * 51;
+    r(x - 1, 173, 2, 26, "#e79858");
+    r(x + 1, 176, 1, 19, "#552635");
+    for (let y of [175, 198]) r(x, y, 2, 2, sun);
+    box(side * 41 - 4, 201, 10, 7, ink);
+    r(side * 41 - 2, 202, 6, 4, "#7b5b51");
+    for (let j = 0; j < 8; j++) {
+      let a = side * (19 + 3 * j);
+      let b = 186 + Math.round(4 * Math.sin(j * 0.6));
+      r(a, b, 3, 1, "#ffd380");
+      if (j % 2 === 0) oval(a, b - 2, 1, 1, "#ffca68");
+    }
+  }
+  r(-51, 168, 102, 1, "#b55930");
+  r(-55, 165, 110, 1, "#ffe9aa");
+  for (let j = -42; j < 46; j += 12) r(j, 166, 6, 1, "#e68147");
+}
+function pastryCase(x) {
+  box(x - 9, 148, 19, 16, "#79afb4");
+  r(x - 8, 149, 17, 1, cream);
+  for (let y of [155, 161]) {
+    for (let i of [-4, 3]) {
+      oval(x + i, y - 2, 3, 2, wood);
+      oval(x + i, y - 3, 3, 1, "#ffb64d");
+      r(x + i - 1, y - 4, 2, 1, "#fff5ac");
+    }
+    r(x - 8, y, 17, 1, "#613547");
+  }
+  line(x - 7, 154, x - 3, 150, "#ffffff9a");
+  line(x + 2, 160, x + 7, 155, "#ffffffaa");
+  r(x - 8, 162, 17, 1, sun);
+}
+function dripDetail() {
+  box(-33, 138, 14, 6, "#84433c");
+  r(-32, 139, 12, 2, "#bde4e4");
+  r(-31, 139, 2, 3, cream);
+  r(-34, 145, 16, 1, "#fff8cb");
+  r(-35, 148, 18, 1, "#9f5b45");
+  r(-33, 152, 3, 6, "#9dced6");
+  r(-30, 155, 9, 2, "#c37640");
+  r(-29, 157, 6, 3, "#5b3033");
+  r(-29, 153, 1, 6, "#fff0cb");
+}
+function handoff() {
+  const f = (performance.now() - lastSale) / 480;
+  if (f < 0 || f >= 1) return;
+  const x = Math.round(5 + 13 * f),
+    y = Math.round(155 + 39 * f - 18 * Math.sin(Math.PI * f));
+  sprite(cup, x - 4, y - 6);
+  sparkle(x - 6, y - 5, cream, 2);
+}
+function waterfront(L) {
+  // Little tiled roofs and warm windows on the opposite shore.
+  for (let x = -L; x < L; x += 10) {
+    const y = 112 + Math.round(rand() * 6);
+    const color = save.night ? "#594476" : "#935573";
+    r(x, y, 9, 122 - y, color);
+    for (let j = 0; j < 3; j++)
+      r(x + j - 1, y - j, 11 - j * 2, 1, save.night ? "#382e66" : "#743e60");
+    for (let j = 1; j < 8; j += 3)
+      r(x + j, y + 2, 1, 2, rand() < 0.65 ? "#ffdc89" : "#c08080");
+    r(x + 1, 123 + rand() * 3, 4, 1, "#ffda9066");
+  }
+}
+function breeze(t) {
+  // Swaying leaf pennant, with each column on the pixel grid.
+  c.save();
+  c.translate(-64, 33);
+  r(0, 52, 1, 18, ink);
+  for (let x = 1; x <= 15; x++) {
+    const y = 52 + Math.round(Math.sin(x * 0.42 - t * 3));
+    const h = 8 - Math.floor(x * 0.42);
+    r(x, y, 1, h + 1, ink);
+    r(x, y + 1, 1, h - 1, "#ee6761");
+    if (x <= 4) r(x, y + 1, 1, 1, "#ffdaa4");
+  }
+  c.restore();
+  // Floating sun flecks on the water
+  for (let i = 0; i < 11; i++) {
+    const x = ((i * 37) % 126) - 63;
+    if (Math.sin(t * 3 + i) > 0.7) r(x, 129 + (i % 7), 3, 1, cream);
   }
 }

@@ -15,10 +15,10 @@ with sync_playwright() as p:
         t.get_by_role('button',name=name,exact=True).tap()
     tap('Play')
     for i in range(12):
-        tap('Brew faster')
+        tap('Sell 1 cup')
     assert js('save.rush>Date.now() && save.count>=4')
     tap('Claim $4')
-    js('earn(false,18)')
+    js('for(let i=0;i<6;i++)earn(false,true)')
     tap('Claim $8')
     assert js('save.orders===2 && save.night')
     t.touchscreen.tap(315,437)

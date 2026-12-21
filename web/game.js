@@ -65,7 +65,7 @@ function toast(msg) {
   void el.offsetWidth;
   el.className = "show";
 }
-function earn(offline = false, boost = 0) {
+function earn(offline = false, manual = false) {
   let now = Date.now(),
     elapsed = Math.max(0, (now - save.time) / 1000),
     sold = 0,
@@ -73,8 +73,8 @@ function earn(offline = false, boost = 0) {
   save.time = now;
   for (let i of active()) {
     let [name, drink, period, value] = machines[i];
-    let time = save.timers[i] + elapsed + boost,
-      n = Math.floor(time / period);
+    let time = save.timers[i] + elapsed,
+      n = Math.floor(time / period) + (manual && i === save.main ? 1 : 0);
     save.timers[i] = time % period;
     if (!n) continue;
     sold += n;
@@ -115,7 +115,7 @@ function earn(offline = false, boost = 0) {
       sale(total);
     }
   }
-  if (sold || offline || boost) {
+  if (sold || offline) {
     persist();
     if (panel) updateButtons();
   }
@@ -275,7 +275,7 @@ function page() {
   if (menu)
     f.append(
       button(
-        icon("play") + "Play",
+        icon("play") + wordmark("Play", 3),
         () => {
           menu = false;
           page();
@@ -287,11 +287,14 @@ function page() {
     f.append(
       button(
         icon(home ? "star" : "cup") +
-          (home ? "Furnish" : "<span>Brew faster</span>"),
+          (home
+            ? "Furnish"
+            : "<div><strong>Sell 1 cup <span></span></strong><small></small></div>"),
         (e) => (home ? openPanel("Furnishings") : brew(e.clientX, e.clientY)),
         home ? "action" : "action boost",
       ),
     );
+    if (!home) f.firstChild.setAttribute("aria-label", "Sell 1 cup");
     let nav = document.createElement("nav");
     for (let tab of ["Cart", "Upgrade", "Recipes", "Home"])
       nav.append(
@@ -308,6 +311,7 @@ function page() {
       );
     f.append(nav);
   }
+  if (menu) f.firstChild.setAttribute("aria-label", "Play");
   resize();
   hud();
 }
@@ -351,7 +355,7 @@ function openPanel(title) {
   }
   if (title === "Upgrade") {
     list.innerHTML =
-      "<small>Machines sell automatically. Tap Brew faster 12 times for a 2× rush. Each main upgrade earns 1 Dream Point.</small>";
+      "<small>Machines sell automatically. Sell 1 cup adds an instant sale. After 12 taps, earn double for 10 seconds. Each main upgrade earns 1 Dream Point.</small>";
     machines.forEach(([name, drink, period, value, cost, prev], i) => {
       let main = prev !== undefined || i === 0,
         owned = main ? save.main >= i : save.side.includes(i);
@@ -555,7 +559,7 @@ function loop(t) {
   }
   requestAnimationFrame(loop);
 }
-document.fonts.load("bold 14px Pixel").then(() => {
+document.fonts.load("bold 16px Round").then(() => {
   earn(true);
   page();
   requestAnimationFrame(loop);

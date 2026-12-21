@@ -215,6 +215,10 @@ function barista(x, t) {
     },
   );
   flower(-8, -17, "#ff9582");
+  r(-6, -18, 3, 1, "#9ad493");
+  r(4, -18, 4, 1, "#9ad493");
+  r(-4, -12, 1, 1, cream);
+  r(4, -12, 1, 1, cream);
   if (t % 4.5 < 0.17) {
     r(-4, -12, 2, 1, "#ffca92");
     r(4, -12, 2, 1, "#ffca92");
@@ -412,13 +416,22 @@ function rushDisplay() {
     "--full",
     (left ? left / 100 : (save.heat * 100) / 12) + "%",
   );
-  b.querySelector("span").textContent = left
-    ? "2× Rush · " + Math.ceil(left / 1000) + "s"
-    : "Brew faster";
+  const value = machines[save.main][3] * rankBonus() * (left ? 2 : 1);
+  const payout = "+" + cash(value).replace(/\.00$/, "");
+  const hint = left
+    ? "Double cash · " + Math.ceil(left / 1000) + "s left"
+    : 12 -
+      save.heat +
+      (save.heat === 11 ? " tap" : " taps") +
+      " to double cash";
+  if (b.querySelector("small").textContent !== hint)
+    b.querySelector("small").textContent = hint;
+  if (b.querySelector("span").textContent !== payout)
+    b.querySelector("span").textContent = payout;
 }
 function brew(x, y) {
   lastPress = performance.now();
-  earn(false, 1);
+  earn(false, true);
   if (save.rush <= Date.now()) {
     save.heat++;
     tone(

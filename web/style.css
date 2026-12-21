@@ -28,6 +28,7 @@ canvas {
   height: 100%;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 header,
 footer {
@@ -61,7 +62,7 @@ section {
   gap: 8px;
 }
 button {
-  font: 700 19px Pixel;
+  font: 700 18px Round;
   cursor: pointer;
   padding: 7px 12px 10px;
   min-height: 46px;
@@ -131,6 +132,7 @@ svg {
   height: 27px;
   flex: none;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 nav svg,
 .action svg {
@@ -181,7 +183,7 @@ section {
   min-height: 42px;
 }
 h2 {
-  font: 700 26px Pixel;
+  font: 700 25px Round;
   text-align: center;
   margin: 0 0 16px;
 }
@@ -239,7 +241,7 @@ aside.show {
   position: fixed;
   left: 54%;
   top: 56%;
-  font: 700 24px Pixel;
+  font: 700 22px Round;
   color: #ffffae;
   text-shadow:
     2px 2px #492732,
@@ -318,23 +320,17 @@ button:focus-visible {
 }
 #brand {
   position: fixed;
-  top: 4%;
-  left: 50%;
-  transform: translateX(-50%) rotate(-4deg);
-  text-align: center;
-  font: 700 min(15vw, 8vh)/0.8 Pixel;
-  letter-spacing: -0.04em;
+  top: 3%;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
   color: #fff7cb;
-  -webkit-text-stroke: 0.11em #492639;
-  paint-order: stroke fill;
-  text-shadow:
-    0 0.07em #c45542,
-    0 0.115em #492639;
-  filter: drop-shadow(0 3px 0 #492639);
+  pointer-events: none;
 }
-#brand em {
-  color: #ffd579;
-  font-style: normal;
+#brand svg + svg {
+  color: #ffd476;
+  margin-top: -1vh;
 }
 #order {
   position: fixed;
@@ -376,14 +372,14 @@ button:focus-visible {
 }
 @keyframes bob {
   50% {
-    transform: translate(-50%, -3px) scale(1.04);
+    transform: translateY(-3px) scale(1.04);
   }
 }
 .boost {
   position: relative;
   overflow: hidden;
-  min-width: min(74vw, 250px);
-  padding-bottom: 18px;
+  min-width: min(82vw, 285px);
+  padding: 7px 15px 14px;
 }
 .boost:after {
   content: "";
@@ -444,5 +440,58 @@ aside {
     top: calc(3% + 54px);
     min-height: 38px;
     font-size: 14px;
+  }
+}
+header,
+footer {
+  left: 0;
+  right: 0;
+  margin: auto;
+  transform: none;
+}
+#order {
+  left: 0;
+  right: 0;
+  transform: none;
+  margin: auto;
+  width: max-content;
+}
+.boost {
+  gap: 13px;
+}
+.boost strong {
+  font: 700 22px/1.15 Round;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boost span {
+  color: #fff8d5;
+  font-size: 18px;
+  background: #27593f;
+  border-radius: 10px;
+  padding: 3px 9px;
+}
+.boost small {
+  font: 700 14px/1.3 Round;
+  color: #214932;
+  margin-top: 2px;
+}
+.boost.hot small {
+  color: #603526;
+}
+.boost svg {
+  width: 37px;
+  height: 37px;
+}
+@media (max-height: 735px) {
+  .boost {
+    padding: 4px 12px 10px;
+  }
+  .boost strong {
+    font-size: 19px;
+  }
+  .boost small {
+    font-size: 13px;
   }
 }
