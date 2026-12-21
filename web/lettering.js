@@ -1,5 +1,7 @@
 // Hand-set five-column bitmap lettering. Rows are masks, top to bottom.
 const type = {
+  C: [14, 17, 16, 16, 16, 17, 14],
+  D: [30, 17, 17, 17, 17, 17, 30],
   K: [17, 18, 20, 24, 20, 18, 17],
   E: [31, 16, 16, 30, 16, 16, 31],
   S: [15, 16, 16, 14, 1, 1, 30],

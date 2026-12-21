@@ -271,7 +271,8 @@ function resize() {
     room();
     decorateRoom();
   } else {
-    scenery();
+    if (inside() && !menu) interior();
+    else scenery();
   }
   c = ctx;
 }
@@ -285,7 +286,7 @@ scene.onpointerdown = (e) => {
   if (
     !home &&
     save.count >= save.nextGift &&
-    Math.abs(x + 34) < 16 &&
+    Math.abs(x + (inside() ? 0 : 34)) < 16 &&
     Math.abs((e.clientY * H) / innerHeight - 205) < 20
   ) {
     gift();
@@ -344,6 +345,7 @@ function paint(t) {
     person(kx, ky, "#633538", "#7da361", step, true);
     return;
   }
+  if (inside() && !menu) return originFrame(t);
   let seconds = t / 1000;
   for (let i = 0; i < 6; i++) {
     let a = seconds + i * 54;

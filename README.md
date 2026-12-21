@@ -1,12 +1,18 @@
 # Keke’s Origin
 
-[Download the Android v1.7 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
+[Download the Android v1.8 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
 
 A portrait pixel-art coffee cart game. Made for Android 8+ with an up-to-date Android System WebView. The app uses local HTML, JavaScript and canvas and works offline. The Android updater connects to GitHub only on request. The APK is signed with a local test key.
 
 <img src="downloads/cart.png" width="300" alt="A customer paying for coffee at the starting stand">
 
 <img src="downloads/night.png" width="300" alt="Moonlight plaza during a double-pay rush">
+
+## Inside Origin · 1.8
+
+Finish all 12 renovations, five cart stars, staff training, machines and recipes to move into Origin automatically. Guests order on the right and pick up on the left. Your balances, equipment, room and tray carry over. Each of six new shop upgrades adds 25% of the shop’s opening sales rate and one Dream Point.
+
+<img src="downloads/origin.png" width="300" alt="Origin Coffee with pickup on the left and register on the right">
 
 ## In-app updates · 1.2
 

@@ -36,6 +36,7 @@ function fresh() {
     shop: 0,
     tray: {},
     receipts: {},
+    cafe: 0,
     night: false,
     rank: 0,
     nextGift: 10,
@@ -277,10 +278,22 @@ function page() {
   $("#money").hidden = menu || home;
   $("#points").hidden = menu || !home;
   const gear = $("#gear");
-  gear.innerHTML = menu ? icon("gear") : home ? "Back to cart" : "Menu";
+  gear.innerHTML = menu
+    ? icon("gear")
+    : home
+      ? inside()
+        ? "Back to Origin"
+        : "Back to cart"
+      : "Menu";
   gear.setAttribute(
     "aria-label",
-    menu ? "Settings" : home ? "Back to cart" : "Menu",
+    menu
+      ? "Settings"
+      : home
+        ? inside()
+          ? "Back to Origin"
+          : "Back to cart"
+        : "Menu",
   );
   gear.onclick = () => {
     if (home) {
@@ -357,11 +370,17 @@ function openPanel(title) {
     let b = button(text, () => {
       earn();
       if (condition()) {
+        const opening = !inside();
         action();
         celebrate(innerWidth / 2, innerHeight * 0.58);
         resize();
         persist();
-        openPanel(title);
+        if (opening && inside()) {
+          closePanel();
+          openShop();
+          toast("Welcome to Origin! Order on the right, pick up on the left.");
+          tone(880, 0.35, 0.35);
+        } else openPanel(title);
       }
     });
     checks.push(() => (b.disabled = !condition()));
@@ -384,7 +403,7 @@ function openPanel(title) {
       <p><b>Upgrade</b> buys better machines. Main upgrades earn Dream Points to spend at Home.</p>
       <p><b>Tips come automatically.</b> Every completed order earns a cash bonus. Tap the cat’s gift for a bonus.</p>
     </div>`;
-    add("Back to cart", closePanel);
+    add(inside() ? "Back to Origin" : "Back to cart", closePanel);
   } else if (title === "Upgrade") {
     list.innerHTML =
       "<small>Base sales · " +
@@ -394,6 +413,44 @@ function openPanel(title) {
         .map((i) => machines[i][0])
         .join(" + ") +
       "</small>";
+    if (inside()) {
+      list.innerHTML =
+        "<b>Origin Coffee</b><small>" +
+        cash(perMinute()) +
+        "/min · " +
+        save.cafe +
+        " of " +
+        fittings.length +
+        " upgrades</small>";
+      fittings.forEach(([name, cost], index) => {
+        const owned = index < save.cafe,
+          next = index === save.cafe;
+        row(
+          "star",
+          name,
+          owned
+            ? "Installed"
+            : next
+              ? "Permanent +25% of opening sales" +
+                gain(perMinute() / (4 + save.cafe))
+              : "Requires " + fittings[index - 1][0],
+          owned ? "Done" : "$" + cost,
+          () => next && save.cash >= cost,
+          () => {
+            save.cash -= cost;
+            save.cafe++;
+            save.dp++;
+            toast(name + " · +1 Dream Point");
+          },
+        );
+      });
+      updateButtons();
+      return;
+    }
+    list.insertAdjacentHTML(
+      "beforeend",
+      "<small>Open Origin · Finish " + unfinished().join(", ") + "</small>",
+    );
     const next = improvements[save.shop];
     if (next) {
       const [name, cost] = next;

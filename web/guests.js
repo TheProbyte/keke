@@ -1,4 +1,4 @@
-// Guests keep their place until the player serves a batch.
+// Guests order and collect one cup each.
 const outfits = [
   ["#6e3833", "#b46345", "#ffc691", "#e76054", "#ffd682"],
   ["#302739", "#63425a", "#db9167", "#409fa0", "#89ded0"],
@@ -165,11 +165,22 @@ function updateGuests(t) {
     });
     nextArrival = t + interval;
   }
+  const cafe = inside();
   waiting.forEach((person, i) => {
-    const destination = 6 + 31 * i;
+    let destination = 6 + 31 * i;
+    if (cafe) {
+      if (person.orderUntil && t >= person.orderUntil) person.ordered = true;
+      const stop = person.ordered ? pickup : register;
+      destination = i ? Math.max(stop, waiting[i - 1].x + 32) : stop;
+      destination = Math.min(person.x, destination);
+    }
     person.x = Math.max(destination, person.x - dt * 0.067);
     person.walking = person.x > destination;
-    if (!i && !person.walking && !person.readyAt) person.readyAt = t + 400;
+    if (cafe && !person.ordered) {
+      if (person.x === register && !person.orderUntil)
+        person.orderUntil = t + 600;
+    } else if (!i && !person.walking && !person.readyAt)
+      person.readyAt = t + 400;
   });
   const first = waiting[0];
   if (first?.readyAt && t >= first.readyAt) {
@@ -190,23 +201,31 @@ function queue(t) {
     const distance = Math.max(0, age - 420) * 0.075;
     guest(
       person.id,
-      6 - distance,
-      235 + Math.min(16, distance * 0.3),
+      person.x - distance,
+      (inside() ? 252 : 235) + Math.min(16, distance * 0.3),
       distance > 0,
       t / 1000,
-      person.drink,
+      inside() && age < 380 ? null : person.drink,
     );
   }
   for (const person of waiting) {
     guest(
       person.id,
       person.x,
-      235 + Math.min(20, person.x * 0.29),
+      inside() ? 252 : 235 + Math.min(20, person.x * 0.29),
       person.walking,
       t / 1000,
     );
   }
-  if (waiting[0]?.readyAt) {
+  if (inside()) {
+    if (waiting.some((p) => p.orderUntil && !p.ordered))
+      speech(
+        Math.min(70, W / 2 - 17),
+        205,
+        false,
+        Object.keys(save.tray)[0] || machines[save.main][1],
+      );
+  } else if (waiting[0]?.readyAt) {
     speech(
       34,
       184 + Math.sin(t / 440),

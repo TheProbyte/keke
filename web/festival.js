@@ -168,13 +168,18 @@ function hud() {
   if (save.main === 6 && save.rank < 5) prices.push(rankCost());
   if (staffCosts[save.staff]) prices.push(staffCosts[save.staff]);
   if (improvements[save.shop]) prices.push(improvements[save.shop][1]);
+  if (inside() && fittings[save.cafe]) prices.push(fittings[save.cafe][1]);
   drawTray();
   const cost = Math.min(...prices);
   const hint = Number.isFinite(cost)
     ? save.cash >= cost
       ? "Available"
       : "From $" + cost
-    : "View cart";
+    : inside()
+      ? "Max level"
+      : save.main === 6
+        ? "Recipes"
+        : "View cart";
   if ($(".upgrade small")?.textContent !== hint)
     $(".upgrade").innerHTML = "Upgrade<small>" + hint + "</small>";
   pourDisplay();
@@ -261,7 +266,7 @@ function sale(paid) {
   const el = document.createElement("div");
   el.className = "pop";
   el.innerHTML = icon("coin") + "+" + cash(paid / 100).replace(/\.00$/, "");
-  el.style.left = innerWidth * (0.5 + 6 / W) + "px";
+  el.style.left = innerWidth * (0.5 + (inside() ? pickup : 6) / W) + "px";
   el.style.top = (innerHeight * 177) / H + "px";
   document.body.append(el);
   setTimeout(() => el.remove(), 1150);
@@ -290,7 +295,7 @@ function gift() {
   let amount = Math.round(6 * machines[save.main][3] * rankBonus());
   save.cash += amount;
   persist();
-  let x = innerWidth * (0.5 - 34 / W),
+  let x = innerWidth * (0.5 - (inside() ? 0 : 34) / W),
     y = (innerHeight * 204) / H;
   celebrate(x, y);
   toast("A tip from Mochi! +$" + amount);

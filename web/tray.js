@@ -13,7 +13,7 @@ const improvements = [
   ["Flower baskets", 2800],
   ["Festival bunting", 5200],
 ];
-const shopBonus = () => 1 + save.shop * 0.15;
+const shopBonus = () => (1 + save.shop * 0.15) * (1 + save.cafe * 0.25);
 function drinkArt(name) {
   const iced = name.includes("Cold") || name.includes("Iced");
   const color = name.includes("Matcha")
