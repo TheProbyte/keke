@@ -473,3 +473,118 @@ footer {
   color: #226041;
   font-size: 14px;
 }
+.controls {
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 9px;
+  padding: 10px 12px 16px;
+}
+.tray {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  background: #e7bd88;
+  box-shadow: inset 0 3px #af764e;
+  border: 2px solid #845035;
+  border-radius: 13px;
+  min-height: 65px;
+  padding: 5px;
+  scrollbar-width: thin;
+}
+.tray > span {
+  font-size: 14px;
+}
+.tray > svg {
+  margin-left: 6px;
+}
+.stack {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0 3px;
+  min-width: 66px;
+  padding: 3px 5px;
+  flex: none;
+  background: #fff0ce;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.stack small {
+  grid-column: 1/-1;
+  text-align: center;
+  font-size: 12px;
+}
+.stack svg {
+  height: 28px;
+  width: 28px;
+}
+.controls .sell {
+  flex-direction: column;
+  font-size: 20px;
+  overflow: hidden;
+  gap: 0;
+}
+.sell small {
+  font-size: 17px;
+  color: #254832;
+}
+.controls .boost:not(.hot) {
+  background: #ffe6b5;
+  box-shadow:
+    inset 0 -4px #e8be8b,
+    0 3px #603839;
+}
+.controls .boost,
+.controls .upgrade {
+  min-height: 48px;
+  font-size: 16px;
+  padding: 4px 3px 7px;
+  gap: 0;
+}
+.controls .boost svg {
+  width: 24px;
+  margin-right: 5px;
+}
+.controls .upgrade small {
+  font-size: 12px;
+}
+.meter {
+  height: 11px;
+  margin: 8px 3px 1px;
+}
+.meter i {
+  height: 19px;
+}
+@media (max-height: 740px) {
+  .controls {
+    padding: 7px 8px 11px;
+    gap: 5px 8px;
+    bottom: 1%;
+  }
+  .controls .sell,
+  .tray {
+    min-height: 48px;
+  }
+  .stack {
+    padding: 0 4px;
+  }
+  .stack svg {
+    width: 20px;
+    height: 20px;
+  }
+  .stack small {
+    font-size: 11px;
+  }
+  .tray {
+    padding: 3px;
+  }
+  .controls .boost,
+  .controls .upgrade {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .explanation {
+    font-size: 14px;
+  }
+}

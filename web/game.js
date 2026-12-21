@@ -33,12 +33,16 @@ function fresh() {
     served: 0,
     rush: 0,
     staff: 0,
+    shop: 0,
+    tray: {},
     night: false,
     rank: 0,
     nextGift: 10,
   };
 }
-let save = Object.assign(fresh(), JSON.parse(localStorage.getItem(key))),
+const previous = JSON.parse(localStorage.getItem(key));
+if (previous && previous.shop === undefined) previous.shop = 10;
+let save = Object.assign(fresh(), previous),
   home = false,
   menu = true,
   panel = "",
@@ -78,13 +82,15 @@ function earn(offline = false) {
   );
   save.time = now;
   for (let i of active()) {
-    let [, , period, value] = machines[i];
+    let [, drink, period, value] = machines[i];
     const boosted = Math.floor((save.timers[i] + boostedSeconds) / period);
     let time = save.timers[i] + elapsed,
       n = Math.floor(time / period);
     save.timers[i] = time % period;
     if (!n) continue;
     sold += n;
+    let iced = false,
+      milked = false;
     for (let m of save.mods) {
       if (i !== 6 && !(i === 7 && m === "Ice")) continue;
       let milk = m === "Milk",
@@ -92,25 +98,18 @@ function earn(offline = false) {
       if (offline || n > 1) value += chance * (milk ? 1 : 0.5);
       else if (Math.random() < chance) {
         value += milk ? 1 : 0.5;
+        if (milk) milked = true;
+        else iced = true;
       }
     }
-    total += (n + boosted) * value;
+    if (milked) drink = "Latte";
+    if (iced) drink = "Iced " + drink;
+    const amount =
+      (n + boosted) * value * rankBonus() * staffBonus() * shopBonus();
+    if (offline) total += amount;
+    else stack(drink, n, amount);
   }
-  if (sold) {
-    total *= rankBonus() * staffBonus();
-    const tip = collectTip(sold);
-
-    if (save.count < 50 && save.count + sold >= 50) {
-      save.dp++;
-      if (!offline) toast("50 cups sold! +1 Dream Point");
-    }
-    save.count += sold;
-    save.cash = Math.round((save.cash + total) * 100) / 100;
-    if (offline) toast("You sold " + sold + " coffees while you were away!");
-    else if (!menu && !home && !panel) {
-      sale(tip);
-    }
-  }
+  if (sold && offline) credit(sold, total, true);
   if (!sold && offline) collectTip(0);
   if (sold || offline) {
     persist();
@@ -223,8 +222,8 @@ const art = {
     ".oooooooooo.",
   ],
 };
-function icon(k) {
-  let rows = art[k],
+function icon(k, custom, color) {
+  let rows = custom || art[k],
     colors = {
       o: ink,
       w: cream,
@@ -234,7 +233,7 @@ function icon(k) {
       a: "#dd8423",
       p: "#c799f3",
       l: k === "star" ? "#9060c7" : "#c6ea6d",
-      g: k === "gear" ? "#99abba" : "#73ae55",
+      g: color || (k === "gear" ? "#99abba" : "#73ae55"),
     };
   let paths = {};
   rows.forEach((row, y) =>
@@ -295,6 +294,8 @@ function page() {
       button(
         icon("play") + wordmark("Play", 3),
         () => {
+          arrival = performance.now();
+          departed = -1;
           menu = false;
           page();
         },
@@ -317,7 +318,11 @@ function page() {
     const sell = pourControl();
     let upgrade = button("Upgrade", () => openPanel("Upgrade"), "upgrade");
     upgrade.setAttribute("aria-label", "Upgrade");
-    f.append(info, sell, upgrade);
+    const tray = document.createElement("div");
+    tray.className = "tray";
+    const collect = button("Sell all", sellAll, "action sell");
+    collect.setAttribute("aria-label", "Sell all");
+    f.append(info, tray, collect, sell, upgrade);
   }
   if (menu) f.firstChild.setAttribute("aria-label", "Play");
   resize();
@@ -374,7 +379,7 @@ function openPanel(title) {
     add(icon("gear") + "Settings", () => openPanel("Settings"));
   } else if (title === "How to play") {
     list.innerHTML = `<div class="guide">
-      <p><b>Let Keke sell.</b> Your machines earn cash even when the game is closed.</p>
+      <p><b>Sell all</b> serves every drink in the tray. While you’re away, Keke sells new drinks for you.</p>
       <p><b>Hold to pour.</b> Release in green for 25 seconds of double cash. A partial pour gives 8 seconds. Overflow earns no bonus.</p>
       <p><b>Hire a barista</b> for permanent double income, even offline. Training adds another multiplier level. Pouring by hand is always optional.</p>
       <p><b>Upgrade</b> buys better machines. Main upgrades earn Dream Points to spend at Home.</p>
@@ -390,6 +395,25 @@ function openPanel(title) {
         .map((i) => machines[i][0])
         .join(" + ") +
       "</small>";
+    const next = improvements[save.shop];
+    if (next) {
+      const [name, cost] = next;
+      row(
+        "Cart",
+        name,
+        "Cart improvement " +
+          (save.shop + 1) +
+          " of " +
+          improvements.length +
+          gain((perMinute() * 0.15) / shopBonus()),
+        "$" + cost,
+        () => save.cash >= cost,
+        () => {
+          save.cash -= cost;
+          save.shop++;
+        },
+      );
+    }
     const price = staffCosts[save.staff];
     if (price)
       row(
@@ -448,7 +472,7 @@ function openPanel(title) {
         "Cart rank " + save.rank,
         maxed
           ? "All five stars · 3.5× sale prices"
-          : "New canopy · " +
+          : "New canopy trim · " +
               (rankBonus() + 0.5) +
               "× sale prices · +1 DP" +
               gain((perMinute() * 0.5) / rankBonus()),

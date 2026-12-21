@@ -1,6 +1,6 @@
 # Keke’s Origin
 
-[Download the Android v1.5 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
+[Download the Android v1.6 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
 
 A portrait pixel-art coffee cart game. Made for Android 8+ with an up-to-date Android System WebView. The app uses local HTML, JavaScript and canvas and works offline. The Android updater connects to GitHub only on request. The APK is signed with a local test key.
 
@@ -14,7 +14,11 @@ Install the linked APK over your existing GitHub download once. **Do not uninsta
 
 The app checks the published version in `downloads/update.json` on the main branch. It checks the downloaded APK's SHA-256, package, signing certificate and newer version before sharing the file with Android's installer. No GitHub account or storage permission is required.
 
-## The coffee cart · 1.5
+## The serving tray · 1.6
+
+A fresh game begins with Keke, one drip machine and a wooden stand. **Sell all** clears every drink in the tray and serves the queue. Stacks keep their original price after upgrades, across pages and on reload. New drinks brewed while away are sold automatically. Existing saves start with the first ten cart improvements.
+
+**Upgrade** includes twelve visible renovations, from the sidewalk sign to flower baskets and festival bunting. Each adds 15% of base production value. The next renovation appears after each purchase.
 
 Install the linked APK over the original GitHub download to keep your save. Both builds use the same signing certificate.
 
@@ -26,13 +30,13 @@ Install the linked APK over the original GitHub download to keep your save. Both
 
 ## Play
 
-Coffee sells automatically, even while you're away. Upgrade cards show the expected increase in dollars per minute before tips and temporary bonuses. Open **Menu → How to play** for a short guide. Buy machines and hire staff in **Upgrade**. Scroll to **Recipes** in the same panel to unlock Milk and Ice after buying the Full Breville.
+Coffee brews automatically while you play. Upgrade cards show the expected increase in dollars per minute before tips and temporary bonuses. Open **Menu → How to play** for a short guide. Buy machines and hire staff in **Upgrade**. Scroll to **Recipes** in the same panel to unlock Milk and Ice after buying the Full Breville.
 
 Main machine upgrades and your first 50 cups earn Dream Points. Use **Menu → Home → Furnish** to spend them. Tap the room to walk. Settings includes sound, a confirmed reset, and Secret Dev Settings for testing. Progress saves locally. Clearing app data or uninstalling erases progress.
 
 ## Development
 
-- Serve with `python3 -m http.server 4173 --directory web`. Run `python3 tests/smoke.py` and `python3 tests/festival.py` with Python Playwright and Chromium installed.
+- Serve with `python3 -m http.server 4173 --directory web`. Run the scripts in `tests/` with Python Playwright and Chromium installed.
 - Build with JDK 17+, Python 3, zip and Android SDK platform 35 and build tools 35.0.0. Set ANDROID_HOME and run `bash android/build.sh`. Output is Keke-Origin.apk.
 - The GitHub Actions workflow produces separate test artifacts with temporary keys. For updates, retain the original signing key outside Git, set KEYSTORE and KS_PASS, and increment versionCode. Builds signed with different keys require uninstalling first.
 - For a new release, increase versionCode and versionName, build with the original key, then run `python3 android/release.py --notes "What changed"`. Commit both files in downloads together. Run `python3 android/release.py` to validate the checked-in pair. The CI test artifacts use different keys and cannot be distributed as upgrades.

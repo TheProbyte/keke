@@ -10,7 +10,7 @@ function perMinute(ids = active(), mods = save.mods) {
     if ((id === 6 || id === 7) && mods.includes("Ice")) price += 0.025;
     rate += (60 * price) / machines[id][2];
   }
-  return rate * rankBonus() * staffBonus();
+  return rate * rankBonus() * staffBonus() * shopBonus();
 }
 function gain(delta) {
   return (
@@ -92,10 +92,10 @@ function pourDisplay() {
       : "Hold to pour";
   const rate = cash(perMinute() * (remaining ? 2 : 1)).replace(/\.00$/, "");
   const text = remaining
-    ? "Earning about " + rate + " per minute"
+    ? "Brewing " + rate + " per minute"
     : pouring
       ? "Release in green for 25s of double cash"
-      : rate + "/min automatically · Pour for 2×";
+      : rate + "/min · Pour for 2× value";
   if (info.textContent !== text) info.textContent = text;
   if (b.querySelector("div").textContent !== label)
     b.querySelector("div").textContent = label;

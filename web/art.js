@@ -171,6 +171,11 @@ function machine(x, y, id) {
     r(-4, -12, 2, 8, cream);
     box(-7, -16, 14, 4, "#83717a");
     box(-2, -19, 4, 4, ink);
+    if (id === 4) {
+      r(-4, -11, 8, 9, "#643624");
+      box(-6, -19, 12, 5, "#5b8191");
+      r(5, -5, 5, 2, cream);
+    }
     if (id === 2) box(-6, -22, 12, 8, cream);
   } else {
     let w = id === 6 ? 17 : id === 5 ? 13 : 10;
@@ -183,6 +188,10 @@ function machine(x, y, id) {
     if (id === 3) {
       box(-8, -25, 16, 6, "#abb9bf");
       box(-2, -28, 4, 4, ink);
+    }
+    if (id === 5) {
+      r(-11, -20, 22, 3, "#89a6ad");
+      r(9, -12, 2, 8, cream);
     }
     if (id === 0) {
       box(-6, -12, 12, 10, "#b6dbe0");
@@ -230,7 +239,7 @@ function room() {
 function resize() {
   H = Math.min(
     410,
-    Math.max(330, Math.floor((182 * innerHeight) / innerWidth)),
+    Math.max(390, Math.floor((182 * innerHeight) / innerWidth)),
   );
   W = Math.ceil((innerWidth * H) / innerHeight);
   // Rasterize at device resolution without the browser's fractional CSS image filtering.
@@ -243,7 +252,7 @@ function resize() {
   if (
     zoom > 0 &&
     scene.width / zoom >= 168 &&
-    scene.height / zoom >= 320 &&
+    scene.height / zoom >= 384 &&
     scene.height / zoom <= 415
   ) {
     W = Math.ceil(scene.width / zoom);
@@ -276,7 +285,7 @@ scene.onpointerdown = (e) => {
   if (
     !home &&
     save.count >= save.nextGift &&
-    Math.abs(x - 56) < 16 &&
+    Math.abs(x + 34) < 16 &&
     Math.abs((e.clientY * H) / innerHeight - 205) < 20
   ) {
     gift();
@@ -346,7 +355,7 @@ function paint(t) {
       "#f9db79",
     );
   }
-  cat(56, 221);
+  cat(-34, 214);
   catGift(seconds);
   if (save.night) fireflies(seconds);
 
@@ -373,24 +382,41 @@ function paint(t) {
     r(-59, 139, 12, 2, ink);
     c.restore();
   }
-  machine(-26, 164, save.main);
-  if (save.main === 0) {
-    box(-43, 141, 33, 14, "#c3cad3", "#3b3641");
-    r(-42, 142, 31, 3, "#f5f6f4");
-    r(-42, 150, 31, 3, "#919aaa");
-    r(-21, 146, 8, 2, "#a55746");
-    box(-40, 136, 12, 5, "#e2ab65");
-    for (let j = 0; j < 4; j++) r(-39 + j * 3, 136, 1, 5, "#936040");
+  machine(-24, 164, save.main);
+  if (save.rank) {
+    for (let j = 0; j < save.rank; j++)
+      r(-13 + j * 6, 165, 4, 2, canopy[save.rank]);
   }
-  plant(44, 164);
-  box(50, 154, 8, 10, "#443848");
-  r(51, 155, 6, 5, "#99c9d1");
-  for (let [i, id] of [2, 4, 7].entries()) {
-    let x = [16, 32, -51][i];
-    if (save.side.includes(id)) machine(x, 164, id);
-    else if (i === 2) sprite(cup, -54, 155);
-    else grinder(x);
+  if (save.shop >= 4) plant(46, 164);
+  if (save.shop >= 3) {
+    box(50, 154, 8, 10, "#443848");
+    r(51, 155, 6, 5, "#99c9d1");
   }
+  if (save.shop >= 7) {
+    for (let [x, i] of [
+      [16, 2],
+      [31, 4],
+    ]) {
+      c.save();
+      c.translate(0, save.side.includes(i) ? -10 : 0);
+      grinder(x);
+      c.restore();
+    }
+  }
+  if (save.side.includes(2)) machine(16, 164, 2);
+  if (save.side.includes(4)) machine(32, 164, 4);
+  if (save.side.includes(7)) machine(-51, 164, 7);
+  if (save.mods.includes("Milk")) {
+    box(-15, 152, 7, 12, cream);
+    r(-14, 155, 5, 4, "#78bdd9");
+    r(-14, 151, 4, 2, "#5ea6cc");
+  }
+  if (save.mods.includes("Ice")) {
+    box(36, 155, 8, 9, "#5791ac");
+    for (let i = 0; i < 3; i++) r(36 + i * 3, 153 - (i % 2), 3, 3, "#c7f7ff");
+  }
+  if (save.staff)
+    for (let j = 0; j < save.staff; j++) r(-56 + j * 4, 137, 2, 2, "#ffa52b");
   for (let i = 0; i < 3; i++)
     r(
       -33 + i * 4 + Math.sin(seconds * 4 + i),
@@ -408,27 +434,7 @@ function paint(t) {
     box(-11, 146, 8, 5, "#c6cacf");
   }
   handoff();
-  // Visitors walk in, wait at the cart and head out with a cup.
-  for (let i = 0; i < 3; i++) {
-    let p = (seconds + i * 4) % 12,
-      dx = p < 4 ? (4 - p) * 37 : p < 7 ? 0 : (7 - p) * 37;
-    let y = 237 + Math.min(25, Math.abs(dx) * 0.34);
-    person(
-      dx,
-      y,
-      ["#42313d", "#995032", "#513448"][i],
-      ["#6499ad", "#db685a", "#a18ac4"][i],
-      dx ? Math.sign(Math.sin(12 * seconds)) : 0,
-    );
-    visitorHat(i, dx, y - (dx ? 1 : 0));
-    if (p >= 7) sprite(cup, dx + 6, y - 15);
-    if (!dx) {
-      box(9, 192, 17, 14, cream);
-      if (performance.now() - lastSale < 850)
-        sprite(heart, 14, 196, { r: "#ff5760" });
-      else sprite(cup, 13, 195);
-    }
-  }
+  queue(t);
 }
 
 function handoff() {

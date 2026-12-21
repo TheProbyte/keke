@@ -13,7 +13,7 @@ with sync_playwright() as p:
         tab.get_by_role("button", name=name, exact=True).tap()
     tap("Play")
     assert "$20/min" in tab.inner_text("footer")
-    assert tab.get_by_role("button").count()==3
+    assert tab.get_by_role("button").count()==4
     js("""() => {
       const now=Date.now()
       Date.now=()=>now

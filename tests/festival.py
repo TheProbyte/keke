@@ -18,7 +18,7 @@ with sync_playwright() as p:
     assert js('!save.rush')
     js("save.time-=31000;earn(true)")
     assert js("save.count>=10 && save.cash>=14")
-    t.touchscreen.tap(315,437)
+    t.touchscreen.tap(122,426)
     assert js('save.nextGift>save.count')
     js('''() => {
         window.onpagehide=document.onvisibilitychange=null;

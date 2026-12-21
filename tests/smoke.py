@@ -15,7 +15,9 @@ with sync_playwright() as p:
   t.wait_for_timeout(330);t.screenshot(path='/tmp/keke-'+s+'.png')
  tap('Play')
  t.wait_for_timeout(3100)
- assert js('save.cash')>=1
+ assert js('save.cash===0 && trayTotal()>=100')
+ tap('Sell all')
+ assert js('save.cash>=1 && !trayTotal()')
  tap('Upgrade');assert 'Unlock Full' in t.inner_text('article');tap('Close')
  tap('Settings');tap('Sound on');tap('Secret Dev Settings')
  for i in range(19):tap('+100 Cash')

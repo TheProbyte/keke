@@ -167,6 +167,8 @@ function hud() {
   const prices = machines.filter((_, i) => offered(i)).map((m) => m[4]);
   if (save.main === 6 && save.rank < 5) prices.push(rankCost());
   if (staffCosts[save.staff]) prices.push(staffCosts[save.staff]);
+  if (improvements[save.shop]) prices.push(improvements[save.shop][1]);
+  drawTray();
   const cost = Math.min(...prices);
   const hint = Number.isFinite(cost)
     ? save.cash >= cost
@@ -253,14 +255,14 @@ function celebrate(x, y) {
   burst(x, y, 5, true);
   [523, 659, 784, 1047, 1319].forEach((n, i) => tone(n, 0.45, i * 0.077));
 }
-function sale(tip) {
+function sale(tip, total) {
   lastSale = performance.now();
-  if (!tip) return;
+
   const x = innerWidth / 2 + (Math.random() - 0.5) * 70,
     y = (innerHeight * 192) / H;
   let el = document.createElement("div");
   el.className = "pop";
-  el.textContent = "+$" + tip + " tip";
+  el.textContent = "+" + cash(total + tip);
   el.style.left = x + "px";
   el.style.top = y + "px";
   document.body.append(el);
@@ -288,7 +290,7 @@ function gift() {
   let amount = Math.round(6 * machines[save.main][3] * rankBonus());
   save.cash += amount;
   persist();
-  let x = innerWidth * (0.5 + 56 / W),
+  let x = innerWidth * (0.5 - 34 / W),
     y = (innerHeight * 204) / H;
   celebrate(x, y);
   toast("A tip from Mochi! +$" + amount);
@@ -296,7 +298,7 @@ function gift() {
 function catGift(t) {
   if (save.count < save.nextGift || menu) return;
   let y = 197 + Math.round(Math.sin(t * 4) * 2);
-  glow(56, y + 6, 18, "#fff466d9");
+  glow(-34, y + 6, 18, "#fff466d9");
   sprite(
     [
       "..ooo.ooo..",
@@ -310,29 +312,11 @@ function catGift(t) {
       ".orrwyrrro.",
       ".ooooooooo.",
     ],
-    45,
+    -45,
     y - 6,
     { r: "#f54b56" },
     2,
   );
-  sparkle(42, y + Math.cos(t * 6) * 5, cream, 3);
-  sparkle(70, y + Math.sin(t * 6) * 6, cream, 3);
-}
-function visitorHat(i, x, y) {
-  c.save();
-  c.translate(Math.round(x), Math.round(y));
-  if (i === 0) {
-    box(-9, -34, 19, 6, "#dd694b");
-    box(-12, -30, 18, 3, "#ff9964");
-    r(-5, -33, 3, 2, cream);
-  } else if (i === 1) {
-    flower(-7, -28, "#fff5c9");
-    flower(-10, -25, "#ff7a8b");
-  } else {
-    box(-8, -24, 8, 5, "#714052");
-    box(1, -24, 8, 5, "#714052");
-    r(-1, -23, 3, 1, ink);
-    for (let j of [-6, 3]) r(j, -23, 2, 1, cream);
-  }
-  c.restore();
+  sparkle(-48, y + Math.cos(t * 6) * 5, cream, 3);
+  sparkle(-20, y + Math.sin(t * 6) * 6, cream, 3);
 }
