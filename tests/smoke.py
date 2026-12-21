@@ -14,10 +14,10 @@ with sync_playwright() as p:
  def snap(s):
   t.wait_for_timeout(330);t.screenshot(path='/tmp/keke-'+s+'.png')
  tap('Play')
- t.wait_for_timeout(3100)
- assert js('save.cash===0 && trayTotal()>=100')
- tap('Sell all')
- assert js('save.cash>=1 && !trayTotal()')
+ t.wait_for_function('pendingCents()>=100',timeout=7000)
+ assert js('save.cash===0 && leaving.length && document.querySelector(".pop")!==null')
+ tap('Collect all')
+ assert js('save.cash>=1 && !pendingCents()')
  tap('Upgrade');assert 'Unlock Full' in t.inner_text('article');tap('Close')
  tap('Settings');tap('Sound on');tap('Secret Dev Settings')
  for i in range(19):tap('+100 Cash')
@@ -34,6 +34,8 @@ with sync_playwright() as p:
  earned=js('save.cash')
  t.reload()
  tap('Play')
+ assert js('save.cash')==earned and js('pendingCents()')>240000
+ tap('Collect all')
  assert js('save.cash')>earned+2400
  assert js('save.items.length===3&&!save.sound')
  assert 'while you were away' in t.inner_text('aside')

@@ -250,8 +250,12 @@ aside.show {
   }
 }
 @keyframes rise {
+  65% {
+    opacity: 1;
+    transform: translateY(-22px);
+  }
   to {
-    transform: translateY(-60px);
+    transform: translateY(-42px);
     opacity: 0;
   }
 }
@@ -586,5 +590,26 @@ footer {
   }
   .explanation {
     font-size: 14px;
+  }
+}
+.pop {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  translate: -50% 0;
+  animation-duration: 1.15s;
+  white-space: nowrap;
+}
+.pop svg {
+  width: 23px;
+  height: 23px;
+}
+.controls .sell {
+  font-size: 17px;
+}
+@media (max-width: 355px) {
+  .controls .sell {
+    font-size: 15px;
+    padding-inline: 2px;
   }
 }

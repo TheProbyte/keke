@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "sha256": "3cdd8917d0f0180cdde70978132e9aebdcded85edecc722c347a7a05f2585c19",
-  "notes": "Collect drink stacks and tap Sell all. Meet new customers and grow a wooden stand through twelve visible cart renovations. Offline sales are still automatic."
+  "versionCode": 8,
+  "versionName": "1.7",
+  "sha256": "a1188f7770d6cc2c889e94ae920552e1d77559254725aba8896aa8029dd25b92",
+  "notes": "Customers walk up automatically and leave with coffee. Listen for the sale chime and tap Collect all to bank your earnings."
 }

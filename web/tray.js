@@ -58,8 +58,11 @@ function drinkArt(name) {
       ];
   return { rows, color };
 }
-function trayTotal() {
-  return Object.values(save.tray).reduce((sum, item) => sum + item.cents, 0);
+function pendingCents() {
+  return Object.values(save.receipts).reduce(
+    (sum, item) => sum + item.cents,
+    0,
+  );
 }
 function stack(name, count, amount) {
   const item = (save.tray[name] ??= { count: 0, cents: 0 });
@@ -69,16 +72,20 @@ function stack(name, count, amount) {
 function drawTray() {
   const tray = $(".tray");
   if (!tray) return;
-  const cents = trayTotal();
+  const cents = pendingCents();
   const sell = $(".sell");
   sell.disabled = !cents;
-  sell.innerHTML = "Sell all<small>" + cash(cents / 100) + "</small>";
+  sell.innerHTML = "Collect all<small>" + cash(cents / 100) + "</small>";
   if (!cents) {
     delete tray.dataset.state;
-    tray.innerHTML = icon("cup") + "<span>Brewing…</span>";
+    tray.innerHTML =
+      icon("coin") +
+      "<span>" +
+      (Object.keys(save.tray).length ? "Serving…" : "Brewing…") +
+      "</span>";
     return;
   }
-  const signature = JSON.stringify(save.tray);
+  const signature = JSON.stringify(save.receipts);
   if (tray.dataset.state === signature) return;
   tray.dataset.state = signature;
   const oldCounts = new Map(
@@ -86,7 +93,7 @@ function drawTray() {
   );
   const left = tray.scrollLeft;
   tray.replaceChildren();
-  for (const [name, item] of Object.entries(save.tray)) {
+  for (const [name, item] of Object.entries(save.receipts)) {
     const tile = document.createElement("div"),
       { rows, color } = drinkArt(name);
     tile.className = "stack";
@@ -113,36 +120,41 @@ function drawTray() {
   }
   tray.scrollLeft = left;
 }
-function credit(count, total, offline) {
-  // All cups in a manual batch advance the next order. Offline tips keep
-  // the existing single-order cap even for very long absences.
-  let tip = 0;
-  let remaining = count;
-  while (remaining > 0) {
-    const batch = offline
-      ? remaining
-      : Math.min(remaining, ticket().goal - save.served);
-    tip += collectTip(batch);
-    remaining -= batch;
-  }
+// Ready stock keeps its original value, even after a price upgrade. Split
+// rounded cents across customers without ever dropping the remainder.
+function serveOne() {
+  const name = Object.keys(save.tray)[0];
+  if (!name) return null;
+  const item = save.tray[name];
+  const cents = Math.round(item.cents / item.count);
+  item.cents -= cents;
+  if (--item.count === 0) delete save.tray[name];
+  const paid = recordPayment(name, 1, cents, false);
+  persist();
+  return { name, paid };
+}
+
+function recordPayment(name, count, cents, offline) {
+  const item = (save.receipts[name] ??= { count: 0, cents: 0 });
+  const paid = cents + collectTip(count) * 100;
+  item.count += count;
+  item.cents += paid;
   if (save.count < 50 && save.count + count >= 50) {
     save.dp++;
-    if (!offline) toast("50 cups sold! +1 Dream Point");
+    if (!offline && !home && !panel) toast("50 cups sold! +1 Dream Point");
   }
   save.count += count;
-  save.cash = Math.round((save.cash + total) * 100) / 100;
-  if (offline) toast("You sold " + count + " coffees while you were away!");
-  else sale(tip, total);
+  return paid;
 }
-function sellAll() {
-  earn();
-  const count = Object.values(save.tray).reduce((n, item) => n + item.count, 0);
-  if (!count) return;
-  serveGuests(Object.keys(save.tray)[0]);
-  credit(count, trayTotal() / 100, false);
-  save.tray = {};
+
+function collectAll() {
+  const cents = pendingCents();
+  if (!cents) return;
+  save.cash = (Math.round(save.cash * 100) + cents) / 100;
+  save.receipts = {};
   persist();
-  burst(innerWidth * 0.7, innerHeight * 0.82, 5, true);
+  const rect = $(".sell").getBoundingClientRect();
+  burst(rect.x + rect.width / 2, rect.y, 5, true);
   tone(659, 0.22);
   tone(988, 0.28, 0.09);
 }

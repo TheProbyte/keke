@@ -7,7 +7,7 @@ const outfits = [
   ["#343448", "#635571", "#ffc79b", "#4480ae", "#8acbeb"],
   ["#7f4131", "#c5884e", "#edac78", "#e89239", "#ffe597"],
 ];
-function guest(id, x, y, walk, seconds, served = false) {
+function guest(id, x, y, walk, seconds, servedDrink = null) {
   const [h, b, a, j, k] = outfits[id % outfits.length];
   c.save();
   c.translate(Math.round(x), Math.round(y));
@@ -105,7 +105,7 @@ function guest(id, x, y, walk, seconds, served = false) {
       box(-8, -36, 17, 8, "#ffdd86");
       r(-7, -31, 15, 2, j);
   }
-  if (served) {
+  if (servedDrink) {
     const { rows, color } = drinkArt(servedDrink);
     sprite(rows, -15, -19, { g: color });
   }
@@ -132,45 +132,86 @@ function speech(x, y, love, drink) {
   }
   c.restore();
 }
-let customerId = 0,
-  departed = -1,
-  servedDrink = "",
-  arrival = 0;
-function serveGuests(name) {
-  servedDrink = name;
-  departed = customerId++;
+// Guests arrive on a clock independent of the collection button.
+const waiting = [],
+  leaving = [];
+let nextArrival = 0,
+  previousFrame = 0,
+  guestNumber = 0;
+function openShop() {
+  waiting.length = leaving.length = 0;
+  nextArrival = previousFrame = 0;
+  guestNumber = save.count;
+  lastSale = -10000;
+}
+function updateGuests(t) {
+  const dt = Math.min(100, Math.max(0, t - previousFrame));
+  previousFrame = t;
+  const lanes = Math.min(3, active().length + Math.floor(save.shop / 4));
+  const cupsPerSecond = active().reduce(
+    (rate, id) => rate + 1 / machines[id][2],
+    0,
+  );
+  const backlog = Object.values(save.tray).reduce(
+    (n, item) => n + item.count,
+    0,
+  );
+  const interval = backlog > 1 ? 1100 : Math.min(3000, 930 / cupsPerSecond);
+  if (t >= nextArrival && waiting.length < lanes) {
+    waiting.push({
+      id: guestNumber++,
+      x: Math.min(125, W / 2 + 14),
+      readyAt: 0,
+    });
+    nextArrival = t + interval;
+  }
+  waiting.forEach((person, i) => {
+    const destination = 6 + 31 * i;
+    person.x = Math.max(destination, person.x - dt * 0.067);
+    person.walking = person.x > destination;
+    if (!i && !person.walking && !person.readyAt) person.readyAt = t + 400;
+  });
+  const first = waiting[0];
+  if (first?.readyAt && t >= first.readyAt) {
+    const payment = serveOne();
+    if (payment) {
+      waiting.shift();
+      leaving.push({ ...first, drink: payment.name, time: t });
+      sale(payment.paid);
+      if (!waiting.length && backlog > 1) nextArrival = t;
+    }
+  }
+  while (leaving.length && t - leaving[0].time > 3000) leaving.shift();
 }
 function queue(t) {
-  const since = (t - lastSale) / 1000;
-  const p = Math.min(1, Math.max(0, (since - 0.55) / 1.55));
-  const frontY = 235;
-  const shift =
-    1 - p + (departed < 0 ? Math.max(0, 1 - (t - arrival) / 1200) * 2.9 : 0);
-  // The next guest moves in from the right as a happy buyer leaves left.
-  if (departed >= 0 && since < 2.8) {
-    const dx = Math.max(0, since - 0.4) * 60;
+  if (menu) return;
+  for (const person of leaving) {
+    const age = t - person.time;
+    const distance = Math.max(0, age - 420) * 0.075;
     guest(
-      departed,
-      6 - dx,
-      frontY + Math.min(15, dx * 0.28),
-      dx > 0,
+      person.id,
+      6 - distance,
+      235 + Math.min(16, distance * 0.3),
+      distance > 0,
       t / 1000,
-      true,
+      person.drink,
     );
-    if (since < 1.4) speech(32 - dx, frontY - 56, true, servedDrink);
   }
-  for (let n = 0; n < 3; n++) {
-    let x = 6 + (n + shift) * 31;
-    let y = frontY + Math.min(20, x * 0.29);
-    guest(customerId + n, x, y, p > 0 && p < 1, t / 1000);
+  for (const person of waiting) {
+    guest(
+      person.id,
+      person.x,
+      235 + Math.min(20, person.x * 0.29),
+      person.walking,
+      t / 1000,
+    );
   }
-  if (p > 0.86 && shift < 0.15) {
-    const names = Object.keys(save.tray);
+  if (waiting[0]?.readyAt) {
     speech(
       34,
-      frontY - 51 + Math.sin(t / 440),
+      184 + Math.sin(t / 440),
       false,
-      names[0] || machines[save.main][1],
+      Object.keys(save.tray)[0] || machines[save.main][1],
     );
   }
 }

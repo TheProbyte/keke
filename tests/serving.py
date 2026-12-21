@@ -43,7 +43,9 @@ with sync_playwright() as p:
     assert js("save.rush-Date.now()===25000 && save.cash===0")
     # 30 seconds elapsed, 8 doubled coffees, 2 regular, one $4 order.
     js("save.rush-=30000;save.time-=30000;earn(true)")
-    assert js("save.count===10 && save.cash===22")
+    assert js("save.count===10 && save.cash===0 && pendingCents()===2200")
+    tap("Collect all")
+    assert js("save.cash===22")
     js("save.cash=1500;persist()")
     tap("Upgrade")
     tap("$120")
@@ -51,6 +53,7 @@ with sync_playwright() as p:
     tap("Close")
     assert js("save.staff===2 && save.cash===780")
     js("save.time-=3000;earn(true)")
+    tap("Collect all")
     assert js("save.cash===783 && save.count===11 && perMinute()===60")
     tab.reload()
     tap("Play")

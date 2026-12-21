@@ -35,6 +35,7 @@ function fresh() {
     staff: 0,
     shop: 0,
     tray: {},
+    receipts: {},
     night: false,
     rank: 0,
     nextGift: 10,
@@ -73,8 +74,7 @@ function toast(msg) {
 function earn(offline = false) {
   let now = Date.now(),
     elapsed = Math.max(0, (now - save.time) / 1000),
-    sold = 0,
-    total = 0;
+    produced = 0;
   // Only drinks finished inside the bonus window earn double, even across a reload.
   const boostedSeconds = Math.min(
     elapsed,
@@ -88,7 +88,7 @@ function earn(offline = false) {
       n = Math.floor(time / period);
     save.timers[i] = time % period;
     if (!n) continue;
-    sold += n;
+    produced += n;
     let iced = false,
       milked = false;
     for (let m of save.mods) {
@@ -106,12 +106,12 @@ function earn(offline = false) {
     if (iced) drink = "Iced " + drink;
     const amount =
       (n + boosted) * value * rankBonus() * staffBonus() * shopBonus();
-    if (offline) total += amount;
+    if (offline) recordPayment(drink, n, Math.round(amount * 100), true);
     else stack(drink, n, amount);
   }
-  if (sold && offline) credit(sold, total, true);
-  if (!sold && offline) collectTip(0);
-  if (sold || offline) {
+  if (produced && offline)
+    toast("You sold " + produced + " coffees while you were away!");
+  if (produced || offline) {
     persist();
     if (panel) updateButtons();
   }
@@ -294,8 +294,7 @@ function page() {
       button(
         icon("play") + wordmark("Play", 3),
         () => {
-          arrival = performance.now();
-          departed = -1;
+          openShop();
           menu = false;
           page();
         },
@@ -320,8 +319,8 @@ function page() {
     upgrade.setAttribute("aria-label", "Upgrade");
     const tray = document.createElement("div");
     tray.className = "tray";
-    const collect = button("Sell all", sellAll, "action sell");
-    collect.setAttribute("aria-label", "Sell all");
+    const collect = button("Collect all", collectAll, "action sell");
+    collect.setAttribute("aria-label", "Collect all");
     f.append(info, tray, collect, sell, upgrade);
   }
   if (menu) f.firstChild.setAttribute("aria-label", "Play");
@@ -379,7 +378,7 @@ function openPanel(title) {
     add(icon("gear") + "Settings", () => openPanel("Settings"));
   } else if (title === "How to play") {
     list.innerHTML = `<div class="guide">
-      <p><b>Sell all</b> serves every drink in the tray. While you’re away, Keke sells new drinks for you.</p>
+      <p><b>Customers pay automatically.</b> They take a drink and leave. Tap Collect all to move payments and tips into your cash balance, including sales made while away.</p>
       <p><b>Hold to pour.</b> Release in green for 25 seconds of double cash. A partial pour gives 8 seconds. Overflow earns no bonus.</p>
       <p><b>Hire a barista</b> for permanent double income, even offline. Training adds another multiplier level. Pouring by hand is always optional.</p>
       <p><b>Upgrade</b> buys better machines. Main upgrades earn Dream Points to spend at Home.</p>
@@ -613,6 +612,7 @@ document.addEventListener(
   (e) => {
     if (window.AudioContext) {
       audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume();
       if (!e.target.closest(".boost")) ding();
     }
   },
@@ -634,6 +634,7 @@ let last = 0;
 function loop(t) {
   if (!document.hidden && t - last > 40) {
     earn();
+    if (!menu) updateGuests(t);
     draw(t);
     if (pouring || save.rush > Date.now() - 200 || $(".hot")) pourDisplay();
     last = t;

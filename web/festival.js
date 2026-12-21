@@ -186,7 +186,7 @@ function collectTip(sold) {
   if (save.served < goal) return 0;
   save.orders++;
   save.served = 0;
-  save.cash += tip;
+
   if (star) save.dp++;
   return tip;
 }
@@ -255,18 +255,18 @@ function celebrate(x, y) {
   burst(x, y, 5, true);
   [523, 659, 784, 1047, 1319].forEach((n, i) => tone(n, 0.45, i * 0.077));
 }
-function sale(tip, total) {
+function sale(paid) {
   lastSale = performance.now();
-
-  const x = innerWidth / 2 + (Math.random() - 0.5) * 70,
-    y = (innerHeight * 192) / H;
-  let el = document.createElement("div");
+  if (panel || home || menu) return;
+  const el = document.createElement("div");
   el.className = "pop";
-  el.textContent = "+" + cash(total + tip);
-  el.style.left = x + "px";
-  el.style.top = y + "px";
+  el.innerHTML = icon("coin") + "+" + cash(paid / 100).replace(/\.00$/, "");
+  el.style.left = innerWidth * (0.5 + 6 / W) + "px";
+  el.style.top = (innerHeight * 177) / H + "px";
   document.body.append(el);
-  setTimeout(() => el.remove(), 1200);
+  setTimeout(() => el.remove(), 1150);
+  tone(988, 0.15);
+  tone(1319, 0.24, 0.075);
 }
 
 const canopy = [
