@@ -7,7 +7,9 @@ with sync_playwright() as p:
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.goto(os.getenv('GAME_URL','http://localhost:4173'))
- def tap(s): t.get_by_role('button',name=s,exact=True).first.click()
+ def tap(s):
+  if s in ("Settings","Recipes","Home"): t.get_by_role("button",name="Menu",exact=True).click()
+  t.get_by_role('button',name=s,exact=True).first.click()
  def js(s): return t.evaluate(s)
  def snap(s):
   t.wait_for_timeout(330);t.screenshot(path='/tmp/keke-'+s+'.png')

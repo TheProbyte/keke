@@ -8,6 +8,7 @@ with sync_playwright() as p:
     tab = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=3)
     tab.goto(os.getenv("GAME_URL", "http://localhost:4173"))
     tab.get_by_role("button", name="Play").click()
+    assert "every 3 seconds" in tab.inner_text("footer")
     tab.evaluate("""() => {
       const now=Date.now()
       Date.now=()=>now
@@ -22,12 +23,17 @@ with sync_playwright() as p:
     assert "+$1" in sell.inner_text()
     sell.click()
     assert tab.evaluate("save.count===1 && save.cash===1 && save.timers.every(n=>n===2.5)")
-    assert "11 taps" in sell.inner_text()
+    assert "3 machines sell automatically" in tab.inner_text("footer")
+    assert tab.get_by_role("button").count()==3
+    tab.get_by_role("button",name="Menu",exact=True).click()
+    tab.get_by_role("button",name="How to play").click()
+    assert "instant sale" in tab.inner_text("article")
+    tab.get_by_role("button",name="Back to cart").click()
     tab.mouse.click(285,555)
     assert tab.evaluate("targetX===0 && kx===0 && save.count===1")
     tab.evaluate("save.rush=Date.now()+10000;rushDisplay()")
     assert "+$2" in sell.inner_text()
     sell.click()
-    assert tab.evaluate("save.count===2 && save.cash===3")
+    assert tab.evaluate("save.count===2 && save.cash===7 && save.orders===1")
     assert tab.evaluate("scene.width===1170 && !scene.getContext('2d').imageSmoothingEnabled")
     print("Sale, rush, timers, movement and high-density rendering passed")

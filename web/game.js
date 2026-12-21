@@ -52,7 +52,8 @@ const cash = (n) =>
 function persist() {
   localStorage.setItem(key, JSON.stringify(save));
   $("#money").innerHTML = icon("coin") + cash(save.cash);
-  $("#points").innerHTML = icon("star") + save.dp;
+  $("#points").innerHTML =
+    icon("star") + save.dp + " Dream Point" + (save.dp === 1 ? "" : "s");
   hud();
 }
 function ding() {
@@ -89,6 +90,7 @@ function earn(offline = false, manual = false) {
       }
     }
     if (
+      manual &&
       !menu &&
       !panel &&
       !home &&
@@ -102,7 +104,7 @@ function earn(offline = false, manual = false) {
   if (sold) {
     total *= rankBonus();
     if (!offline && now < save.rush) total *= 2;
-    save.served = Math.min(ticket().goal, save.served + sold);
+    const tip = collectTip(sold);
 
     if (save.count < 50 && save.count + sold >= 50) {
       save.dp++;
@@ -112,9 +114,10 @@ function earn(offline = false, manual = false) {
     save.cash = Math.round((save.cash + total) * 100) / 100;
     if (offline) toast("You sold " + sold + " coffees while you were away!");
     else if (!menu && !home && !panel) {
-      sale(total);
+      sale(total, manual, tip);
     }
   }
+  if (!sold && offline) collectTip(0);
   if (sold || offline) {
     persist();
     if (panel) updateButtons();
@@ -265,13 +268,34 @@ function button(text, action, cls = "") {
   el.onclick = action;
   return el;
 }
+function offered(i) {
+  const prev = machines[i][5];
+  if (prev !== undefined) return save.main === prev;
+  return (
+    i !== 0 && !save.side.includes(i) && (i !== 7 || save.mods.includes("Milk"))
+  );
+}
 function page() {
   targetX = kx = 0;
   targetY = ky = 235;
   closePanel();
   let f = $("footer");
   f.replaceChildren();
-  $("#money").hidden = $("#points").hidden = menu;
+  $("#money").hidden = menu || home;
+  $("#points").hidden = menu || !home;
+  const gear = $("#gear");
+  gear.innerHTML = menu ? icon("gear") : home ? "Back to cart" : "Menu";
+  gear.setAttribute(
+    "aria-label",
+    menu ? "Settings" : home ? "Back to cart" : "Menu",
+  );
+  gear.onclick = () => {
+    if (home) {
+      home = false;
+      page();
+    } else openPanel(menu ? "Settings" : "Menu");
+  };
+  f.className = menu || home ? "" : "controls";
   if (menu)
     f.append(
       button(
@@ -283,33 +307,28 @@ function page() {
         "action play",
       ),
     );
-  else {
+  else if (home)
     f.append(
       button(
-        icon(home ? "star" : "cup") +
-          (home
-            ? "Furnish"
-            : "<div><strong>Sell 1 cup <span></span></strong><small></small></div>"),
-        (e) => (home ? openPanel("Furnishings") : brew(e.clientX, e.clientY)),
-        home ? "action" : "action boost",
+        icon("star") + "Furnish",
+        () => openPanel("Furnishings"),
+        "action",
       ),
     );
-    if (!home) f.firstChild.setAttribute("aria-label", "Sell 1 cup");
-    let nav = document.createElement("nav");
-    for (let tab of ["Cart", "Upgrade", "Recipes", "Home"])
-      nav.append(
-        button(
-          icon(tab) + tab,
-          () => {
-            if (["Home", "Cart"].includes(tab)) {
-              home = tab === "Home";
-              page();
-            } else openPanel(tab);
-          },
-          tab === (home ? "Home" : "Cart") ? "selected" : "",
-        ),
-      );
-    f.append(nav);
+  else {
+    const info = document.createElement("div");
+    info.className = "explanation";
+    info.innerHTML =
+      "<div></div><small>Tap below to sell an extra cup.</small>";
+    const sell = button(
+      icon("cup") + "<div>Sell 1 cup <span></span></div>",
+      (e) => brew(e.clientX, e.clientY),
+      "action boost",
+    );
+    sell.setAttribute("aria-label", "Sell 1 cup");
+    let upgrade = button("Upgrade", () => openPanel("Upgrade"), "upgrade");
+    upgrade.setAttribute("aria-label", "Upgrade");
+    f.append(info, sell, upgrade);
   }
   if (menu) f.firstChild.setAttribute("aria-label", "Play");
   resize();
@@ -325,12 +344,14 @@ function closePanel() {
   checks = [];
 }
 function openPanel(title) {
+  const changed = panel !== title;
   panel = title;
   checks = [];
   $("#shade").hidden = false;
   $("h2").textContent = title === "Upgrade" ? "Upgrades" : title;
   let list = $("article");
   list.replaceChildren();
+  if (changed) list.scrollTop = 0;
   function add(label, action) {
     list.append(button(label, action));
   }
@@ -353,28 +374,41 @@ function openPanel(title) {
     el.append(b);
     list.append(el);
   }
-  if (title === "Upgrade") {
+  if (title === "Menu") {
+    add("How to play", () => openPanel("How to play"));
+    add(icon("Home") + "Home", () => {
+      home = true;
+      page();
+    });
+    add(icon("Recipes") + "Recipes", () => openPanel("Recipes"));
+    add(icon("gear") + "Settings", () => openPanel("Settings"));
+  } else if (title === "How to play") {
+    list.innerHTML = `<div class="guide">
+      <p><b>Let Keke sell.</b> Your machines earn cash even when the game is closed.</p>
+      <p><b>Sell 1 cup</b> adds an instant sale. Tap 12 times for 10 seconds of double cash.</p>
+      <p><b>Upgrade</b> buys better machines. Main upgrades earn Dream Points to spend at Home.</p>
+      <p><b>Tips come automatically.</b> Every completed order earns a cash bonus. Tap the cat’s gift for a bonus.</p>
+    </div>`;
+    add("Back to cart", closePanel);
+  } else if (title === "Upgrade") {
     list.innerHTML =
-      "<small>Machines sell automatically. Sell 1 cup adds an instant sale. After 12 taps, earn double for 10 seconds. Each main upgrade earns 1 Dream Point.</small>";
+      "<small>Running now · " +
+      active()
+        .map((i) => machines[i][0])
+        .join(" + ") +
+      "</small>";
     machines.forEach(([name, drink, period, value, cost, prev], i) => {
-      let main = prev !== undefined || i === 0,
-        owned = main ? save.main >= i : save.side.includes(i);
-      let locked = main
-        ? save.main !== prev
-        : i === 7 && !save.mods.includes("Milk");
+      if (!offered(i)) return;
+      const main = prev !== undefined;
       let note = main
-        ? i
-          ? "Replaces " + machines[prev][0]
-          : "Starter"
-        : "Runs alongside";
-      if (!owned && locked)
-        note = "Requires " + (main ? machines[prev][0] : "Milk");
+        ? "Replaces " + machines[prev][0] + " · +1 Dream Point"
+        : "Adds another machine";
       row(
         "cup",
         name,
         drink + " · $" + value + " / " + period + "s<br>" + note,
-        owned ? (active().includes(i) ? "Active" : "Owned") : "$" + cost,
-        () => !owned && !locked && save.cash >= cost,
+        "$" + cost,
+        () => offered(i) && save.cash >= cost,
         () => {
           save.cash -= cost;
           if (main) {
@@ -385,6 +419,8 @@ function openPanel(title) {
         },
       );
     });
+    if (save.main === 6 && !save.mods.includes("Milk"))
+      add("Unlock Milk for Matcha", () => openPanel("Recipes"));
     if (save.main === 6) {
       let maxed = save.rank === 5;
       row(
@@ -459,7 +495,8 @@ function openPanel(title) {
           ? "Switch to sunset"
           : "Switch to moonlight",
       () => {
-        if (save.orders < 2) return toast("Claim 2 orders to unlock moonlight");
+        if (save.orders < 2)
+          return toast("Complete 2 orders to unlock moonlight");
         save.night = !save.night;
         persist();
         resize();
@@ -467,7 +504,7 @@ function openPanel(title) {
       },
     );
     if (!menu)
-      add("Main menu", () => {
+      add("Title screen", () => {
         menu = true;
         home = false;
         page();
@@ -506,16 +543,6 @@ function openPanel(title) {
   }
   updateButtons();
 }
-$("#order").onclick = claim;
-$("#gear").innerHTML = icon("gear");
-$("#gear").onclick = () => openPanel("Settings");
-$("#points").onclick = () => {
-  home = true;
-  page();
-  openPanel("Furnishings");
-};
-$("#money").onclick = () =>
-  toast(save.count + " cups sold · " + active().length + " machines");
 $("#close").onclick = closePanel;
 $("#shade").onclick = (e) => {
   if (e.target === $("#shade")) closePanel();

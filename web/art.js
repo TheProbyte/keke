@@ -282,10 +282,6 @@ function scenery() {
   // sidewalk menu
   box(-76, 199, 32, 30, wood);
   box(-74, 201, 28, 25, "#364548", "#ec985b");
-  for (let j = 0; j < 3; j++) {
-    r(-67, 212 + j * 4, 9 - j, 1, cream);
-    r(-55, 212 + j * 4, 3, 1, sun);
-  }
   for (let x of [-71, -51]) r(x, 228, 3, 3, ink);
 }
 function person(x, y, hair, shirt, step, keke = false) {
@@ -445,7 +441,7 @@ function resize() {
     scenery();
     finishPlaza();
     lettering("KEKE’S ORIGIN", 0, 99, "#fffabc", "#532035");
-    lettering("MENU", -60, 203, cream);
+    sprite(cup, -69, 205, { o: cream, w: "#364548", b: sun }, 2);
   }
   c = ctx;
 }
@@ -472,9 +468,7 @@ scene.onpointerdown = (e) => {
       215,
       Math.min(($("footer").offsetTop * H) / innerHeight - 4, y),
     );
-  } else if (Math.abs(x) < 61 && y > 135 && y < 200) openPanel("Upgrade");
-  else if (Math.abs(x) < 22 && y >= 200 && y < 241) brew(e.clientX, e.clientY);
-  else if (x < -42 && x > -78 && y >= 197 && y < 232) openPanel("Recipes");
+  }
 };
 function cat(x, y) {
   oval(x, y, 11, 2, "#a9654c");
@@ -533,7 +527,7 @@ function paint(t) {
   }
   cat(56, 221);
   catGift(seconds);
-  fireflies(seconds);
+  if (save.night) fireflies(seconds);
   breeze(seconds);
   c.save();
   c.beginPath();
@@ -555,12 +549,6 @@ function paint(t) {
       r(x - 2, 161, 4, 1, sun);
     } else if (i === 2) pastryCase(x);
     else sprite(cup, x - 4, 156);
-  }
-  for (let id of active()) {
-    let x = save.side.includes(id) ? { 2: 16, 4: 32, 7: -51 }[id] : -26;
-    let y = id === save.main ? 122 : id === 7 ? 142 : 136;
-    box(x - 7, y, 15, 4, "#71433d");
-    r(x - 6, y + 1, (13 * save.timers[id]) / machines[id][2], 2, "#bce86f");
   }
   for (let i = 0; i < 3; i++)
     r(

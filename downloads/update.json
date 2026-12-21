@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "sha256": "6e1621c65df63422ccf7a92a110a0ec45e7a77969c0505cac01cce43890bfdfa",
-  "notes": "Sharper pixel lettering, more detailed cart art and a new Sell 1 cup button with instant payouts. Keke now serves from the counter. Tap the cart to upgrade."
+  "versionCode": 5,
+  "versionName": "1.4",
+  "sha256": "243242ed7537593723e4ef89270b21e227bedcd4ecbb42e1f08f221cafe56e55",
+  "notes": "A simpler cart with Sell 1 cup, Upgrade and Menu. Keke collects tips automatically. Open Menu for How to play, Home, Recipes and Settings."
 }

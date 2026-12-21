@@ -288,58 +288,30 @@ function ticket() {
   };
 }
 function hud() {
-  let el = $("#order");
-  el.hidden = menu || home;
   $("#brand").hidden = !menu;
-  if (el.hidden) return;
-  let { name, goal, tip, done, star } = ticket();
-  el.classList.toggle("ready", done);
-  el.innerHTML =
-    icon(done ? "coin" : "cup") +
-    "<span>" +
-    (done
-      ? "Claim $" + tip + (star ? " + 1 DP" : "")
-      : name + " · " + save.served + "/" + goal) +
-    '</span><i style="width:' +
-    Math.min(100, (save.served / goal) * 100) +
-    '%"></i>';
-  el.setAttribute("aria-label", el.innerText);
-  let canBuy =
-    (save.main === 6 && save.rank < 5 && save.cash >= rankCost()) ||
-    machines.some((m, i) =>
-      m[5] !== undefined
-        ? save.main === m[5] && save.cash >= m[4]
-        : i > 0 &&
-          !save.side.includes(i) &&
-          save.cash >= m[4] &&
-          (i !== 7 || save.mods.includes("Milk")),
-    );
-  $("nav button:nth-child(2)")?.classList.toggle("notify", canBuy);
+  if (menu || home || !$(".upgrade")) return;
+  const prices = machines.filter((_, i) => offered(i)).map((m) => m[4]);
+  if (save.main === 6 && save.rank < 5) prices.push(rankCost());
+  const cost = Math.min(...prices);
+  const hint = Number.isFinite(cost)
+    ? save.cash >= cost
+      ? "Available"
+      : "From $" + cost
+    : "View cart";
+  if ($(".upgrade small")?.textContent !== hint)
+    $(".upgrade").innerHTML = "Upgrade<small>" + hint + "</small>";
   rushDisplay();
 }
-function claim() {
-  let { name, goal, tip, done, star } = ticket();
-  if (!done)
-    return toast(
-      "Sell " +
-        (goal - save.served) +
-        " more for a $" +
-        tip +
-        " tip" +
-        (star ? " and 1 DP" : ""),
-    );
+// As in earlier versions, an offline catch-up can fill one pending order.
+function collectTip(sold) {
+  const { goal, tip, star } = ticket();
+  save.served += sold;
+  if (save.served < goal) return 0;
   save.orders++;
   save.served = 0;
   save.cash += tip;
   if (star) save.dp++;
-  persist();
-  celebrate(innerWidth / 2, innerHeight * 0.14);
-  if (save.orders === 2) {
-    save.night = true;
-    persist();
-    resize();
-    toast("Moonlight unlocked! Change in Settings");
-  } else if (star) toast("Night market complete! +1 Dream Point");
+  return tip;
 }
 function tone(freq, duration, delay = 0, type = "sine") {
   if (!audio || !save.sound) return;
@@ -412,20 +384,17 @@ function rushDisplay() {
   if (!b) return;
   let left = Math.max(0, save.rush - Date.now());
   b.classList.toggle("hot", left > 0);
-  b.style.setProperty(
-    "--full",
-    (left ? left / 100 : (save.heat * 100) / 12) + "%",
-  );
   const value = machines[save.main][3] * rankBonus() * (left ? 2 : 1);
   const payout = "+" + cash(value).replace(/\.00$/, "");
+  const info = $(".explanation div");
+  const auto =
+    active().length === 1
+      ? "Keke sells a cup every " + machines[save.main][2] + " seconds."
+      : "Your " + active().length + " machines sell automatically.";
   const hint = left
     ? "Double cash · " + Math.ceil(left / 1000) + "s left"
-    : 12 -
-      save.heat +
-      (save.heat === 11 ? " tap" : " taps") +
-      " to double cash";
-  if (b.querySelector("small").textContent !== hint)
-    b.querySelector("small").textContent = hint;
+    : auto;
+  if (info.textContent !== hint) info.textContent = hint;
   if (b.querySelector("span").textContent !== payout)
     b.querySelector("span").textContent = payout;
 }
@@ -445,32 +414,24 @@ function brew(x, y) {
     if (save.heat >= 12) {
       save.heat = 0;
       save.rush = Date.now() + 10000;
-      celebrate(x, y);
-      toast("Coffee rush! Double sales for 10s");
+      tone(1319, 0.32, 0.08);
     }
     persist();
   } else tone(880, 0.16);
 }
-function sale(total) {
+function sale(total, manual, tip) {
+  if (!manual && !tip) return;
   lastSale = performance.now();
   const x = innerWidth / 2 + (Math.random() - 0.5) * 70,
     y = (innerHeight * 192) / H;
   let el = document.createElement("div");
   el.className = "pop";
-  el.textContent = "+" + cash(total);
+  el.textContent = tip ? "+$" + tip + " tip" : "+" + cash(total);
   el.style.left = x + "px";
   el.style.top = y + "px";
   document.body.append(el);
   setTimeout(() => el.remove(), 1200);
-  burst(x, y, save.rush > Date.now() ? 4 : 2, true);
-  $("#money").animate(
-    [
-      { transform: "scale(1)" },
-      { transform: "scale(1.12)" },
-      { transform: "scale(1)" },
-    ],
-    290,
-  );
+  if (!manual) return;
   tone(1047, 0.24);
   tone(1319, 0.26, 0.065);
 }

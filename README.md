@@ -1,6 +1,6 @@
 # Keke’s Origin
 
-[Download the Android v1.3 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
+[Download the Android v1.4 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin.apk)
 
 A portrait pixel-art coffee cart game. Made for Android 8+ with an up-to-date Android System WebView. The app uses local HTML, JavaScript and canvas and works offline. The Android updater connects to GitHub only on request. The APK is signed with a local test key.
 
@@ -10,7 +10,7 @@ A portrait pixel-art coffee cart game. Made for Android 8+ with an up-to-date An
 
 ## In-app updates · 1.2
 
-Install the linked APK over your existing GitHub download once. **Do not uninstall**, since this removes your save. In Settings tap **Check for updates**. If there's a newer version, read the notes, tap Download, and confirm the Android installer. Android may ask you to allow installs from Keke’s Origin first. Return to the game and tap Install after granting access.
+Install the linked APK over your existing GitHub download once. **Do not uninstall**, since this removes your save. Open **Menu → Settings** and tap **Check for updates**. If there's a newer version, read the notes, tap Download, and confirm the Android installer. Android may ask you to allow installs from Keke’s Origin first. Return to the game and tap Install after granting access.
 
 The app checks the published version in `downloads/update.json` on the main branch. It checks the downloaded APK's SHA-256, package, signing certificate and newer version before sharing the file with Android's installer. No GitHub account or storage permission is required.
 
@@ -19,15 +19,15 @@ The app checks the published version in `downloads/update.json` on the main bran
 Install the linked APK over the original GitHub download to keep your save. Both builds use the same signing certificate.
 
 - Tap 12 times for a 10-second double-pay rush. Coins and chimes follow your taps.
-- Claim tips from the order at the top. Two claimed orders unlock moonlight in Settings. Each Night Market order gives a Dream Point.
+- Tips are collected automatically. Two completed orders unlock moonlight in Settings. Each Night Market order gives a Dream Point.
 - Tap the gift above Mochi the cat after 10 cups, then every 24 cups after collection.
 - With Full Breville, buy up to five cart ranks in Upgrade for new canopies and permanent sale bonuses.
 
 ## Play
 
-Coffee sells automatically, even while you're away. Tap **Sell 1 cup** for an extra sale at the displayed price. Recipe bonuses can increase the payout. Each tap leaves all automatic timers running. Keke serves at the counter. Tap the cart for upgrades or its menu board for recipes. Buy new machines in **Upgrade**. After the Full Breville, unlock Milk and Ice in **Recipes**.
+Coffee sells automatically, even while you're away. Tap **Sell 1 cup** for an extra sale at the displayed price. Recipe bonuses can increase the payout. Each tap leaves all automatic timers running. Keke serves at the counter. Open **Menu → How to play** for a short guide. Buy new machines in **Upgrade**. After the Full Breville, unlock Milk and Ice in **Menu → Recipes**.
 
-Main machine upgrades and your first 50 cups earn Dream Points. Use **Home → Furnish** to spend them. Tap the room to walk. Settings includes sound, a confirmed reset, and Secret Dev Settings for testing. Progress saves locally. Clearing app data or uninstalling erases progress.
+Main machine upgrades and your first 50 cups earn Dream Points. Use **Menu → Home → Furnish** to spend them. Tap the room to walk. Settings includes sound, a confirmed reset, and Secret Dev Settings for testing. Progress saves locally. Clearing app data or uninstalling erases progress.
 
 ## Development
 

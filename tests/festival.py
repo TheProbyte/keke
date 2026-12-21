@@ -17,10 +17,7 @@ with sync_playwright() as p:
     for i in range(12):
         tap('Sell 1 cup')
     assert js('save.rush>Date.now() && save.count>=4')
-    tap('Claim $4')
-    js('for(let i=0;i<6;i++)earn(false,true)')
-    tap('Claim $8')
-    assert js('save.orders===2 && save.night')
+    assert js('save.orders>=2 && save.cash>=24')
     t.touchscreen.tap(315,437)
     assert js('save.nextGift>save.count')
     js('''() => {

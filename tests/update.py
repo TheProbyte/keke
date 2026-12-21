@@ -11,6 +11,7 @@ with sync_playwright() as p:
         window.KekeUpdates = { check() { window.checks++; } };""")
     t.goto(os.getenv("GAME_URL", "http://localhost:4173"))
     t.get_by_role("button", name="Play").click()
+    t.get_by_role("button", name="Menu", exact=True).click()
     t.get_by_role("button", name="Settings", exact=True).click()
     assert t.evaluate("window.checks") == 0
     t.get_by_role("button", name="Check for updates").click()
