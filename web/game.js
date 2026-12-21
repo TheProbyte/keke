@@ -1,0 +1,517 @@
+const $ = (q) => document.querySelector(q),
+  key = "origin.v1";
+const machines = [
+  ["Drip Machine", "Black Coffee", 3, 1, 0],
+  ["French Press", "Handmade Black Coffee", 10, 5, 25, 0],
+  ["Pour-over Station", "Pour-over Coffee", 15, 8, 100],
+  ["Moka Pot", "Basic Espresso", 3, 3, 50, 1],
+  ["Cold Brew Station", "Cold Brew", 6, 3, 150],
+  ["Half-sized Breville", "Espresso Shot", 3, 5, 250, 3],
+  ["Full Breville", "Espresso Shot", 3, 7, 500, 5],
+  ["Matcha Station", "Matcha", 10, 10, 750],
+];
+const furniture = [
+  ["Plant", 1],
+  ["Lamp", 1],
+  ["Cat", 2],
+];
+function fresh() {
+  return {
+    cash: 0,
+    dp: 0,
+    main: 0,
+    side: [],
+    mods: [],
+    items: [],
+    timers: Array(8).fill(0),
+    time: Date.now(),
+    sound: true,
+    count: 0,
+  };
+}
+let save = JSON.parse(localStorage.getItem(key)) || fresh(),
+  home = false,
+  menu = true,
+  panel = "",
+  audio;
+const active = () => [save.main, ...save.side];
+const cash = (n) =>
+  "$" +
+  (n >= 100000
+    ? Intl.NumberFormat("en", { notation: "compact" }).format(n)
+    : n.toFixed(2));
+function persist() {
+  localStorage.setItem(key, JSON.stringify(save));
+  $("#money").innerHTML = icon("coin") + cash(save.cash);
+  $("#points").innerHTML = icon("star") + save.dp;
+}
+function ding() {
+  if (!save.sound || !audio) return;
+  let o = audio.createOscillator(),
+    g = audio.createGain();
+  o.connect(g);
+  g.connect(audio.destination);
+  o.frequency.value = 780;
+  g.gain.setValueAtTime(0.07, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.2);
+  o.start();
+  o.stop(audio.currentTime + 0.21);
+}
+function toast(msg) {
+  let el = $("aside");
+  el.textContent = msg;
+  el.className = "";
+  void el.offsetWidth;
+  el.className = "show";
+}
+function earn(offline = false, boost = 0) {
+  let now = Date.now(),
+    elapsed = Math.max(0, (now - save.time) / 1000),
+    sold = 0,
+    total = 0;
+  save.time = now;
+  for (let i of active()) {
+    let [name, drink, period, value] = machines[i];
+    let time = save.timers[i] + elapsed + boost,
+      n = Math.floor(time / period);
+    save.timers[i] = time % period;
+    if (!n) continue;
+    sold += n;
+    for (let m of save.mods) {
+      if (i !== 6 && !(i === 7 && m === "Ice")) continue;
+      let milk = m === "Milk",
+        chance = milk ? 0.1 : 0.05;
+      if (offline || n > 1) value += chance * (milk ? 1 : 0.5);
+      else if (Math.random() < chance) {
+        value += milk ? 1 : 0.5;
+        drink = milk ? "Latte" : "Iced " + drink;
+      }
+    }
+    if (
+      !menu &&
+      !panel &&
+      !home &&
+      !offline &&
+      n === 1 &&
+      drink !== machines[i][1]
+    )
+      toast(drink + "  " + cash(value));
+    total += n * value;
+  }
+  if (sold) {
+    if (save.count < 50 && save.count + sold >= 50) {
+      save.dp++;
+      if (!offline) toast("50 cups sold! +1 Dream Point");
+    }
+    save.count += sold;
+    save.cash = Math.round((save.cash + total) * 100) / 100;
+    if (offline) toast("You sold " + sold + " coffees while you were away!");
+    else if (!menu && !home && !panel) {
+      let el = document.createElement("div");
+      el.className = "pop";
+      el.textContent = "+" + cash(total);
+      document.body.append(el);
+      setTimeout(() => el.remove(), 1400);
+    }
+  }
+  if (sold || offline || boost) {
+    persist();
+    if (panel) updateButtons();
+  }
+}
+const art = {
+  coin: [
+    "...oooo...",
+    "..oyyyyo..",
+    ".oywwyyyo.",
+    "oywyaayyyo",
+    "oywyayayoo",
+    "oyyyayayoo",
+    "oayyyaayao",
+    ".oayyyyao.",
+    "..oaaaao..",
+    "...oooo...",
+  ],
+  star: [
+    "....oo....",
+    "...oppo...",
+    "...oplo...",
+    ".oopwploo.",
+    "opwwpppllo",
+    ".oppppllo.",
+    "..oppllo..",
+    "..opoolo..",
+    ".ooo..ooo.",
+  ],
+  gear: [
+    "....ooo....",
+    ".oo.ogo.oo.",
+    "oggoogooggo",
+    "ogggggggggo",
+    ".oggwwwggo.",
+    "oogwooogwoo",
+    "oggwooogwgo",
+    "oogwgggwgoo",
+    ".ogwwwwwgo.",
+    "ogggggggggo",
+    "ogooggggogo",
+    ".o..ogo..o.",
+    "....ooo....",
+  ],
+  play: [
+    "oo.......",
+    "owoo.....",
+    "owwwoo...",
+    "owwwwwo..",
+    "owwwwwwoo",
+    "owwwwwo..",
+    "owwwoo...",
+    "owoo.....",
+    "oo.......",
+  ],
+  cup,
+  Cart: [
+    ".oooooooooo.",
+    ".orwwrrwwro.",
+    "owrwwrrwwrwo",
+    "owrwwrrwwrwo",
+    ".oooooooooo.",
+    ".ob......bo.",
+    ".ob...oo.bo.",
+    "oooooooooooo",
+    "oyyyyyyyyyyo",
+    ".obbbbbbbbo.",
+    ".oooooooooo.",
+    "..oo....oo..",
+  ],
+  Upgrade: [
+    ".....oo.....",
+    "....ollo....",
+    "...olwwlo...",
+    "..olwggglo..",
+    ".olwggggglo.",
+    "olgggggggggo",
+    "ooooggggoooo",
+    "...olgggo...",
+    "...olgggo...",
+    "...oggggo...",
+    "...oooooo...",
+  ],
+  Recipes: [
+    "..oooooooo..",
+    ".owwwwwwwbo.",
+    ".obbbbbbbbo.",
+    ".orrrrrrrbo.",
+    ".orrwwwrrbo.",
+    ".orwwwwwrbo.",
+    ".orrwwwrrbo.",
+    ".orrrrrrrbo.",
+    ".oooooooooo.",
+    ".owwwwwwwwo.",
+    "..oooooooo..",
+  ],
+  Home: [
+    ".....oo.....",
+    "....orro.oo.",
+    "...orrrrobo.",
+    "..orwrrrroo.",
+    ".orwrrrrrro.",
+    "orrrrrrrrrro",
+    "oowwwwwwwwoo",
+    ".owwoooowwo.",
+    ".owwobbowwo.",
+    ".owwobyowwo.",
+    ".owwobbowwo.",
+    ".oooooooooo.",
+  ],
+};
+function icon(k) {
+  let rows = art[k],
+    colors = {
+      o: ink,
+      w: cream,
+      b: wood,
+      r: "#e8724d",
+      y: "#ffd649",
+      a: "#dd8423",
+      p: "#c799f3",
+      l: k === "star" ? "#9060c7" : "#c6ea6d",
+      g: k === "gear" ? "#99abba" : "#73ae55",
+    };
+  let paths = {};
+  rows.forEach((row, y) =>
+    [...row].forEach((v, x) => {
+      if (colors[v])
+        paths[v] = (paths[v] || "") + "M" + x + " " + y + "h1v1h-1Z";
+    }),
+  );
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 ' +
+    rows[0].length +
+    " " +
+    rows.length +
+    '" shape-rendering="crispEdges">' +
+    Object.entries(paths)
+      .map(([v, d]) => '<path fill="' + colors[v] + '" d="' + d + '"/>')
+      .join("") +
+    "</svg>"
+  );
+}
+function button(text, action, cls = "") {
+  let el = document.createElement("button");
+  el.innerHTML = text;
+  el.className = cls;
+  el.onclick = action;
+  return el;
+}
+function page() {
+  targetX = kx = 0;
+  targetY = ky = 235;
+  closePanel();
+  let f = $("footer");
+  f.replaceChildren();
+  $("#money").hidden = $("#points").hidden = menu;
+  if (menu)
+    f.append(
+      button(
+        icon("play") + "Play",
+        () => {
+          menu = false;
+          page();
+        },
+        "action play",
+      ),
+    );
+  else {
+    f.append(
+      button(
+        icon(home ? "star" : "cup") + (home ? "Furnish" : "Brew faster"),
+        () => (home ? openPanel("Furnishings") : earn(false, 1)),
+        "action",
+      ),
+    );
+    let nav = document.createElement("nav");
+    for (let tab of ["Cart", "Upgrade", "Recipes", "Home"])
+      nav.append(
+        button(
+          icon(tab) + tab,
+          () => {
+            if (["Home", "Cart"].includes(tab)) {
+              home = tab === "Home";
+              page();
+            } else openPanel(tab);
+          },
+          tab === (home ? "Home" : "Cart") ? "selected" : "",
+        ),
+      );
+    f.append(nav);
+  }
+  resize();
+}
+let checks = [];
+function updateButtons() {
+  checks.forEach((fn) => fn());
+}
+function closePanel() {
+  panel = "";
+  $("#shade").hidden = true;
+  checks = [];
+}
+function openPanel(title) {
+  panel = title;
+  checks = [];
+  $("#shade").hidden = false;
+  $("h2").textContent = title === "Upgrade" ? "Upgrades" : title;
+  let list = $("article");
+  list.replaceChildren();
+  function add(label, action) {
+    list.append(button(label, action));
+  }
+  function row(kind, name, desc, text, condition, action) {
+    let el = document.createElement("div");
+    el.className = "row";
+    el.innerHTML =
+      icon(kind) + "<div>" + name + "<small>" + desc + "</small></div>";
+    let b = button(text, () => {
+      earn();
+      if (condition()) {
+        action();
+        persist();
+        openPanel(title);
+      }
+    });
+    checks.push(() => (b.disabled = !condition()));
+    el.append(b);
+    list.append(el);
+  }
+  if (title === "Upgrade") {
+    list.innerHTML =
+      "<small>Machines sell automatically. Tap Brew faster to skip 1 second. Each main upgrade earns 1 Dream Point.</small>";
+    machines.forEach(([name, drink, period, value, cost, prev], i) => {
+      let main = prev !== undefined || i === 0,
+        owned = main ? save.main >= i : save.side.includes(i);
+      let locked = main
+        ? save.main !== prev
+        : i === 7 && !save.mods.includes("Milk");
+      let note = main
+        ? i
+          ? "Replaces " + machines[prev][0]
+          : "Starter"
+        : "Runs alongside";
+      if (!owned && locked)
+        note = "Requires " + (main ? machines[prev][0] : "Milk");
+      row(
+        "cup",
+        name,
+        drink + " · $" + value + " / " + period + "s<br>" + note,
+        owned ? (active().includes(i) ? "Active" : "Owned") : "$" + cost,
+        () => !owned && !locked && save.cash >= cost,
+        () => {
+          save.cash -= cost;
+          if (main) {
+            save.main = i;
+            save.dp++;
+            toast("+1 Dream Point");
+          } else save.side.push(i);
+        },
+      );
+    });
+  } else if (title === "Recipes") {
+    if (save.main !== 6)
+      list.textContent = "Unlock Full Breville to use modifiers.";
+    else
+      for (let m of ["Milk", "Ice"]) {
+        let on = save.mods.includes(m);
+        row(
+          "Recipes",
+          m,
+          m === "Milk"
+            ? "10% Latte · +$1 · Enables Matcha"
+            : "5% Iced Espresso or Matcha · +$0.50",
+          on ? "Active" : "Unlock",
+          () => !on,
+          () => {
+            save.mods.push(m);
+            save.mods.sort().reverse();
+          },
+        );
+      }
+  } else if (title === "Furnishings") {
+    list.innerHTML =
+      "<small>Earn Dream Points from main upgrades and your first 50 cups.</small>";
+    furniture.forEach(([name, cost], i) => {
+      let owned = save.items.includes(i);
+      row(
+        "Home",
+        name,
+        cost + " Dream Point" + (cost === 1 ? "" : "s"),
+        owned ? "Owned" : "Buy",
+        () => !owned && save.dp >= cost,
+        () => {
+          save.items.push(i);
+          save.dp -= cost;
+        },
+      );
+    });
+  } else if (title === "Settings") {
+    list.innerHTML =
+      "<center>" +
+      save.count +
+      " cups sold · " +
+      save.dp +
+      " Dream Points</center>";
+    add("Sound " + (save.sound ? "on" : "off"), () => {
+      save.sound = !save.sound;
+      persist();
+      openPanel(title);
+    });
+    if (!menu)
+      add("Main menu", () => {
+        menu = true;
+        home = false;
+        page();
+      });
+    add("Reset progress", () => openPanel("Reset progress?"));
+    let dev = button("Secret Dev Settings", () => openPanel("Dev settings"));
+    dev.style.cssText =
+      "font:700 12px Round;opacity:.65;border:0;box-shadow:none";
+    list.append(dev);
+  } else if (title === "Dev settings") {
+    for (let [k, n] of [
+      ["cash", 100],
+      ["dp", 5],
+    ])
+      add("+" + n + (k === "dp" ? " DP" : " Cash"), () => {
+        save[k] += n;
+        persist();
+        toast(cash(save.cash) + " · " + save.dp + " DP");
+      });
+  } else {
+    add("Cancel", closePanel);
+    add("Erase all progress", () => {
+      save = fresh();
+      persist();
+      menu = true;
+      home = false;
+      page();
+      toast("Progress reset");
+    });
+  }
+  updateButtons();
+}
+$("#gear").innerHTML = icon("gear");
+$("#gear").onclick = () => openPanel("Settings");
+$("#points").onclick = () => {
+  home = true;
+  page();
+  openPanel("Furnishings");
+};
+$("#money").onclick = () =>
+  toast(save.count + " cups sold · " + active().length + " machines");
+$("#close").onclick = closePanel;
+$("#shade").onclick = (e) => {
+  if (e.target === $("#shade")) closePanel();
+};
+let start;
+$("#handle").onpointerdown = (e) => {
+  start = e.clientY;
+  e.target.setPointerCapture(e.pointerId);
+};
+$("#handle").onpointerup = (e) => {
+  if (e.clientY - start > 40) closePanel();
+};
+document.addEventListener(
+  "click",
+  () => {
+    if (window.AudioContext) {
+      audio ??= new AudioContext();
+      ding();
+    }
+  },
+  true,
+);
+window.onresize = resize;
+window.onkeydown = (e) => {
+  if (e.key === "Escape") closePanel();
+};
+function sleep() {
+  earn();
+  persist();
+}
+document.onvisibilitychange = () => (document.hidden ? sleep() : earn(true));
+window.onpagehide = sleep;
+window.onpageshow = () => earn(true);
+let last = 0;
+function loop(t) {
+  if (!document.hidden && t - last > 40) {
+    earn();
+    draw(t);
+    last = t;
+  }
+  requestAnimationFrame(loop);
+}
+document.fonts.load("bold 14px Pixel").then(() => {
+  earn(true);
+  page();
+  requestAnimationFrame(loop);
+});
