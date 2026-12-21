@@ -11,9 +11,9 @@ python3 android/bundle.py "$out/assets"
 "$TOOLS/aapt2" compile --dir android/res -o "$out/res.zip"
 "$TOOLS/aapt2" link --manifest android/AndroidManifest.xml -I "$PLATFORM" -A "$out/assets" "$out/res.zip" -o "$out/game.apk"
 if [ -n "${ECJ:-}" ]; then
- java -jar "$ECJ" -proc:none -1.8 -classpath "$PLATFORM" -d "$out/classes" android/Cart.java
+ java -jar "$ECJ" -proc:none -1.8 -classpath "$PLATFORM" -d "$out/classes" android/*.java
 else
- javac --release 8 -classpath "$PLATFORM" -d "$out/classes" android/Cart.java
+ javac --release 8 -classpath "$PLATFORM" -d "$out/classes" android/*.java
 fi
 "$TOOLS/d8" --min-api 26 --lib "$PLATFORM" --output "$out" "$out"/classes/com/theprobyte/keke/*.class
 (cd "$out"; zip -q game.apk classes.dex)

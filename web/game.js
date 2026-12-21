@@ -468,6 +468,12 @@ function openPanel(title) {
         home = false;
         page();
       });
+    if (window.KekeUpdates) {
+      add("Check for updates", () => {
+        persist();
+        window.KekeUpdates.check();
+      });
+    }
     add("Reset progress", () => openPanel("Reset progress?"));
     let dev = button("Secret Dev Settings", () => openPanel("Dev settings"));
     dev.style.cssText =

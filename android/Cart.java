@@ -19,6 +19,8 @@ public class Cart extends Activity {
         game.getSettings().setDomStorageEnabled(true);
         game.getSettings().setAllowFileAccess(false);
         game.getSettings().setAllowContentAccess(false);
+        game.getSettings().setBlockNetworkLoads(true);
+        game.addJavascriptInterface(new Updates(this), "KekeUpdates");
         setContentView(game);
         game.loadUrl("file:///android_asset/index.html");
     }
