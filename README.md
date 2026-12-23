@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.2.1 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.3.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art, sound effects and music are all generated in code. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -18,6 +18,8 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Big orders** sit on a card at the top left with the guest’s face. When the card is full, tap it to get paid.
 - **Coffee Rush** and **golden beans** join later. A golden bean always pays two minutes of sales.
 - **Twelve renovations** grow the plain tent into a festival stand. Finish them to open Origin Coffee, with six more fittings inside.
+- **Every day is different**: live music, market day, a visiting cat, a food critic, a street fair and more, with the seasons dressing the stand.
+- **Real people**: in Settings, turn guests into people you know, with their look, their usual order, things they say and their birthday. It all stays on the phone.
 - **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. Moving earns Golden Beans for permanent perks.
 - **21 regulars**, 40 goals, 12 pieces of furniture, 7 aprons and 5 coats for Mochi the cat.
 
@@ -43,6 +45,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `places.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
 | `cast.js`, `guests.js` | Keke, Mochi, the regulars and the queue |
 | `juice.js`, `sound.js` | Particles, numbers, sound effects and music |
+| `days.js`, `people.js` | Daily themes and seasons; guests as real people |
 | `pour.js`, `events.js`, `panels.js`, `game.js` | Latte art, orders and events, menus, HUD and main loop |
 
 Fonts are Pixelify Sans and Nunito from Fontsource. Their licenses are included in `web/`.

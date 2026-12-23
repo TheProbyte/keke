@@ -43,6 +43,11 @@ function fresh() {
     claimed: [],
     stats: {},
     daily: { day: "", n: 0 },
+    // Which day was last announced, and whether its one gift was taken.
+    today: { day: "", done: 0 },
+    // Real people, added on this phone. See people.js.
+    people: {},
+    dates: [],
     intros: [],
     sky: "auto",
     sound: true,
@@ -63,6 +68,29 @@ function carryOver(old) {
   for (const k of ["sound", "music", "buzz"]) s[k] = old[k] !== false;
   return revive(JSON.stringify(s));
 }
+// Whatever somebody types or pastes, only plain short text and known looks stay.
+const plain = (text, most) => String(text ?? "").replace(/[<>&"`\\]/g, "").replace(/'/g, "’").replace(/\s+/g, " ").trim().slice(0, most);
+const goodDay = (day) => /^(1[0-2]|[1-9])-(3[01]|[12]\d|[1-9])$/.test(day);
+function cleanPeople(people) {
+  const out = {};
+  for (const [id, who] of Object.entries(people || {})) {
+    if (!(regulars[id] || id === "helper") || !who || typeof who !== "object") continue;
+    const p = {};
+    for (const [k, most] of [["name", 14], ["usual", 44]]) if (plain(who[k], most)) p[k] = plain(who[k], most);
+    for (const [k, most] of [["says", 42], ["notes", 110]]) {
+      const lines = (Array.isArray(who[k]) ? who[k] : []).map((x) => plain(x, most)).filter(Boolean).slice(0, 5);
+      if (lines.length) p[k] = lines;
+    }
+    if (goodDay(who.day)) p.day = who.day;
+    for (const k of ["hair", "skin", "top", "trim"]) if (/^#[0-9a-f]{6}$/i.test(who[k])) p[k] = who[k];
+    for (const k of ["style", "outfit", "extra"]) if (/^[a-z]{0,10}$/.test(who[k] ?? "?")) p[k] = who[k];
+    if (typeof who.glasses === "boolean") p.glasses = who.glasses;
+    if (Object.keys(p).length) out[id] = p;
+  }
+  return out;
+}
+const cleanDates = (dates) =>
+  Object.values(Object.fromEntries(dates.filter((x) => goodDay(x?.day) && plain(x.text, 22)).map((x) => [x.day, { day: x.day, text: plain(x.text, 22) }]))).slice(0, 40);
 // Never let a damaged or hand-edited save break the game.
 function revive(text) {
   const data = JSON.parse(text);
@@ -94,6 +122,8 @@ function revive(text) {
     s[k] = [...new Set(s[k])].filter((i) => list[i]);
   for (const k of ["apron", "coat"]) if (!s[k === "coat" ? "coats" : "wear"].includes(s[k])) s[k] = 0;
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
+  s.people = cleanPeople(s.people);
+  s.dates = cleanDates(s.dates);
   if (!["auto", "day", "dusk", "night"].includes(s.sky)) s.sky = "auto";
   return s;
 }
@@ -114,6 +144,8 @@ function load() {
 }
 let save = load();
 
+// What kind of day it is. days.js fills this in; headless tests see none.
+let today = () => "";
 const inside = () => !!save.open;
 const perk = (id) => save.perks[id] || 0;
 const owned = (i) => save.lv[i] > 0;
@@ -173,7 +205,7 @@ function boost(kind, by, seconds, cap = seconds) {
   save.boosts[kind] = { until: now + total * 1000, mult: by, span: total };
 }
 
-const discount = () => 0.92 ** perk("barter") * machineScale();
+const discount = () => 0.92 ** perk("barter") * (today() === "market" ? 0.8 : 1) * machineScale();
 function costOf(i, n = 1) {
   const [, , , , first, growth] = stations[i];
   return Math.ceil((first * discount() * growth ** save.lv[i] * (growth ** n - 1)) / (growth - 1));
@@ -229,11 +261,12 @@ function earn(offline = false) {
 function serveOne() {
   const drink = Object.keys(save.stock)[0];
   if (!drink) return null;
-  const { n, v } = save.stock[drink];
+  const { n, v } = save.stock[drink],
+    paid = today() === "music" ? v * 1.25 : v;
   delete save.stock[drink];
   sellCups(n);
-  gainCash(v);
-  return { drink, n, paid: v };
+  gainCash(paid);
+  return { drink, n, paid };
 }
 // Only earnings from time away wait in the jar.
 function collect() {
@@ -264,7 +297,7 @@ function guestFor(n) {
 function orderReward() {
   const n = save.order.n;
   return {
-    cash: Math.max(100, perSecond() * 60) * 2 ** perk("word"),
+    cash: Math.max(100, perSecond() * 60) * 2 ** perk("word") * (today() === "fair" ? 2 : 1),
     who: guestFor(n),
     dp: n % 5 === 4 ? 1 : 0,
   };

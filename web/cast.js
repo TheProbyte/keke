@@ -348,14 +348,22 @@ function hat(m, x, y, t, side, look, p) {
 const lookCache = {};
 function lookOf(id) {
   if (lookCache[id]) return lookCache[id];
-  const [, hair, , skin, top, trim, extra] = regulars[id],
-    [style, outfit] = looks[id];
+  if (id === "critic") return (lookCache[id] = { hair: "#4a3f4c", skin: "#eab88f", top: "#33303d", trim: "#e2504a", pants: "#33303d", shoes: "#2a2430", style: "beard", outfit: "coat", extra: "beret", glasses: true, blush: "#ff9d8c" });
+  let [, hair, , skin, top, trim, extra] = regulars[id],
+    [style, outfit] = looks[id],
+    glasses = id === 7;
+  // Real people bring their own look.
+  const who = personOf(id);
+  if (who.name) {
+    ({ hair = hair, skin = skin, style = style, extra = extra, outfit = outfit, glasses = false } = who);
+    if (who.top) trim = who.trim || (who.top === "#f4f0ea" ? "#c9b7a8" : "#fff0d8");
+    top = who.top || top;
+  }
   return (lookCache[id] = {
-    hair, skin, top, trim, extra, style, outfit,
-    glasses: id === 7,
+    hair, skin, top, trim, extra, style, outfit, glasses,
     pants: outfit === "suit" ? "#d6d6e6" : outfit === "metal" ? "#8c96a8" : ["#51486e", "#5a6a94", "#6b4a56", "#4d6a66"][id % 4],
     shoes: ["#f4ead8", "#7a4a3a", "#e4705c", "#3e3a58"][id % 4],
-    blush: skin === "#a86144" || skin === "#b87850" ? "#d9705c" : "#ff9d8c",
+    blush: ["#a86144", "#b87850", "#a86a44", "#8a5236", "#653a2a"].includes(skin) ? "#d9705c" : "#ff9d8c",
   });
 }
 const guestArea = [-24, -64, 48, 68];
@@ -412,11 +420,12 @@ function brollyTop(m, stage, color, trim) {
   m.next().limb(cx, lean(0) - tall, 0.8, cx, lean(0) - tall - 3, 0.6, "#c3a27e");
 }
 // mode: walk, idle, look, order, happy, sip
-function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0 } = {}) {
+function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0, party = false } = {}) {
   c.save();
   c.translate(Math.round(x), Math.round(y));
   const look = lookOf(id),
-    blink = (seconds + id * 0.7) % 3.7 < 0.14;
+    n = +id || 0,
+    blink = (seconds + n * 0.7) % 3.7 < 0.14;
   // The hand on our side of them once they turn to walk.
   const near = way < 0 ? "handR" : "handL";
   let pose, slot;
@@ -445,8 +454,8 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     pose = { ...rest, turn: -0.4, eyes: "shut", mouth: "smile", handL: [-9, -25] };
     slot = "s";
   } else {
-    const f = Math.floor(k * 6 + id * 3) % 8,
-      gaze = mode === "look" ? [-0.5, 0, 0.5][Math.floor(seconds * 0.4 + id) % 3] : 0;
+    const f = Math.floor(k * 6 + n * 3) % 8,
+      gaze = mode === "look" ? [-0.5, 0, 0.5][Math.floor(seconds * 0.4 + n) % 3] : 0;
     pose = { ...idlePose(f / 8), turn: gaze };
     slot = "i" + f + gaze;
   }
@@ -460,15 +469,27 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
       hand = mode === "walk" ? near : "handR";
     pose.after = (m, p, by) => cupInHand(m, p[hand][0], p[hand][1] + by + 1, color);
   }
+  if (party) {
+    slot += "p";
+    const then = pose.after;
+    pose.after = (m, p, by) => {
+      then?.(m, p, by);
+      // A paper party hat, on top of whatever they wear.
+      const hx = p.tip * 2 + p.turn * 1.2, hy = by - 46 + p.head;
+      m.next();
+      for (let i = 0; i < 11; i++) m.slab(hx - i * 0.5, hy - 11 + i, i + 1, 1, i % 4 < 2 ? "#ff7f92" : "#fff4dc", { corner: 0, round: 0.4 });
+      m.next().ball(hx, hy - 12, 2, 2, "#ffd25e");
+    };
+  }
   // One hand for the umbrella, wherever they are and whatever else they carry.
   if (brolly) {
     slot += "u" + brolly;
     pose.handL = [-13, -19 - (pose.bob || 0) * 0.5];
     const drinkToo = pose.after;
-    pose.behind = (m, p, by) => brollyShaft(m, [p.handL[0], p.handL[1] + by], brolly, regulars[id][4]);
+    pose.behind = (m, p, by) => brollyShaft(m, [p.handL[0], p.handL[1] + by], brolly, look.top);
     pose.after = (m, p, by) => {
       drinkToo?.(m, p, by);
-      brollyTop(m, brolly, regulars[id][4], regulars[id][5]);
+      brollyTop(m, brolly, look.top, look.trim);
     };
   }
   pose.k = k;
@@ -479,7 +500,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
   // Drops bouncing off the top.
   if (brolly === 3) for (let i = 0; i < 3; i++) {
-    const q = (seconds * 2.3 + i / 3 + id * 0.17) % 1,
+    const q = (seconds * 2.3 + i / 3 + n * 0.17) % 1,
       sx = -4 + Math.sin(i * 2.4 + Math.floor(seconds * 2.3 + i / 3) * 1.7) * 13;
     r(sx, -71 + Math.abs(sx + 4) * 0.4 - Math.sin(q * Math.PI) * 4, 1, 1, "#e6f5ff");
   }
@@ -598,11 +619,15 @@ function kekeWalk(x, y, k, { moving, turn, facing, s }) {
 }
 // Your second pair of hands: a lanky student in a cream cap.
 const helperLook = { hair: "#3b3350", skin: "#e8a878", top: "#5c9a94", trim: "#ffdf95", pants: "#4a4060", shoes: "#f4ead8", style: "short", outfit: "tee", extra: "cap", blush: "#ff9d8c", apron: "#6b4a3c", apronTrim: "#ffcb76" };
+const helperNow = () => {
+  const { hair, skin, style, extra, glasses } = personOf("helper");
+  return { ...helperLook, hair: hair || helperLook.hair, skin: skin || helperLook.skin, style: style || helperLook.style, extra: extra ?? helperLook.extra, glasses };
+};
 function helper(x, s, floor) {
   const f = Math.floor(s * 5) % 8,
     busy = s % 9 < 5;
   stamp(["helper", busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
-    figure(m, helperLook, busy ? { ...rest, turn: 0.35, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
+    figure(m, helperNow(), busy ? { ...rest, turn: 0.35, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
 }
 
 // ---- Drinks

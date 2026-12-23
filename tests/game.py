@@ -31,7 +31,8 @@ class Game:
 
 
 @contextmanager
-def game(width=390, height=844, init=None):
+def game(width=390, height=844, init=None, plain_day=True):
+    # Days and seasons follow the real calendar, so most suites switch them off.
     with sync_playwright() as p:
         browser = p.chromium.launch(
             executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"), args=["--no-sandbox"])
@@ -41,6 +42,8 @@ def game(width=390, height=844, init=None):
         if init:
             tab.add_init_script(init)
         tab.goto(URL)
+        if plain_day:
+            tab.evaluate("()=>{today=()=>'';season=()=>'summer'}")
         yield g
         assert not g.errors, g.errors
         browser.close()

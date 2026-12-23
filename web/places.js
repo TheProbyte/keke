@@ -609,7 +609,10 @@ function moonBase(night, dusk) {
 }
 
 // Things that move between the backdrop and the cart.
-const raining = () => settled() && !inside() && save.place < 3 && Date.now() / 1000 % 430 > 350;
+// Showers come round now and then; on a rainy day they last most of it. In
+// winter it snows instead.
+const rainFrom = () => (today() === "rain" ? 110 : 350);
+const raining = () => settled() && !inside() && save.place < 3 && (today() === "rain" || season() !== "winter" || save.place > 1) && Date.now() / 1000 % 430 > rainFrom();
 function townLife(s) {
   const L = W / 2,
     now = phase(),
@@ -691,6 +694,7 @@ function butterfly(x, y, s, color) {
 // Falling things, in front of everybody.
 function weather(s) {
   const L = W / 2;
+  snowfall(s);
   if (save.place === 2)
     for (let i = 0; i < 26; i++) {
       const y = (s * (13 + (i % 5) * 3) + i * 47) % (H * 0.8),
@@ -704,14 +708,14 @@ function weather(s) {
         x = ((i * 67 + Math.sin(s * 0.8 + i) * 12 + s * 4 + W * 4) % W) - L;
       r(x, y, size, size, "#ffffff");
     }
-  else if (save.place < 2 && !raining())
+  else if (save.place < 2 && !raining() && !snowing())
     for (let i = 0; i < 6; i++) {
       const a = s + i * 54;
       r(Math.sin(a * 0.6) * 13 + ((i * 137 + s * 6) % W) - L, (a * 11) % 265, 2, 2, "#f9db79");
     }
   if (raining()) {
-    const into = (Date.now() / 1000) % 430 - 350,
-      force = Math.min(1, into / 5, (80 - into) / 5);
+    const into = (Date.now() / 1000) % 430 - rainFrom(),
+      force = Math.max(0, Math.min(1, into / 5, (430 - rainFrom() - into) / 5));
     c.globalAlpha = force;
     r(-L - 1, 0, W + 2, H, "#23365a2e");
     for (let i = 0; i < 60; i++) {

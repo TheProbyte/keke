@@ -246,6 +246,59 @@ header {
   height: 20px;
 }
 
+#today {
+  pointer-events: auto;
+  min-height: 0;
+  padding: 5px 11px 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  background: #fffaf0;
+  box-shadow: 0 3px #6038397a;
+}
+
+/* Editing a person */
+.field {
+  display: block;
+  margin: 10px 0;
+  text-align: left;
+}
+.field > b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.field input,
+.field select,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  padding: 9px 11px;
+  color: inherit;
+  font: 600 16px Round;
+  background: #fffaf0;
+}
+.field textarea {
+  height: 78px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.swatches button {
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 12px;
+}
+.swatches .on {
+  outline: 4px solid #8fce5a;
+}
+
 /* Bottom dock */
 footer {
   position: fixed;

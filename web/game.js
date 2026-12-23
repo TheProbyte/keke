@@ -42,7 +42,7 @@ function resize() {
   logo();
   paintLayers(false);
 }
-const layerKey = () => [home, phase(), save.place, menu, save.open].join();
+const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey()].join();
 function paintLayers(fade) {
   layers.oldBack = fade ? layers.back : null;
   layers.oldFront = fade ? layers.front : null;
@@ -59,7 +59,10 @@ function paintLayers(fade) {
       if (name === "back") room();
     } else if (inside() && !menu) {
       if (name === "back") interior();
-    } else if (name === "back") paintTown();
+    } else if (name === "back") {
+        paintTown();
+        paintRainbow();
+      }
     else paintStand();
   }
   c = ctx;
@@ -91,7 +94,11 @@ function paint(t, dt) {
   moveCat(dt, s);
   mochi.y = inShop ? 220 : 226;
   cat(mochi.x, mochi.y, s, mochi.face, mochi.mood, mochi.stride);
-  if (!menu) queue(t);
+  if (!menu) {
+    paintDay(s, false);
+    queue(t);
+    paintDay(s, true);
+  }
   if (!inShop) {
     weather(s);
     if (phase() === "night" && save.place !== 3) fireflies(s);
@@ -287,6 +294,9 @@ function hudNow() {
   // One chip says what is boosted and for how long.
   $("#boost").hidden = lift <= 1;
   setText($("#boost span"), "Sales ×" + short(lift) + " · " + Math.ceil(left / 1000) + "s");
+  // The rest of the time the same spot says what kind of day it is.
+  $("#today").hidden = lift > 1 || !todayPlan();
+  if (todayPlan()) setText($("#today span"), todayPlan().title);
   const rush = $("#rush");
   if (rush) {
     const hot = inRush(),
@@ -305,7 +315,7 @@ function hudNow() {
   if (!order.hidden) {
     const prize = orderReward(),
       done = got >= goal,
-      who = regulars[prize.who][0];
+      who = nameOf(prize.who);
     if (order.dataset.n !== n + "/" + prize.who) {
       order.dataset.n = n + "/" + prize.who;
       order.firstElementChild.innerHTML = portrait(prize.who);
@@ -348,7 +358,7 @@ scene.onpointerdown = (e) => {
   }
   // Hellos and pets never cost you a tap.
   if (Math.abs(x - mochi.x) < 14 && Math.abs(y - mochi.y + 12) < 16) petCat();
-  else greet(x, y);
+  else if (!tapVisitor(x, y)) greet(x, y);
   tapCart(x, y);
 };
 $("#close").onclick = closePanel;
@@ -356,6 +366,7 @@ $("#shade").onclick = (e) => {
   if (e.target === $("#shade")) closePanel();
 };
 $("#order").onclick = finishOrder;
+$("#today").onclick = () => !menu && openPanel("Today");
 $("#dream").onclick = () => !menu && openPanel(home ? "Furnish" : "Goals");
 $("#beans").onclick = () => !menu && openPanel("Travel");
 let grab;
@@ -449,6 +460,7 @@ function loop(t) {
     // A frozen app that skipped its sleep call still counts as time away.
     if (Date.now() - save.time > 90000) wake();
     else earn();
+    greetDay();
     hudNow();
     updatePanel();
     if (performance.now() - lastSave > 4000) persist();

@@ -6,6 +6,7 @@ let combo = 0,
   nextGolden = performance.now() + 60000,
   lastIntro = -1e6;
 
+const rushPace = () => (today() === "rain" ? 2 : 1);
 function tapCart(x, y) {
   const now = performance.now(),
     gap = now - comboAt;
@@ -14,7 +15,7 @@ function tapCart(x, y) {
   combo = gap < 1100 ? combo + 1 : 1;
   comboAt = lastPress = now;
   count("taps");
-  if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.008);
+  if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.008 * rushPace());
   const { paid, cup } = tapBrew();
   pop("+" + cash(paid), x, y - 10, "#ffffff");
   ring(x, y, "#ffffff", 9);
@@ -51,7 +52,7 @@ function updateGolden(now) {
   if (golden && goldenAt(now)[2] > 1) golden = null;
   if (golden || home || menu || panel || !unlocked("golden") || now < nextGolden) return;
   golden = { born: now, way: Math.random() < 0.5 ? 1 : -1 };
-  nextGolden = now + 15000 + (170 + Math.random() * 80) * 1000 * 0.82 ** perk("luck");
+  nextGolden = now + 15000 + (170 + Math.random() * 80) * 1000 * 0.82 ** perk("luck") * (today() === "lucky" ? 0.5 : 1);
   sfx.shiny();
 }
 function paintGolden(now) {

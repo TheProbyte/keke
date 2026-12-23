@@ -13,14 +13,16 @@ function openShop() {
 function guestPool() {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
-    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0),
-    locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place);
+    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 || isNamed(i)).sort((a, b) => isNamed(b) - isNamed(a) || a - b),
+    locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place && !isNamed(i));
   return [
     ...plazaFolk.slice(0, 2 + Math.floor(Math.sqrt(visits / 5))),
     ...locals.slice(0, here ? 1 + Math.floor(Math.sqrt(here / 40)) : 1),
   ];
 }
 function nextGuest() {
+  const special = specialGuest();
+  if (special !== null) return special;
   const pool = guestPool(),
     busy = [...waiting, ...leaving].map((p) => p.id),
     free = pool.filter((id) => id !== lastGuest && !busy.includes(id)),
@@ -32,7 +34,7 @@ const inRush = () => save.boosts.rush?.until > Date.now();
 // One guest at a time to begin with; a real line only once there's a menu.
 const lineSize = () => {
   const kinds = save.lv.filter(Boolean).length;
-  return (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0);
+  return (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0) + (today() === "sunday" ? 1 : 0);
 };
 // Umbrellas go up when the rain starts and come down when it stops.
 const brollyStage = (person) => Math.ceil(person.brolly * 3);
@@ -69,8 +71,12 @@ function updateGuests(t, dt) {
     const payment = serveOne();
     if (payment) {
       waiting.shift();
-      leaving.push({ ...first, drink: payment.drink, time: t, from: first.x });
+      const served = { ...first, drink: payment.drink, time: t, from: first.x };
+      leaving.push(served);
+      if (Math.random() < 0.5) speakUp(served, t);
       welcomeGuest(first.id);
+      if (first.id === "critic") takeGift(first.x, 200, "Five stars!");
+      else if (partyFor(first.id) && giftOpen("birthday")) takeGift(first.x, 200, "Happy birthday!");
       sale(payment, first.x);
     }
   }
@@ -85,8 +91,8 @@ function updateGuests(t, dt) {
 }
 function welcomeGuest(id) {
   count("served" + save.place);
-  if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.008);
-  befriend(id);
+  if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.008 * rushPace());
+  if (id !== "critic") befriend(id);
 }
 function befriend(id) {
   const before = heartsOf(id),
@@ -95,8 +101,8 @@ function befriend(id) {
   const after = heartsOf(id);
   if (after === before) return;
   // Only the moments worth stopping for: a new face, or a true friend.
-  if (isNew) notice("New guest: " + regulars[id][0], portrait(id));
-  else if (after > 2) notice(regulars[id][0] + " " + "♥".repeat(after), portrait(id));
+  if (isNew) notice("New guest: " + nameOf(id), portrait(id));
+  else if (after > 2) notice(nameOf(id) + " " + "♥".repeat(after), portrait(id));
   else return;
   if (!home && !panel) hearts(16, 205, 3);
 }
@@ -114,18 +120,20 @@ function queue(t) {
   for (const person of leaving) {
     const age = t - person.time,
       far = Math.min(12, (person.from - person.x) * 0.2);
-    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
-    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
+    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person), party: partyFor(person.id) });
+    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person), party: partyFor(person.id) });
   }
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
       mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock, brolly: brollyStage(person) });
+    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock, brolly: brollyStage(person), party: partyFor(person.id) });
   });
   // What the next guest would like.
   const first = waiting[0];
-  if (first && !first.walking && (!inside() || !first.ordered))
+  if (first && !first.walking && !(first.saying?.until > t) && (!inside() || !first.ordered))
     speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, Object.keys(save.stock)[0] || "Black Coffee", 1);
+  for (const person of [...leaving, ...waiting])
+    if (person.saying?.until > t) talkBubble(person.x, y - (person.brolly ? 78 : 62), person.saying.text);
 }
 // Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {
@@ -134,13 +142,17 @@ function greet(x, y) {
   person.greeted = true;
   lastHello = performance.now();
   hearts(person.x, guestY() - 56, 3);
-  befriend(person.id);
+  speakUp(person, performance.now());
+  sfx.purr();
   count("hellos");
+  if (giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
+  if (person.id === "critic") return pop("Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff");
+  for (let i = today() === "sunday" ? 2 : 1; i > 0; i--) befriend(person.id);
   const n = save.visits[person.id],
     next = heartVisits.find((v) => v > n);
   // Say what it did: how close this friend is to the next heart.
   const at = Math.max(-W / 2 + 40, Math.min(W / 2 - 40, person.x));
-  pop("Hi " + regulars[person.id][0] + "!", at, guestY() - 74, "#ffffff");
+  if (person.saying) return pop(next ? "♥ " + n + "/" + next : "Best friends", at + 22, guestY() - 30, "#ffb9c6");
+  pop("Hi " + nameOf(person.id) + "!", at, guestY() - 74, "#ffffff");
   pop(next ? "Next heart " + n + "/" + next : "Best friends", at, guestY() - 63, "#ffb9c6");
-  sfx.purr();
 }

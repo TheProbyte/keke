@@ -77,7 +77,13 @@ const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32,
 const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : ""), machineBox[id], (m) => machineModel(m, id));
 // The hanging sandwich board: a bent tube frame and one honey-coloured plank.
 // A little chalkboard on the pavement: a wooden A-frame with a cup drawn on it.
-const chalkOpen = ["111 111 111 101", "101 101 100 111", "101 111 110 111", "101 100 100 101", "111 100 111 101"];
+const chalkWords = {
+  OPEN: ["111 111 111 101", "101 101 100 111", "101 111 110 111", "101 100 100 101", "111 100 111 101"],
+  SALE: ["111 111 100 111", "100 101 100 100", "111 111 100 110", "001 101 100 100", "111 101 111 111"],
+  FAIR: ["111 111 111 110", "100 101 010 101", "110 111 010 110", "100 101 010 101", "100 101 111 101"],
+  LIVE: ["100 111 101 111", "100 010 101 100", "100 010 101 110", "100 010 101 100", "111 111 010 111"],
+};
+const chalkWord = () => ({ market: "SALE", fair: "FAIR", music: "LIVE" })[today()] || "OPEN";
 function signModel(m) {
   const wood = "#b87a4a", chalk = solid("#fff4dc"), pink = solid("#ffb3a0");
   // The back leg, then the board.
@@ -90,7 +96,7 @@ function signModel(m) {
   m.dot(-5, -25, 10, 2, chalk).dot(-5, -23, 10, 2, chalk).dot(-4, -21, 8, 1, chalk).dot(-3, -20, 6, 1, chalk);
   m.dot(5, -24, 2, 1, chalk).dot(7, -23, 1, 1, chalk).dot(5, -22, 2, 1, chalk).dot(-1, -23, 1, 1, pink).dot(1, -23, 1, 1, pink).dot(-1, -22, 3, 1, pink).dot(0, -21, 1, 1, pink);
   m.dot(-7, -18, 14, 1, chalk);
-  chalkOpen.forEach((row, y) => [...row].forEach((bit, x) => bit === "1" && m.dot(-7 + x, -14 + y, 1, 1, chalk)));
+  chalkWords[chalkWord()].forEach((row, y) => [...row].forEach((bit, x) => bit === "1" && m.dot(-7 + x, -14 + y, 1, 1, chalk)));
   m.dot(-7, -7, 15, 1, pink);
 }
 // ---- Surfaces
@@ -250,11 +256,12 @@ function paintStand() {
       for (const [a, b, p] of [[-6, 0, "#ff9a99"], [4, -4, "#fff4d8"], [7, 4, "#ff9a99"], [-1, 5, "#ffce65"]]) bloom(m, a, b, p, 0.9);
     });
   }
-  stamp("signboard", -71, 241, [-16, -37, 35, 41], signModel);
+  stamp("signboard" + chalkWord(), -71, 241, [-16, -37, 35, 41], signModel);
   if (save.shop >= 10) for (let i = 0; i < 13; i++) {
     const x = -72 + i * 12, y = 114 + Math.round(Math.abs(Math.sin(i * 0.8)) * 3), flag = ["#ffce65", "#ff9a99", "#85c8ba"][i % 3];
     for (let j = 0; j < 7; j++) r(x - 4 + j / 2, y + j, 8 - j, 1, j < 2 ? shade(flag, 4) : flag);
   }
+  dressStand();
   if (phase() === "dusk") tintLayer("#ff7a3c26");
   if (night) {
     duskOver();
