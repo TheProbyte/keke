@@ -19,7 +19,7 @@ function node(html, cls = "") {
 function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;
 }
-// Buy once on tap, or keep buying while held.
+// Buy once on tap, or keep buying while held, until the action says stop.
 function repeatable(el, action) {
   let timer = 0,
     repeated = false;
@@ -34,7 +34,7 @@ function repeatable(el, action) {
     const again = () => {
       if (!el.isConnected || el.disabled) return;
       repeated = true;
-      action();
+      if (action(true) === false) return;
       wait = Math.max(55, wait * 0.72);
       timer = setTimeout(again, wait);
     };
@@ -49,7 +49,11 @@ function closePanel() {
   panel = "";
   if (paying) {
     away = { money: 0, cups: 0, time: "" };
-    collectAll();
+    if (collect()) {
+      coinStream([0, 200], "#cash", 12);
+      sfx.coin();
+    }
+    persist();
   }
   checks = [];
   $("#shade").hidden = true;
@@ -88,13 +92,8 @@ function fill(el, have, cost) {
   el.style.setProperty("--fill", Math.min(100, Math.floor((have / cost) * 100)) + "%");
 }
 
-function drinkIcon(i) {
-  const { rows, color } = drinkArt(stations[i][1]);
-  return icon("drink", rows, color);
-}
-function buyStation(i, el) {
-  const n = batch(i),
-    cost = costOf(i, n);
+function buyStation(i, el, n = batch(i)) {
+  const cost = costOf(i, n);
   if (cost > save.cash || !n) return sfx.no();
   const before = save.lv[i],
     marks = milestoneCount(before);
@@ -107,24 +106,20 @@ function buyStation(i, el) {
   sfx.buy(save.lv[i]);
   buzz(8);
   bump(el);
-  sparks(x, y, 6);
-  lastPress = performance.now();
+  sparks(x, y, 5);
   if (!before) {
-    pop(stations[i][0].toUpperCase() + "!", 0, 90, "#ffe45e");
-    confetti(0, 150, 36);
-    sfx.fanfare();
-    jolt(3);
     save.dp++;
-    coinStream([0, 150], "#dream", 1, "dream");
-    openPanel("Upgrade");
+    celebrate("New: " + stations[i][0]);
+    if (panel === "Upgrade") openPanel("Upgrade");
   } else if (milestoneCount(save.lv[i]) > marks) {
-    pop("LEVEL " + save.lv[i] + "!", x - 40, y - 14, "#ffe45e", 2);
-    pop(stations[i][1].toUpperCase() + " ×" + (perk("mile") ? "2.2" : "2"), x - 40, y + 8, "#ffffff");
-    confetti(x - 30, y, 34, 120);
+    pop("Level " + save.lv[i] + "!", 0, 92, "#ffe45e", 2);
+    pop(stations[i][1] + " pays ×" + (perk("mile") ? "2.2" : "2"), 0, 112, "#ffffff");
+    confetti(0, 120, 12);
+    lastCheer = performance.now();
     sfx.fanfare();
     buzz([15, 30, 30]);
-    jolt(3);
   }
+  nextUp = null;
   hudNow();
   updatePanel();
 }
@@ -136,58 +131,29 @@ function batch(i) {
   }
   return +amount;
 }
-// The one-time upgrades, cheapest first.
-function cartUpgrades() {
-  const list = [],
-    put = (id, name, desc, cost, buy, art = "star") => list.push({ id, name, desc, cost, buy, art });
-  if (improvements[save.shop]) {
-    const [name, cost] = improvements[save.shop];
-    put("shop", name, "Renovation " + (save.shop + 1) + " of 12 · all sales ×1.15", shopPrice(cost), () => {
-      save.shop++;
-      save.stats.reno = Math.max(stat("reno"), save.shop);
-    }, "Upgrade");
-  }
-  if (staffCosts[save.staff])
-    put("staff", save.staff ? "Train barista" : "Hire a barista", "All sales " + (1 + save.staff) + "× → " + (2 + save.staff) + "×", shopPrice(staffCosts[save.staff]), () => save.staff++, "Guests");
-  if (!save.collector) put("collector", "Mochi on the till", "Payments collect themselves", collectorCost, () => (save.collector = 1), "coin");
-  if (owned(5) && save.rank < 5)
-    put("rank", "Cart star " + (save.rank + 1), "New canopy trim · all sales " + (1 + save.rank * 0.5) + "× → " + (1.5 + save.rank * 0.5) + "×", shopPrice(rankCosts[save.rank]), () => save.rank++);
-  recipes.forEach(([name, drink], i) => {
-    if (save.lv[i] >= 10 && !save.recipes.includes(i)) put("recipe" + i, name, drink + " sells for 3×", recipeCost(i), () => save.recipes.push(i), i);
-  });
-  if (!save.open && save.shop >= 12)
-    put("open", "Open Origin Coffee", "Move indoors! All sales ×3, two new machines and new towns", shopPrice(openCost), () => {
-      save.open = 1;
-      save.stats.opened = 1;
-    }, "Home");
-  if (save.open && fittings[save.cafe])
-    put("cafe", fittings[save.cafe][0], "Shop fitting " + (save.cafe + 1) + " of 6 · all sales ×1.5", shopPrice(fittings[save.cafe][1]), () => save.cafe++, "Home");
-  return list.sort((a, b) => a.cost - b.cost);
-}
 function buyUpgrade(item) {
   if (item.cost > save.cash) return sfx.no();
   save.cash -= item.cost;
   item.buy();
+  nextUp = null;
   const opening = item.id === "open";
-  if (["shop", "rank", "cafe", "open", "staff"].includes(item.id)) paintLayers(!opening);
-  celebrate(item.name.toUpperCase() + "!");
+  if (["shop", "rank", "cafe", "open"].includes(item.id)) paintLayers(!opening);
+  celebrate(item.name + "!");
   if (opening) {
     closePanel();
     openShop();
-    jolt(6);
-    confetti(-40, 100, 40, 150);
-    confetti(40, 100, 40, 150);
-    notice("Welcome to Origin Coffee! New machines are in, and new towns are calling.");
-  } else openPanel("Upgrade");
+    confetti(0, 120, 50, 150);
+    notice("Welcome to Origin Coffee!");
+  } else if (panel === "Upgrade") openPanel("Upgrade");
   persist();
   hudNow();
 }
 function celebrate(text) {
-  pop(text, 0, 92, "#ffe45e");
-  confetti(0, 140, 40);
+  pop(text, 0, 92, "#ffe45e", text.length < 17 ? 2 : 1);
+  confetti(0, 130, 18);
+  lastCheer = performance.now();
   sfx.fanfare();
   buzz([15, 30, 15]);
-  jolt(2);
 }
 sheets.Upgrade = (list) => {
   const tools = $("#tools"),
@@ -215,7 +181,7 @@ sheets.Upgrade = (list) => {
   if (tab === "cart") {
     const listed = upgrades.map((u) => u.id).join();
     upgrades.forEach((u) => {
-      const row = node((typeof u.art === "number" ? drinkIcon(u.art) : icon(u.art)) + "<div><b></b><small></small></div>", "row");
+      const row = node('<div class="tile">' + upgradePicture(u.id) + "</div><div><b></b><small></small></div>", "row");
       row.querySelector("b").textContent = u.name;
       row.querySelector("small").textContent = u.desc;
       const b = button(cash(u.cost), () => buyUpgrade(u), "buy");
@@ -227,7 +193,7 @@ sheets.Upgrade = (list) => {
         fill(b, save.cash, u.cost);
       });
     });
-    if (!upgrades.length) list.append(node("Every upgrade is yours.", "empty"));
+    if (!upgrades.length) list.append(node(owned(0) ? "Every upgrade is yours for now." : "Buy your first machine to see cart upgrades.", "empty"));
     const locked = recipes.findIndex((_, i) => owned(i) && save.lv[i] < 10);
     if (locked >= 0) list.append(node("Level 10 " + stations[locked][0] + " unlocks a recipe", "empty"));
     if (!save.open && save.shop < 12) list.append(node("Finish all 12 renovations to open a real shop", "empty"));
@@ -246,7 +212,9 @@ sheets.Upgrade = (list) => {
     b.setAttribute("aria-label", "Buy amount " + n);
     picks.append(b);
   }
-  tools.append(picks);
+  // Buying in bulk only matters once there is something to level.
+  if (stat("best") >= 10) tools.append(picks);
+  else amount = "1";
   let mystery = 0;
   stations.forEach(([name, drink, period], i) => {
     if (!visibleStation(i)) return;
@@ -254,7 +222,7 @@ sheets.Upgrade = (list) => {
       if (!mystery++) list.append(node(icon("lock") + "<div><b>???</b><small>Buy the " + stations[i - 1][0] + " first</small></div>", "row locked"));
       return;
     }
-    const row = node('<div class="tile">' + drinkIcon(i) + "<i></i><em></em></div><div><b>" + name + '</b><small></small><div class="bar"><i></i><span></span></div></div>', "row"),
+    const row = node('<div class="tile">' + machinePicture(i) + "<i></i><em></em></div><div><b>" + name + '</b><small></small><div class="bar"><i></i><span></span></div></div>', "row"),
       [label, bar, note, brew, level] = ["small", ".bar i", ".bar span", ".tile i", ".tile em"].map((q) => row.querySelector(q));
     const b = repeatable(button("<span></span><b></b>", () => {}, "buy"), () => buyStation(i, b));
     b.setAttribute("aria-label", "Buy " + name);
@@ -268,7 +236,7 @@ sheets.Upgrade = (list) => {
         from = milestones.filter((m) => m <= lv).pop() || 0;
       setText(label, lv ? cash(stationRate(i) * 60) + "/min" : "Brews " + drink);
       setText(level, lv ? String(lv) : "new");
-      setText(note, next ? "×2 at " + next : "Maxed out");
+      setText(note, next ? "Pays ×2 at level " + next : "Every bonus earned");
       bar.style.width = next ? ((lv - from) / (next - from)) * 100 + "%" : "100%";
       brew.style.height = lv ? (save.timers[i] / period) * 100 + "%" : "0";
       setText(b.firstChild, lv ? "+" + n : "Buy");
@@ -345,7 +313,7 @@ function claimGoal(i, el) {
   save.dp += goals[i][4];
   const at = spotOf(el);
   coinStream(at, "#dream", goals[i][4], "dream");
-  confetti(at[0], at[1], 26);
+  sparks(at[0], at[1], 8);
   sfx.fanfare();
   buzz([12, 24, 12]);
   persist();
@@ -366,11 +334,11 @@ sheets.Furnish = (list) => {
   list.append(node("Each piece adds 5% to all sales · you have <b>" + save.dp + "</b> Dream Points", "empty"));
   furniture.forEach(([name, cost, desc], i) => {
     const have = has(i);
-    shopRow(list, icon("Home"), name, desc, have ? "Owned" : "", cost, "dp", () => {
+    shopRow(list, '<div class="tile big">' + piecePicture(i) + "</div>", name, desc, have ? "Owned" : "", cost, "dp", () => {
       if (have || save.dp < cost) return sfx.no();
       save.dp -= cost;
       save.items.push(i);
-      celebrate(name.toUpperCase() + "!");
+      celebrate(name + "!");
       persist();
       reopen();
     });
@@ -388,7 +356,7 @@ sheets.Wardrobe = (list) => {
           if (save.dp < cost) return sfx.no();
           save.dp -= cost;
           save[ownedKey].push(i);
-          celebrate(name.toUpperCase() + "!");
+          celebrate(name + "!");
         } else sfx.buy(3);
         save[wornKey] = i;
         persist();
@@ -435,12 +403,11 @@ sheets.Travel = (list) => {
       if (max || save.beans < cost) return sfx.no();
       save.beans -= cost;
       save.perks[p[0]] = lv + 1;
-      if (p[0] === "tips") save.collector = 1;
       if (p[0] === "blue" && save.shop < Math.min(12, (lv + 1) * 3)) {
         save.shop = Math.min(12, (lv + 1) * 3);
         paintLayers(true);
       }
-      celebrate(p[1].toUpperCase() + "!");
+      celebrate(p[1] + "!");
       persist();
       reopen();
     });
@@ -465,7 +432,7 @@ function queuePostcard(i, el) {
       c = before;
       crop.width = W;
       crop.height = 100;
-      crop.getContext("2d").drawImage(view, 0, -[84, 66, 58, 74, 62][i]);
+      crop.getContext("2d").drawImage(view, 0, -[34, 66, 58, 74, 62][i]);
       postcards[i] = crop.toDataURL();
     }
     show();
@@ -503,9 +470,9 @@ function goTravel(i) {
     setTimeout(() => {
       wipe.hidden = true;
       if (won) {
-        pop("+" + won + " GOLDEN BEANS", 0, 90, "#ffe45e");
-        for (let k = 0; k < Math.min(16, won); k++) add("bean", spread(60), -10 - k * 9, { vy: 30, g: 120, life: 2.6, wait: k * 0.05 });
-        confetti(0, 120, 50, 140);
+        pop("+" + won + " Golden Beans", 0, 90, "#ffe45e");
+        for (let k = 0; k < Math.min(8, won); k++) add("bean", spread(60), -10 - k * 9, { vy: 30, g: 120, life: 2.6, wait: k * 0.05 });
+        confetti(0, 120, 30, 140);
         sfx.fanfare();
         notice("Spend Golden Beans on perks in Travel");
       }
@@ -581,7 +548,8 @@ sheets["Dev settings"] = (list) => {
     ["+10 Dream Points", () => (save.dp += 10)],
     ["+5 Golden Beans", () => ((save.beans += 5), (save.allBeans += 5))],
     ["Fill the rush bar", () => (save.meter = 1)],
-    ["Send a golden bean", () => ((nextGolden = 0), closePanel())],
+    ["Unlock every feature", () => features.forEach(([id]) => unlocked(id) || unlockFeature(id))],
+    ["Send a golden bean", () => (unlocked("golden") || unlockFeature("golden"), (nextGolden = 0), closePanel())],
     ["Open the shop", () => ((save.shop = 12), (save.open = save.stats.opened = 1), paintLayers(false), openShop())],
     ["Reach the next town", () => (save.run = Math.max(save.run, beanUnit() * 1.01))],
   ];
@@ -594,21 +562,28 @@ sheets["Dev settings"] = (list) => {
     }));
 };
 sheets["How to play"] = (list) => {
-  list.append(node(`<p><b>Tap your cart</b> to brew by hand. Keep tapping to build a combo.</p>
-    <p><b>Customers pay on their own.</b> Tap Collect to bank it, or let Mochi run the till later.</p>
-    <p><b>Hold to pour</b> and let go in the green. Perfect pours stack up to two minutes of extra cash, and streaks raise it to 4×.</p>
-    <p><b>Fill the rush bar</b> by tapping, serving and pouring, then set it off for 3× everything.</p>
-    <p><b>Watch the sky</b> for golden beans, and pet Mochi. Always pet Mochi.</p>
-    <p><b>Level up machines.</b> Levels 10, 25, 50 and every 50 after that double their drink. Hold the button to buy fast.</p>
-    <p><b>Finish 12 renovations</b> to open Origin Coffee, then move to new towns for Golden Beans and permanent perks.</p>
-    <p>Origin keeps selling while the app is closed.</p>`, "guide"));
+  const steps = [
+    ["cup", "Tap to brew", "Every tap earns a little. Five taps fill a cup, and a guest pays extra for it. A better kettle doubles your taps."],
+    ["coin", "Next up", "The big button always shows the smartest thing to buy. It fills as you save. Hold it to buy several in a row."],
+    ["Upgrade", "Machines", "They brew on their own, at half speed while the app is closed. Levels 10, 25, 50, 100 and every 50 after double what they earn."],
+    ...features.slice(1).map(([id, , art, title, text]) => (unlocked(id) ? [art, title, text] : null)).filter(Boolean),
+  ];
+  for (const [art, title, text] of steps) list.append(node(icon(art) + "<div><b>" + title + "</b><small>" + text + "</small></div>", "row"));
+  if (unlocked("upgrade")) list.append(node("Finish all 12 renovations to open a real shop.", "empty"));
+  list.append(button("Got it", closePanel, "action"));
+};
+// A new part of the game, explained once.
+sheets["New!"] = (list) => {
+  const [, , art, title, text] = shownFeature;
+  $("h2").textContent = title;
+  list.append(node('<div class="badge">' + icon(art) + "</div><p>" + text + "</p>", "intro"));
   list.append(button("Got it", closePanel, "action"));
 };
 sheets.Statistics = (list) => {
   const rows = [
     ["Cups sold", short(stat("cups"))], ["Earned in total", cash(save.life)], ["Taps", short(stat("taps"))],
     ["Perfect pours", short(stat("perfect"))], ["Best streak", short(stat("bestStreak"))], ["Rushes", short(stat("rushes"))],
-    ["Golden beans caught", short(stat("goldens"))], ["Orders filled", short(stat("orders"))], ["Times Mochi was petted", short(stat("pets"))],
+    ["Golden beans caught", short(stat("goldens"))], ["Big orders filled", short(stat("orders"))], ["Times Mochi was petted", short(stat("pets"))],
     ["Towns moved", save.trips], ["Sales multiplier", "×" + short(mult())],
   ];
   list.append(node(rows.map(([a, b]) => "<span>" + a + "</span><b>" + b + "</b>").join(""), "stats"));
@@ -636,7 +611,7 @@ sheets["Back up save"] = (list) => {
       notice("Save restored");
     } catch (e) {
       sfx.no();
-      notice("That code isn’t a Keke save");
+      notice("That code isn’t an Origin save");
     }
   }));
 };

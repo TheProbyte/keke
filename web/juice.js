@@ -3,7 +3,6 @@
 const fxFrame = document.createElement("canvas"),
   fxCtx = fxFrame.getContext("2d");
 let bits = [],
-  shake = 0,
   fxDirty = false,
   unit = 2; // CSS pixels per game pixel
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -72,11 +71,7 @@ function bump(selector) {
   const el = typeof selector === "string" ? $(selector) : selector;
   el?.animate?.([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 170, easing: "ease-out" });
 }
-function jolt(n) {
-  if (!calm) shake = Math.max(shake, n);
-}
 function moveBits(dt) {
-  shake = Math.max(0, shake - dt * 14);
   bits = bits.filter((b) => {
     if (b.wait > 0) {
       b.wait -= dt;
@@ -121,26 +116,18 @@ function paintBits() {
     } else if (b.kind === "coin") {
       const turn = Math.floor(b.age * 14 + b.vx) & 3,
         w = coinTurn[turn];
-      cached("coin" + w, x, y, [-6, -6, 13, 13], () => {
-        oval(0, 0, w + 1, 5, ink);
-        oval(0, 0, w, 4, "#ffc93c");
-        if (w > 1) {
-          oval(0, 0, w - 1, 3, "#ffe27a");
-          r(-w + 2, -2, 1, 3, "#fffbe0");
-          r(0, -2, 1, 5, "#dd8423");
-        }
-      });
+      stamp("coin" + w, x, y, [-7, -7, 15, 15], (m) => m.ball(0, 0, w + 0.6, 4.8, "#ffc93c", { gloss: 1 }));
     } else if (b.kind === "bean") {
-      beanArt(x, y, 1);
+      beanArt(x, y);
     } else if (b.kind === "dream") {
-      sprite(art.star, x - 5, y - 5, { p: "#c799f3", l: "#9060c7" });
+      stamp("dreamstar", x, y, [-9, -9, 18, 18], iconModels.star);
     } else if (b.kind === "puff") {
       c.globalAlpha = Math.max(0, left * 0.75);
       oval(x, y, b.size + Math.floor(b.age * 3), b.size + Math.floor(b.age * 2), "#fffdf2");
       c.globalAlpha = 1;
     } else if (b.kind === "heart") {
       c.globalAlpha = Math.min(1, left * 3);
-      sprite(heart, x - 4 + Math.sin(b.age * 7) * 2, y - 3, { r: "#ff5a72" });
+      stamp("heart", x + Math.sin(b.age * 5) * 2, y, [-6, -6, 12, 12], (m) => m.ball(-2, -1, 2.3, 2.2, "#ff6277", { gloss: 1 }).ball(2, -1, 2.3, 2.2, "#ff6277").limb(-1.6, 0, 2, 0, 3, 0.7, "#ff6277").limb(1.6, 0, 2, 0, 3, 0.7, "#ff6277"));
       c.globalAlpha = 1;
     } else if (b.kind === "spark") sparkle(x, y, b.color, left > 0.5 ? 2 : 1);
     else if (b.kind === "ring") {

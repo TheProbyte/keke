@@ -1,699 +1,625 @@
 // Five towns. Each has a painted backdrop and a little life of its own.
 // paintTown() fills the back layer; paintStand() draws your cart over it.
 const cycle = [["day", 130], ["dusk", 55], ["night", 95]];
+// The first stretch is always a clear day, so there's nothing to squint at.
+const settled = () => save.trips > 0 || unlocked("order");
 function phase() {
   if (save.sky !== "auto") return save.sky;
+  if (!settled()) return "day";
   let t = (Date.now() / 1000) % cycle.reduce((n, p) => n + p[1], 0);
   for (const [name, length] of cycle) if ((t -= length) < 0) return name;
   return "day";
 }
-function skyFill(day, dusk, night, to = 110) {
+// ---- Brushes
+// A sky in clean bands, dithered where they meet.
+const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function skyFill(day, dusk, night, to = 120) {
   const L = Math.ceil(W / 2),
-    g = c.createLinearGradient(0, 0, 0, to),
-    stops = { day, dusk, night }[phase()];
-  stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color));
-  r(-L, 0, W + 1, H, g);
+    stops = { day, dusk, night }[phase()].map((h) => solid(h)),
+    steps = 14;
+  const mix = (k) => {
+    const at = k * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(at)), f = at - i;
+    return css([0, 8, 16].reduce((n, b) => n | (Math.round(((stops[i] >> b) & 255) * (1 - f) + ((stops[i + 1] >> b) & 255) * f) << b), 0));
+  };
+  const colors = Array.from({ length: steps + 1 }, (_, i) => mix(i / steps));
+  for (let y = 0; y < Math.min(H, to + 70); y++) {
+    const v = Math.min(1, y / to) * steps, i = Math.min(steps, Math.floor(v)), f = v - i;
+    r(-L, y, W + 1, 1, colors[i]);
+    if (f > 0.55 && i < steps) for (let x = -L; x <= L; x++) if (bayer[(y & 3) * 4 + ((x + 200) & 3)] / 16 < (f - 0.55) * 1.8) r(x, y, 1, 1, colors[i + 1]);
+  }
 }
 function starfield(n, deep = 90) {
-  for (let i = 0; i < n; i++)
-    r(rand() * W - W / 2, rand() * deep, 1, 1, pick([cream, "#c9c4ff", "#ffffff"]));
+  const all = Array.from({ length: n }, () => [rand() * W - W / 2, rand() * deep, pick([cream, "#c9c4ff", "#8f8ac8"])]);
+  const paint = () => all.forEach(([x, y, tone]) => r(x, y, 1, 1, tone));
+  if (save.place === 4) paint();
+  else lights.push(paint);
 }
 function moonDisc(x, y, size = 10) {
+  lights.push(() => paintMoon(x, y, size));
+}
+function paintMoon(x, y, size) {
   glow(x, y, size * 3, "#ffe2b257");
-  oval(x, y, size, size, "#fff6dc");
-  oval(x - 3, y - 2, 2, 2, "#ecdcc0");
-  oval(x + 3, y + 3, 3, 2, "#ecdcc0");
+  stamp("moon" + size, x, y, [-size - 2, -size - 2, size * 2 + 5, size * 2 + 5], (m) => m.ball(0, 0, size, size, "#f3e2c4", { soft: 0.7 }).ball(-size * 0.3, -size * 0.2, 2.4, 2, "#dcc8a8").ball(size * 0.35, size * 0.3, 3, 2.2, "#dcc8a8"), { outline: false });
+}
+// Billowy clouds, lit from above.
+function cloud(x, y, n, color = { day: "#f4f1ee", dusk: "#ffc9ae", night: "#7a70a8" }[phase()]) {
+  const id = ["cloud", n, color, Math.floor(rand() * 4)].join(), kind = +id.slice(-1);
+  stamp(id, x, y, [-n * 5 - 16, -26, n * 10 + 32, 34], (m) => {
+    for (let i = 0; i < n + 2; i++) {
+      const k = i / (n + 1), h = 4 + Math.sin(k * Math.PI) * 7 + Math.sin(i * 2.7 + kind) * 2.6;
+      m.ball((k - 0.5) * n * 9, -h * 0.55, 7 + h * 0.35, h, color, { floor: 2, soft: 0.9 });
+    }
+  }, { outline: false });
 }
 // Pixel ridgelines. Peaks is a list of [x, y] points.
 function ridge(peaks, floor, color, cap, capDepth = 0) {
   for (let k = 1; k < peaks.length; k++) {
-    const [x, y] = peaks[k - 1],
-      [X, Y] = peaks[k];
+    const [x, y] = peaks[k - 1], [X, Y] = peaks[k], down = Y > y;
     for (let i = x; i < X; i++) {
       const top = Math.round(y + ((Y - y) * (i - x)) / (X - x) + (i % 3 === 0 ? 1 : 0));
-      r(i, top, 1, floor - top, color);
+      r(i, top, 1, floor - top, down ? shade(color, 2) : color);
+      r(i, top, 1, 1, shade(color, 4));
       if (cap) {
         const depth = Math.max(0, capDepth - top + ((i * 7) % 5) * 2);
-        if (depth) r(i, top, 1, Math.min(depth, floor - top), cap);
+        if (depth) r(i, top, 1, Math.min(depth, floor - top), down ? shade(cap, 2) : cap);
       }
     }
   }
 }
+// Soft rolling land, like green velvet.
+function hill(x, y, w, h, color) {
+  for (let i = -w; i <= w; i++) {
+    const top = Math.round(y - h * Math.sqrt(Math.max(0, 1 - (i / w) ** 2)));
+    r(x + i, top, 1, 200 - top, color);
+    r(x + i, top, 1, 2, shade(color, 4));
+    if (i > w * 0.35) r(x + i, top + 2, 1, 200 - top, shade(color, 2));
+  }
+}
+// A tree crown: big lobes, then smaller tufts so the edge looks leafy.
+function crown(m, x, y, w, h, tones, lobes = 9, spin = 0) {
+  for (let i = 0; i < lobes; i++) {
+    const a = i * 2.399 + spin, d = Math.sqrt((i + 0.4) / lobes);
+    if (i % 3 === 0) m.next();
+    m.ball(x + Math.cos(a) * w * d * 0.72, y + Math.sin(a) * h * d * 0.7, w * 0.44, h * 0.42, tones[i % tones.length]);
+  }
+  for (let i = 0; i < lobes * 3; i++) {
+    const a = i * 2.399 + spin, d = Math.sqrt((i + 1) / (lobes * 3));
+    m.ball(x + Math.cos(a) * w * d, y - 1 + Math.sin(a) * h * d, 3.6, 2.8, tones[(i * 5) % tones.length], { tilt: a });
+  }
+}
+const leafy = ["#4e8f58", "#63a557", "#7fb95a"], pinkLeaf = ["#f08ba0", "#f7a3b2", "#ffbdc4"];
+function tree(x, y, size, tones = leafy, trunk = "#7d5648") {
+  stamp(["tree", size, tones[0], tones.length].join(), x, y, [-size - 10, -size * 2.6 - 8, size * 2 + 20, size * 2.6 + 12], (m) => {
+    m.limb(0, 0, size * 0.17, 1, -size * 1.2, size * 0.1, trunk).limb(0, -size * 0.8, size * 0.09, size * 0.5, -size * 1.4, size * 0.06, trunk).limb(0, -size * 0.7, size * 0.09, -size * 0.5, -size * 1.3, size * 0.06, trunk);
+    m.next();
+    crown(m, 0, -size * 1.65, size, size * 0.82, tones, 11, size);
+  }, { grain: 0.1 });
+}
+function hedge(x, y, w, h, tones = leafy, flowers = []) {
+  stamp(["hedge", w, h, tones[0], flowers.length].join(), x, y, [-w - 8, -h - 10, w * 2 + 16, h + 14], (m) => {
+    for (let i = 0; i < w / 2.6; i++) {
+      const a = -w + i * 5.2;
+      m.ball(a, -h * 0.55 + Math.sin(i * 1.9) * 2, 6.5, h * 0.56, tones[i % tones.length]);
+    }
+    for (let i = 0; i < w * 0.9; i++) m.ball(-w + ((i * 37) % (w * 2)), -h * 0.35 - ((i * 13) % Math.ceil(h * 0.75)), 3, 2.4, tones[(i * 7) % tones.length], { tilt: i });
+    for (let i = 0; i < flowers.length * 3; i++) bloom(m, -w + 4 + ((i * 29) % (w * 2 - 6)), -h * 0.4 - ((i * 11) % Math.ceil(h * 0.6)), flowers[i % flowers.length], 0.8);
+  }, { grain: 0.08 });
+}
+// Paving in perspective: rows grow taller towards you.
+function paving(top, color, { size = 34, first = 5, grow = 2.1, gap = 1, worn = 0.4 } = {}) {
+  const L = Math.ceil(W / 2);
+  r(-L, top, W + 1, H, shade(color, 2));
+  let y = top, h = first;
+  for (let k = 0; y < H; k++) {
+    const w = size * (0.8 + k * 0.11);
+    for (let i = -Math.ceil(L / w) - 1; i <= L / w + 1; i++) {
+      const x = Math.round(i * w + (k % 2 ? w / 2 : 0)), X = Math.round((i + 1) * w + (k % 2 ? w / 2 : 0)), t = rand();
+      r(x, y, X - x - gap, h - gap, t < 0.16 ? shade(color, 2) : t > 0.86 ? shade(color, 4) : color);
+      if (t < 0.16) r(x + 1, y + 1, X - x - gap - 2, h - gap - 2, "#ffffff14");
+      r(x, y, X - x - gap, 1, shade(color, 4));
+      if (rand() < worn) r(x + 3 + rand() * (w * 0.6), y + 2 + rand() * Math.max(1, h - 5), 2 + rand() * 4, 1, shade(color, 2));
+      if (rand() < worn * 0.4) r(x + rand() * w, y + 1 + rand() * Math.max(1, h - 4), 2, 1, shade(color, 5));
+    }
+    y += h;
+    h = Math.round(h + grow);
+  }
+}
+// A shopfront with an awning and warm windows.
+function shopfront(x, w, top, wall, awning, lit) {
+  const base = 178;
+  box(x, top, w, base - top, wall, shade(wall, 0));
+  r(x + 1, top + 1, w - 2, 1, shade(wall, 4));
+  r(x + w - 4, top + 2, 3, base - top - 3, shade(wall, 2));
+  for (let i = 0; i < w * 0.9; i++) {
+    const a = x + 2 + rand() * (w - 9), b = top + 4 + Math.floor((rand() * (base - top - 8)) / 4) * 4;
+    r(a, b, 4, 1, shade(wall, rand() < 0.5 ? 2 : 4));
+  }
+  box(x - 2, top - 4, w + 4, 6, shade(wall, 2), shade(wall, 0));
+  r(x - 1, top - 3, w + 2, 1, shade(wall, 4));
+  for (let k = 0; k < Math.floor(w / 17); k++) {
+    const a = x + 5 + k * 17;
+    if (lit) lights.push(() => {
+      glow(a + 5, top + 16, 13, "#ffc85c70");
+      r(a + 1, top + 10, 4, 13, "#ffe39a");
+      r(a + 6, top + 10, 3, 13, "#ffe39a");
+    });
+    box(a, top + 9, 10, 15, lit ? "#ffdf8a" : "#8fb9c9", shade(wall, 0));
+    r(a + 1, top + 10, 8, 3, lit ? "#fff3c4" : "#c4e2ea");
+    r(a + 5, top + 10, 1, 13, shade(wall, 0));
+    r(a - 1, top + 24, 12, 2, shade(wall, 4));
+  }
+  const y = base - 38;
+  box(x + 4, y + 8, w - 8, 26, lit ? "#ffd27a" : "#5f8796", shade(wall, 0));
+  line(x + 8, y + 30, x + 20, y + 12, lit ? "#fff0be" : "#88afbb", 3);
+  for (let i = 0; i < w + 2; i++) {
+    const stripe = Math.floor(i / 5) % 2 ? "#fff4e2" : awning;
+    r(x - 1 + i, y, 1, 9, stripe);
+    r(x - 1 + i, y + 9, 1, 1 + (i % 5 === 2 ? 1 : 0), shade(stripe, 2));
+    r(x - 1 + i, y, 1, 1, shade(stripe, 4));
+  }
+}
+function lamp(x, y, tall = 60) {
+  stamp("lamp" + tall, x, y, [-8, -tall - 14, 17, tall + 17], (m) => {
+    m.ball(0, 0, 4, 1.8, "#4a5568").next().limb(0, -1, 1.5, 0, -tall, 1, "#4a5568", { gloss: 1 }).next().slab(-4, -tall - 9, 9, 10, "#ffe9b0", { corner: 1 }).next().slab(-5, -tall - 12, 11, 3, "#4a5568").ball(0, -tall - 12, 2, 2, "#4a5568");
+  });
+  if (phase() !== "day")
+    lights.push(() => {
+      glow(x, y - tall - 4, 30, "#ffcf78b0");
+      r(x - 3, y - tall - 8, 7, 8, "#fff0b8");
+      c.globalAlpha = 0.35;
+      oval(x, y + 2, 20, 5, "#ffcf78");
+      c.globalAlpha = 1;
+    });
+}
+
+// Whatever glows is drawn after the night falls over the scene.
+let lights = [];
 const towns = [plaza, harbor, blossomHill, village, moonBase];
 function paintTown() {
   const night = phase() === "night",
     dusk = phase() === "dusk";
+  lights = [];
   towns[save.place](night, dusk);
-  if (save.place === 4) return;
-  if (dusk) r(-W, 0, W * 2, H, "#ff7a3c26");
-  if (night) r(-W, 0, W * 2, H, "#211a5880");
+  if (save.place < 4) {
+    if (dusk) r(-W, 0, W * 2, H, "#ff7a3c26");
+    if (night) nightfall(c);
+  }
+  for (const light of lights) light();
+}
+// Deep blue shadows rather than a grey wash.
+function nightfall(ctx, over = "multiply") {
+  ctx.save();
+  ctx.globalCompositeOperation = over;
+  ctx.fillStyle = "#7f78cc";
+  ctx.fillRect(-W, 0, W * 2, H);
+  ctx.restore();
 }
 
-const metal = "#363847",
-  slate = "#58606b",
-  white = "#fffefa";
+// Where it all began: the white pop-up in front of the church, between the
+// olive trees and the pergola.
 function plaza(night, dusk) {
   seed = 942;
-  skyFill(["#5bacee", "#cbefff"], ["#6a6fc4", "#ff9d8a", "#ffd9a0"], ["#202051", "#bb7290"], 100);
+  const L = Math.ceil(W / 2),
+    roof = "#4d4a4c",
+    steel = "#6d7782",
+    wall = "#c3c0b8",
+    wing = "#a9a99c";
+  skyFill(["#3f8fe0", "#6fb4f0", "#b9e0f7"], ["#6a6fc4", "#ff9d8a", "#ffdca6"], ["#1f1f52", "#5d4b8c", "#b9738f"]);
   if (night) {
-    starfield(W * 0.38, 75);
-    moonDisc(54, 31);
+    starfield(50, 52);
+    moonDisc(-56, 34, 8);
   } else {
-    if (dusk) glow(-30, 78, 60, "#ffdf9a99");
-    cloud(-76, 46, 8);
-    cloud(26, 32, 5);
-    cloud(-10, 65, 9);
+    if (dusk) glow(-20, 50, 56, "#ffdf9a99");
+    cloud(-50, 44, 4);
   }
-  const L = Math.ceil(W / 2);
-  // Two recessed shopfronts, cedar door and steel pergola.
-  r(-L, 66, W + 1, 118, "#ccc4b2");
-  r(-L, 62, W + 1, 7, metal);
-  r(-L, 69, W + 1, 5, "#8c8785");
-  r(-L, 105, W + 1, 79, "#374353");
-  for (let x = -L; x < L; x += 38) {
-    r(x, 106, 4, 78, "#252634");
-    r(x + 4, 109, 33, 26, "#53636a");
-    line(x + 8, 133, x + 22, 111, "#61727b", 2);
+  // The long low hall behind, under one dark roofline
+  r(-L, 56, W + 1, 130, wall);
+  for (let x = -L; x < 60; x++) {
+    const y = 49 - Math.round((x + L) * 0.03);
+    r(x, y, 1, 11, roof);
+    r(x, y, 1, 1, shade(roof, 4));
+    r(x, y + 8, 1, 3, shade(roof, 1));
+    r(x, y + 11, 1, 3, shade(wall, 2));
   }
-  r(42, 66, L, 118, "#9b9790");
-  r(45, 83, 19, 101, "#c9c1b3");
-  r(64, 83, 4, 101, "#797579");
-  r(68, 94, L, 90, metal);
-  for (let i = 0; i < 24; i++)
-    r(72, 98 + i * 3, L, 3, pick(["#875643", "#634239", "#714536"]));
-  r(76, 132, 2, 25, "#dbb782");
-  for (let x = 77; x < L + 50; x += 12) {
-    line(x, 54, x - 23, 83, metal, 5);
-    line(x, 54, x - 23, 83, slate, 2);
+  for (const x of [-60, -14, 32]) r(x, 60, 1, 60, shade(wall, 2));
+  for (let i = 0; i < 40; i++) r(rand() * W - L, 62 + rand() * 50, 3 + rand() * 5, 1, shade(wall, 4));
+  r(-L, 132, W + 1, 54, "#2f3640");
+  // The near wing, with its deep eave
+  r(50, 66, L, 120, wing);
+  for (let i = 0; i < 70; i++) r(51 + rand() * L, 74 + rand() * 108, 2 + rand() * 4, 1, shade(wing, rand() < 0.5 ? 2 : 4));
+  r(50, 66, 5, 120, shade(wing, 2));
+  r(50, 104, L, 1, shade(wing, 1));
+  r(50, 105, L, 1, shade(wing, 4));
+  r(68, 66, 1, 120, shade(wing, 2));
+  for (let i = 0; i < 18; i++) {
+    r(43 + i * 0.4, 54 + i, L, 1, i < 2 ? shade(roof, 4) : roof);
+    if (i > 12) r(50, 54 + i, L, 1, shade(roof, 1));
   }
-  r(51, 80, L, 5, metal);
-  r(51, 80, L, 1, "#99a4a1");
-  // Sunlit street trees
-  for (let x = -L - 12; x < 20; x += 48) {
-    line(x, 184, x - 2, 94, "#473739", 8);
-    line(x, 161, x + 23, 104, "#483936", 5);
-    line(x, 151, x - 26, 112, "#493839", 4);
-    for (let j = 0; j < 18; j++) {
-      let y = 126 - j * 4;
-      leaves(
-        x + rand() * 53 - 24,
-        y,
-        18,
-        12,
-        j < 9
-          ? ["#213c40", "#264b44", "#356257", "#4c7860"]
-          : ["#386152", "#518054", "#86ad4d", "#cadb68"],
-      );
-    }
+  // Cedar entrance
+  r(82, 112, L, 74, "#3a3038");
+  for (let y = 113; y < 184; y += 5) {
+    const t = ["#8a5238", "#7d4830", "#9a6040"][Math.floor(rand() * 3)];
+    r(83, y, L, 4, t);
+    r(83, y, L, 1, shade(t, 4));
   }
-  // Concrete paving and perspective joints
-  r(-L, 182, W + 1, H, "#e7cfaf");
-  for (let y of [188, 208, 235, 273, 326, 398]) {
-    r(-L, y, W + 1, 1, "#bea98d");
-    r(-L, y + 1, W + 1, 1, "#fae3c5");
+  // Floodlight on the roof
+  r(61, 42, 2, 13, steel);
+  r(61, 42, 1, 13, shade(steel, 4));
+  stamp("flood", 62, 40, [-11, -9, 22, 16], (m) => m.limb(-5, 1, 3, 5, -2, 3, "#4d525c").next().limb(-4, 2, 1.8, 5, -1, 1.8, "#e9ece6", { gloss: 1 }));
+  if (night || dusk) lights.push(() => {
+    glow(60, 42, 34, "#ffe398a0");
+    line(57, 41, 66, 38, "#fff6d0", 3);
+  });
+  // Pergola: flat slats over one long raking beam
+  for (let i = 0; i < 8; i++) {
+    const y = 42 + i * 7, x = 88 - i * 3.4;
+    r(x, y, L, 4, steel);
+    r(x, y, L, 1, shade(steel, 4));
+    r(x, y + 3, L, 1, shade(steel, 1));
   }
-  for (let x = -L - 100; x < L + 100; x += 54)
-    line(x, 182, x * 2.5, H, "#c2ad99");
-  for (let i = 0; i < W * 5; i++)
-    r(
-      rand() * W - L,
-      183 + rand() * (H - 183),
-      rand() * 3,
-      1,
-      pick(["#f3e1bc", "#d6bfaa"]),
-    );
-  for (let x = 55; x < L + 100; x += 12)
-    line(x, 184, x + 76, 275, "#47516455", 6);
-  for (let y of [190, 222, 257]) r(57 + (y - 184) * 0.8, y, L, 4, "#41506136");
-  for (let i = 0; i < 440; i++) {
-    let x = rand() * W - L,
-      y = 186 + rand() * (H - 186);
-    if (x < -63 + Math.sin(y * 0.1) * 12 || Math.abs(x) > L - 16)
-      oval(x, y, Math.floor(rand() * 11) + 1, 2, "#47405b14");
+  line(74, 98, 74 + 34, 98 - 62, shade(steel, 0), 6);
+  line(75, 98, 75 + 34, 98 - 62, "#59626d", 4);
+  r(70, 98, L, 7, shade(steel, 1));
+  r(70, 98, L, 1, shade(steel, 4));
+  r(72, 105, 5, 80, shade(steel, 1));
+  r(73, 105, 3, 80, "#7f909e");
+  r(73, 105, 1, 80, shade(steel, 4));
+  box(62, 118, 7, 6, "#8e8f86", shade(wing, 0));
+  // Olive trees, bronzed at the tips
+  const low = ["#2b4634", "#345239", "#3e6040"], mid = ["#4c6d3c", "#5f8040", "#728f43"], tip = ["#8fa647", "#a9b550", "#c29a52"];
+  for (const [x, size, up] of [[-L - 2, 36, 20], [-58, 34, 14], [-26, 35, 17], [8, 32, 10], [36, 27, 8]]) {
+    stamp("olive" + size + up, x, 186, [-size - 16, -size * 3.8 - 20, size * 2 + 32, size * 3.8 + 26], (m) => {
+      m.limb(0, 2, 2.6, 2, -40, 2, "#5a443c").limb(1, -14, 2, -size * 0.45, -52, 1.4, "#5a443c").limb(1, -10, 2, size * 0.4, -50, 1.4, "#5a443c").next();
+      crown(m, 0, -size * 1.5 - up, size, size * 0.72, low, 13, size);
+      m.next();
+      crown(m, -1, -size * 2.05 - up, size * 0.95, size * 0.5, mid, 11, size * 2);
+      for (let i = 0; i < 26; i++) {
+        const a = -Math.PI * (0.06 + 0.88 * ((i * 7) % 26) / 26), d = 0.72 + ((i * 5) % 7) / 16;
+        m.ball(Math.cos(a) * size * 0.95 * d, -size * 2.05 - up + Math.sin(a) * size * 0.6 * d, 3.2, 2.4, tip[i % 3], { tilt: a });
+      }
+    }, { grain: 0.16 });
   }
-  for (let y = 0; y < 41; y++)
-    r(-60 - y * 0.5, y + 181, 128 + y * 0.48, 1, "#3e425149");
-  // Planted edges and falling leaves
-  for (let side of [-1, 1]) {
-    for (let i = 0; i < 12; i++) {
-      let x = Math.max(85, L + 5 - i * 2);
-      leaves(side * x, 265 + i * 12, 16, 9, green);
-      for (let j = 0; j < 6; j++)
-        flower(
-          side * (x + rand() * 24 - 12),
-          262 + i * 12 + rand() * 8,
-          pick([sun, cream, pink]),
-        );
-    }
+  // Deep shade and a couple of bins under the branches
+  for (let y = 160; y < 184; y++) r(-L, y, L + 48, 1, "#161c22" + Math.min(110, (y - 160) * 6).toString(16).padStart(2, "0"));
+  for (const x of [-88, -76]) stamp("bin", x, 186, [-7, -19, 15, 21], (m) => m.slab(-5, -14, 11, 14, "#343a44", { round: 0.9 }).next().slab(-6, -16, 13, 3, "#4a525e").dot(-3, -12, 1, 10, solid("#20242c")).dot(0, -12, 1, 10, solid("#20242c")).dot(3, -12, 1, 10, solid("#20242c")));
+  // Pale concrete
+  const slab = "#ddd4c5";
+  r(-L, 183, W + 1, H, slab);
+  for (let i = 0; i < W * 6; i++) r(rand() * W - L, 184 + rand() * (H - 184), 1 + rand() * 3, 1, rand() < 0.55 ? shade(slab, 4) : "#cfc4b3");
+  for (let i = 0; i < 12; i++) {
+    const w = 8 + rand() * 18;
+    oval(rand() * W - L, 200 + rand() * (H - 210), w, 2 + w * 0.12, "#b3a69426");
   }
-  for (let i = 0; i < W * 0.32; i++)
-    r(
-      rand() * W - L,
-      215 + rand() * 125,
-      2,
-      1,
-      pick(["#e2ad70", "#f9e6ab", "#bbac67"]),
-    );
-  // Greenery and the edge of the pergola shadow.
-  for (let side of [-1, 1]) {
-    for (let i = 0; i < 12; i++) {
-      const x = side * (L + rand() * 10 - 3);
-      leaves(x, 270 + i * 12, 12, 7, green);
-      for (let j = 0; j < 4; j++)
-        flower(
-          x + rand() * 15 - 8,
-          270 + i * 12 + rand() * 6,
-          pick([cream, pink, sun]),
-        );
-    }
+  for (const [y, tilt] of [[188, 0], [206, 0], [238, 2], [292, 4], [372, 6]]) for (let x = -L; x <= L; x++) {
+    const a = y + Math.round((x / L) * tilt);
+    r(x, a, 1, 1, "#aea190");
+    r(x, a + 1, 1, 1, "#ece5d9");
   }
-  // Flood light and evening lamps
-  r(39, 46, 2, 17, slate);
-  box(33, 41, 14, 8, night ? cream : "#b6b7ad", metal);
-  if (save.shop < 2 && !save.rank)
-    for (let x = -L; x < L; x += 20) leaves(x, 173, 12, 9, green);
+  for (const x of [-150, -72, 12, 78]) line(x, 184, x * 2.1, H, "#b5a897");
+  r(-L, 183, W + 1, 2, "#8c8378");
+  // Slatted sunlight from the pergola
+  if (!night) {
+    for (let k = 0; k < 12; k++) for (let x = 62 + k * 3; x <= L; x++) r(x, 214 + k * 7 + Math.round((x - 62) * 0.1), 1, 4, "#39424f58");
+    for (let k = 0; k < 3; k++) for (let y = 212; y < 300; y++) r(74 + k * 13 + (y - 212) * 0.35, y, 3, 1, "#39424f48");
+  }
+  // Drain cover
+  oval(52, 284, 13, 4, "#a39d92");
+  oval(52, 283, 12, 4, "#c4beb2");
+  for (let i = -8; i <= 8; i += 4) r(52 + i, 281, 2, 1, "#a39d92"), r(50 + i, 284, 2, 1, "#a39d92");
+  hedge(-L - 3, 330, 15, 16, leafy, ["#fff4d8", "#ff9a99"]);
+  hedge(L + 4, 334, 15, 16, leafy, ["#ffce65", "#ff9a99"]);
+  for (let i = 0; i < 14; i++) r(rand() * W - L, 215 + rand() * 120, 2, 1, pick(["#c29a52", "#a9b550"]));
 }
 
 function harbor(night, dusk) {
   seed = 311;
   const L = Math.ceil(W / 2);
-  skyFill(["#4fa9e8", "#bfeaff", "#fff3dc"], ["#5a5fb8", "#ff8f7d", "#ffd98f"], ["#141b47", "#4d5a9a"], 118);
+  skyFill(["#4fa9e8", "#a6dcf5", "#fff1da"], ["#5a5fb8", "#ff8f7d", "#ffd98f"], ["#141b47", "#33427f", "#6f77b4"], 118);
   if (night) {
-    starfield(60, 95);
-    moonDisc(-48, 40, 9);
+    starfield(80, 95);
+    moonDisc(-48, 48, 9);
   } else {
     if (dusk) {
       glow(-34, 104, 62, "#fff0a8cc");
       oval(-34, 106, 13, 13, "#fff3b8");
     }
-    cloud(-70, 58, 7);
-    cloud(40, 42, 8);
-    cloud(4, 74, 5);
+    cloud(-56, 64, 5);
+    cloud(26, 48, 4);
   }
-  // Headland, village and lighthouse
-  ridge([[-L, 104], [-70, 97], [-48, 106], [-30, 114], [-18, 118]], 122, night ? "#2c4a5c" : "#6fa38c");
-  ridge([[-L, 110], [-66, 105], [-40, 115]], 122, night ? "#24404f" : "#558b78");
+  hill(-L + 4, 122, 52, 24, night ? "#2c4a5c" : "#7fb596");
+  hill(-L - 8, 124, 40, 15, night ? "#24404f" : "#5f9c7e");
   for (let i = 0; i < 6; i++) {
-    const x = -L + 5 + i * 8, y = 107 + (i % 2) * 2 + i;
-    box(x, y, 7, 6, pick(["#fff2dd", "#f6c7a8", "#f0dfb8"]), "#7c5a55");
-    r(x, y - 2, 7, 2, pick(["#d9604f", "#3f7c94", "#c9853f"]));
-    r(x + 2, y + 2, 2, 2, night ? sun : "#5c7f94");
+    const x = -L + 2 + i * 9, y = 108 + (i % 2) * 3 + i, roof = pick(["#d9604f", "#3f7c94", "#c9853f"]);
+    box(x, y, 8, 9, pick(["#fff2dd", "#f6c7a8", "#f0dfb8"]), "#7c5a55");
+    for (let k = 0; k < 4; k++) r(x - 1 + k, y - k, 10 - k * 2, 1, shade(roof, k > 1 ? 4 : 3));
+    r(x + 2, y + 3, 2, 3, night ? sun : "#5c7f94");
+    r(x + 5, y + 3, 2, 3, night ? sun : "#5c7f94");
   }
-  ridge([[48, 116], [60, 108], [78, 106], [L + 2, 111]], 124, "#776d70", "#9a8f8d", 112);
-  for (let i = 0; i < 30; i++) {
-    const w = 6 - Math.floor(i / 9);
-    r(68 - w, 106 - i, w * 2, 1, Math.floor(i / 7) % 2 ? "#dc5648" : "#fff7ea");
-    r(68 + w - 3, 106 - i, 3, 1, "#7a40503d");
+  // Lighthouse on its rock
+  stamp("rock", 68, 124, [-26, -20, 54, 24], (m) => m.ball(-8, 0, 14, 10, "#8d8290").next().ball(8, 2, 17, 12, "#9d929c").next().ball(-1, 2, 10, 6, "#80758a"), { grain: 0.14 });
+  stamp("lighthouse", 68, 114, [-12, -56, 25, 58], (m) => {
+    for (let i = 0; i < 32; i++) m.slab(-7 + Math.floor(i / 8), -i, 15 - Math.floor(i / 8) * 2, 1, Math.floor(i / 8) % 2 ? "#e05a4c" : "#fff7ea", { corner: 0, round: 0.95 });
+    m.next().slab(-6, -35, 13, 3, "#4a5568").next().slab(-3, -43, 7, 8, "#ffe9a0", { gloss: 1 }).next();
+    for (let i = 0; i < 5; i++) m.slab(-5 + i, -44 - i, 11 - i * 2, 1, "#e05a4c", { corner: 0 });
+  });
+  // Sea in bands, with a sparkle path
+  const [far, near] = night ? ["#33508c", "#1c3565"] : dusk ? ["#f0a184", "#4f6fa8"] : ["#74cfe6", "#2f86b8"];
+  const a = solid(far), b = solid(near);
+  for (let y = 119; y < 188; y++) {
+    const k = Math.floor(((y - 119) / 68) * 9) / 9;
+    r(-L, y, W + 1, 1, css([0, 8, 16].reduce((n, s) => n | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s), 0)));
   }
-  box(62, 66, 13, 11, "#ffe9a0", "#37435a");
-  r(61, 76, 15, 2, "#37435a");
-  r(65, 63, 7, 3, "#dc5648");
-  r(67, 60, 3, 3, "#dc5648");
-  // Sea
-  const sea = c.createLinearGradient(0, 118, 0, 186);
-  const [far, near] = night ? ["#33508c", "#1c3565"] : dusk ? ["#f0a184", "#4f6fa8"] : ["#6cc7e6", "#2b7fb4"];
-  sea.addColorStop(0, far);
-  sea.addColorStop(1, near);
-  r(-L, 119, W + 1, 70, sea);
-  r(-L, 119, W + 1, 1, "#ffffff70");
-  for (let i = 0; i < 150; i++) {
-    const y = 121 + rand() * 62;
-    r(rand() * W - L, y, 2 + ((y - 119) / 9) * rand(), 1, pick(["#ffffff40", "#ffffff22", "#1a4f7a30"]));
+  r(-L, 119, W + 1, 1, "#ffffff90");
+  for (let i = 0; i < 90; i++) {
+    const y = 122 + rand() * 60, w = 3 + ((y - 119) / 8) * rand();
+    const x = rand() * W - L;
+    r(x, y, w, 1, "#ffffff48");
+    r(x + 1, y + 1, w - 1, 1, "#12406a30");
   }
-  // Pier: rail, then weathered planks
-  for (let x = -L - 4; x < L; x += 26) {
-    r(x, 158, 5, 30, "#5d4144");
-    r(x, 158, 2, 30, "#a47a62");
-    box(x - 1, 155, 7, 5, "#d7b48c", "#5d4144");
+  // Pier rail
+  for (let x = -L - 6; x < L; x += 28) stamp("pile", x, 188, [-5, -36, 11, 38], (m) => m.slab(-3, -31, 7, 32, "#9b6c55", { round: 0.95, corner: 0 }).next().slab(-4, -34, 9, 4, "#e0bd8e", { corner: 1 }));
+  for (const y of [164, 175]) {
+    r(-L, y, W + 1, 4, shade("#9b6c55", 0));
+    r(-L, y + 1, W + 1, 2, "#b98563");
+    r(-L, y + 1, W + 1, 1, "#e0b389");
   }
-  for (let y of [163, 173]) {
-    r(-L, y, W + 1, 3, "#7c564c");
-    r(-L, y, W + 1, 1, "#c29a78");
-  }
-  r(-L, 183, W + 1, H, "#c99a6f");
-  let y = 183;
+  let y = 184, h = 6;
   for (let k = 0; y < H; k++) {
-    const h = 6 + Math.floor(k * 0.75);
-    r(-L, y, W + 1, h, pick(["#cfa277", "#c4946a", "#d8ad82", "#c99a6f"]));
-    r(-L, y, W + 1, 1, "#ecc89c");
-    r(-L, y + h - 1, W + 1, 1, "#8d6150");
-    for (let i = 0; i < 5; i++) {
-      const x = rand() * W - L;
-      r(x, y + 2, 6 + rand() * 14, 1, "#a8785580");
-    }
-    for (let x = -L + ((k * 37) % 60); x < L; x += 60) {
-      r(x, y, 1, h, "#8d6150");
-      r(x + 2, y + 2, 1, 1, "#6c4a44");
-      r(x - 2, y + 2, 1, 1, "#6c4a44");
+    const tone = pick(["#d3a578", "#c9986c", "#dcb188"]);
+    r(-L, y, W + 1, h, tone);
+    r(-L, y, W + 1, 1, shade(tone, 4));
+    r(-L, y + h - 1, W + 1, 1, shade(tone, 1));
+    for (let i = 0; i < 7; i++) r(rand() * W - L, y + 2 + rand() * Math.max(1, h - 5), 8 + rand() * 18, 1, shade(tone, 2));
+    for (let x = -L + ((k * 37) % 62); x < L; x += 62) {
+      r(x, y, 1, h, shade(tone, 1));
+      for (const d of [-3, 3]) r(x + d, y + 3, 1, 1, shade(tone, 0));
     }
     y += h;
+    h = Math.round(h + 1.3);
   }
-  // Rope, crates, a lifebuoy and a pot of thrift
-  for (let s of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      const x = s * (L - 5), by = 236 + k * 44;
-      oval(x, by + 2, 7, 3, "#50333440");
-      box(x - 4, by - 20, 9, 22, "#8c6353", "#4f3438");
-      r(x - 2, by - 19, 2, 20, "#c29a78");
-      box(x - 5, by - 23, 11, 5, "#d7b48c", "#4f3438");
-      if (k < 2) for (let i = 0; i < 44; i += 2) r(x + s * Math.sin((i / 44) * Math.PI) * -5, by - 14 + i, 2, 2, i % 4 ? "#f1dfb9" : "#cbaa80");
-    }
-  }
-  oval(-L + 6, 206, 9, 9, "#4f3438");
-  oval(-L + 6, 206, 8, 8, "#fff7ea");
-  for (let a = 0; a < 4; a++) oval(-L + 6 + [0, 6, 0, -6][a], 206 + [-6, 0, 6, 0][a], 2, 2, "#dc5648");
-  oval(-L + 6, 206, 3, 3, "#c99a6f");
-  for (const [x, by] of [[L - 24, 196], [L - 13, 200]]) {
-    box(x, by - 12, 14, 13, "#b98052", "#4f3438");
-    r(x + 1, by - 8, 12, 1, "#7c564c");
-    r(x + 1, by - 4, 12, 1, "#7c564c");
-  }
+  // Bollards, crates, a lifebuoy
+  for (const s of [-1, 1]) stamp("bollard", s * (L - 7), 312, [-9, -28, 19, 31], (m) => m.slab(-6, -22, 13, 23, "#6b7488", { round: 0.95, corner: 2, gloss: 1 }).next().ball(0, -23, 8, 4, "#8792a8", { gloss: 1 }).next().limb(-5, -11, 1.8, 5, -9, 1.8, "#f1dfb9").limb(-5, -8, 1.8, 5, -6, 1.8, "#f1dfb9"));
+  stamp("buoy", -L + 9, 176, [-12, -12, 25, 25], (m) => {
+    for (let i = 0; i < 24; i++) m.ball(Math.cos((i / 24) * tau) * 7, Math.sin((i / 24) * tau) * 7, 3.2, 3.2, Math.floor(i / 3) % 2 ? "#e05a4c" : "#fff7ea");
+  });
+  for (const [x, by] of [[L - 25, 206], [L - 9, 209]]) crate(x, by);
+}
+function crate(x, y) {
+  stamp("crate", x, y, [-10, -18, 20, 20], (m) => {
+    m.slab(-8, -16, 16, 16, "#b98052", { round: 0.3, corner: 0 });
+    for (const k of [-11, -6]) m.dot(-7, k, 14, 1, ramp("#b98052")[1]);
+    m.next().slab(-8, -16, 3, 16, "#d09a68", { corner: 0, round: 0.2 }).slab(5, -16, 3, 16, "#d09a68", { corner: 0, round: 0.2 });
+  });
 }
 
 function blossomHill(night, dusk) {
   seed = 77;
   const L = Math.ceil(W / 2);
-  skyFill(["#7cc4f2", "#ffe3ec", "#fff4e6"], ["#7a68b8", "#ff9fa8", "#ffe0b0"], ["#1f1a4d", "#6a4f94"], 130);
+  skyFill(["#7cc4f2", "#d3e6f6", "#ffeef0"], ["#7a68b8", "#ff9fa8", "#ffe0b0"], ["#1f1a4d", "#4b3f86", "#9a70a8"], 130);
   if (night) {
-    starfield(70, 90);
-    moonDisc(58, 36, 11);
+    starfield(80, 90);
+    moonDisc(-50, 50, 11);
   } else {
     if (dusk) glow(44, 96, 50, "#ffe9b0aa");
-    cloud(-60, 44, 7);
-    cloud(58, 60, 5);
+    cloud(-54, 50, 4);
+    cloud(62, 72, 3);
   }
   // The mountain
-  const base = night ? "#3f3f78" : dusk ? "#7a6aa8" : "#7f9fd0";
-  for (let i = 0; i < 82; i++) {
-    const w = Math.round(6 + 74 * (i / 82) ** 1.35);
-    r(28 - w, 62 + i, w * 2, 1, base);
-    r(28 + w * 0.25, 62 + i, w * 0.75, 1, "#2f3a7030");
-    if (i < 27 + ((i * 5) % 4)) {
-      const teeth = i > 17 ? Math.round((i - 17) * 1.6) : 0;
-      for (let x = -w; x < w; x++) if (!teeth || ((x + 200) % 11) > teeth * 0.7) r(28 + x, 62 + i, 1, 1, x > w * 0.3 ? "#d5ddf2" : "#ffffff");
+  const base = night ? "#3f3f78" : dusk ? "#7a6aa8" : "#8aa8d8";
+  for (let i = 0; i < 98; i++) {
+    const w = Math.round(6 + 84 * (i / 98) ** 1.3), snow = i < 27 + ((i * 5) % 4), teeth = i > 15 ? Math.round((i - 15) * 1.5) : 0;
+    for (let x = -w; x <= w; x++) {
+      const lit = x < w * 0.12 - Math.sin(i * 0.5 + x * 0.2) * 2,
+        white = snow && (!teeth || (x + 200) % 11 > teeth * 0.7);
+      r(24 + x, 48 + i, 1, 1, white ? (lit ? "#ffffff" : "#d3dcf2") : lit ? (x < -w + 2 ? shade(base, 4) : base) : shade(base, 2));
     }
   }
-  for (let y of [118, 126]) for (let x = -L; x < L; x += 3) r(x, y + Math.sin(x * 0.09 + y) * 2, 3, 2, "#ffffff55");
-  ridge([[-L, 128], [-60, 119], [-20, 130], [20, 126], [60, 121], [L + 2, 130]], 186, night ? "#3b5a5c" : "#8cba84");
-  ridge([[-L, 142], [-40, 136], [10, 145], [50, 137], [L + 2, 142]], 186, night ? "#2f4b4f" : "#6da06f");
-  // Tea rows
-  for (let k = 0; k < 6; k++) for (let x = -L; x < L; x += 5) oval(x, 150 + k * 6 + Math.sin(x * 0.04 + k) * 2, 3, 2, k % 2 ? "#4f8a5a" : "#7bb466");
+  for (const y of [120, 128]) for (let x = -L; x < L; x += 2) r(x, y + Math.sin(x * 0.09 + y) * 2, 2, 3, "#ffffff50");
+  hill(-60, 150, 62, 24, night ? "#3b5a5c" : "#9cc98e");
+  hill(58, 154, 70, 26, night ? "#355357" : "#86b97e");
+  for (let k = 0; k < 6; k++) for (let x = -L; x < L; x += 6) {
+    const y = 156 + k * 5 + Math.sin(x * 0.04 + k) * 2, t = k % 2 ? "#5b9a62" : "#74b069";
+    oval(x, y, 3, 2, shade(t, 2));
+    r(x - 2, y - 2, 4, 2, t);
+    r(x - 1, y - 2, 2, 1, shade(t, 4));
+  }
   // Torii gate
-  const red = "#d8483f", deep = "#97303a";
-  for (const x of [54, 80]) {
-    box(x, 118, 6, 68, red, deep);
-    r(x + 1, 119, 1, 66, "#ff8a74");
-    box(x - 1, 180, 8, 6, "#4b3b46", "#33283a");
+  stamp("torii", 66, 188, [-32, -90, 65, 93], (m) => {
+    for (const x of [-15, 15]) m.next().limb(x, -2, 3.4, x * 0.93, -70, 3, "#dd4f44").next().slab(x - 5, -7, 11, 8, "#4b3f52", { round: 0.8 });
+    m.next().slab(-20, -60, 41, 5, "#dd4f44", { corner: 0 }).next().slab(-4, -70, 9, 12, "#f6d680", { corner: 0 });
+    m.next();
+    for (let x = -27; x <= 27; x++) m.slab(x, -76 - Math.round((x / 27) ** 2 * 3), 1, 6, "#dd4f44", { corner: 0, round: 0 });
+    m.next();
+    for (let x = -29; x <= 29; x++) m.slab(x, -80 - Math.round((x / 27) ** 2 * 3), 1, 4, "#4b3f52", { corner: 0, round: 0 });
+  });
+  // Grass and a stone path
+  r(-L, 184, W + 1, H, "#93c46e");
+  for (let i = 0; i < 520; i++) {
+    const x = rand() * W - L, y = 186 + rand() * (H - 188), t = pick(["#7fb260", "#abd884", "#c6e79a"]);
+    r(x, y, 1, 3, t);
+    r(x + 1, y + 1, 1, 2, t);
   }
-  box(50, 126, 40, 5, red, deep);
-  box(45, 108, 50, 7, red, deep);
-  r(43, 105, 54, 4, "#3d3040");
-  r(43, 105, 54, 1, "#6d5a70");
-  box(67, 114, 6, 12, "#f6d680", deep);
-  // Ground: grass and a stone path
-  r(-L, 183, W + 1, H, "#95c46c");
-  for (let i = 0; i < 700; i++) r(rand() * W - L, 184 + rand() * (H - 184), 1, 2, pick(["#7fb05c", "#abd57e", "#c3e491"]));
-  for (let y = 183; y < H; y++) {
-    const w = 62 + (y - 183) * 0.16;
-    r(-w, y, w * 2, 1, "#d9cdbf");
-  }
-  for (let k = 0, y = 186; y < H; k++, y += 12 + k)
-    for (let x = -66 + ((k % 2) * 16); x < 62; x += 32) {
-      const w = 26 + Math.floor(rand() * 4);
-      box(x, y, w, 9 + k, pick(["#e9dfd0", "#e2d5c6", "#efe6da"]), "#b9aa9e");
-      r(x + 2, y + 1, w - 4, 1, "#fffaf0");
+  let y = 185, h = 7;
+  for (let k = 0; y < H; k++) {
+    const half = 60 + (y - 185) * 0.16;
+    for (let x = -half + (k % 2) * 9 - 6; x < half - 8; ) {
+      const w = 19 + rand() * 15, t = pick(["#ddd2c6", "#d3c8be", "#e6dccf"]);
+      box(x, y, Math.min(w, half - x), h, t, shade(t, 1));
+      r(x + 2, y + 1, Math.min(w, half - x) - 4, 1, shade(t, 5));
+      r(x + 2, y + h - 2, Math.min(w, half - x) - 4, 1, shade(t, 2));
+      if (rand() < 0.4) r(x + 4 + rand() * 8, y + 3, 3, 1, shade(t, 2));
+      x += w + 2;
     }
-  // Lanterns, trees, fallen petals
-  for (let s of [-1, 1]) {
-    const x = s * (L - 10);
-    box(x - 4, 222, 9, 14, "#a8a2a8", "#5f5866");
-    box(x - 7, 210, 15, 12, night || dusk ? "#ffe59a" : "#d6cfd0", "#5f5866");
-    r(x, 211, 1, 10, "#5f5866");
-    r(x - 9, 207, 19, 4, "#78707c");
-    r(x - 6, 204, 13, 3, "#8d8590");
-    box(x - 7, 235, 15, 5, "#8d8590", "#5f5866");
-    if (night || dusk) glow(x, 216, 24, "#ffd78a99");
+    y += h + 2;
+    h = Math.round(h + 1.4);
   }
-  for (const [x, up] of [[-L + 8, 0], [L - 2, 8]]) {
-    line(x, 188, x + 3, 92 + up, "#5d3b46", 7);
-    line(x + 3, 140, x + (x < 0 ? 26 : -22), 100, "#5d3b46", 4);
-    for (let j = 0; j < 15; j++) leaves(x + rand() * 54 - 27, 118 + up - j * 4, 17, 10, blossom);
+  tree(-L + 14, 190, 32, pinkLeaf, "#6d4650");
+  tree(L + 2, 192, 28, pinkLeaf, "#6d4650");
+  for (const s of [-1, 1]) {
+    const x = s * (L - 9);
+    stamp("lantern", x, 318, [-14, -44, 29, 47], (m) => m.slab(-8, -5, 17, 6, "#a19aa8", { round: 0.7 }).next().slab(-4, -18, 9, 14, "#b3acb8", { round: 0.9 }).next().slab(-7, -31, 15, 13, "#fff0bd", { corner: 1 }).dot(-1, -31, 2, 13, ramp("#8a8292")[2]).dot(-7, -25, 15, 1, ramp("#8a8292")[2]).next().ball(0, -32, 12, 4, "#8a8292").next().ball(0, -37, 4, 4, "#8a8292"));
+    if (night || dusk) lights.push(() => {
+      glow(x, 293, 28, "#ffcf78b0");
+      r(x - 6, 288, 5, 11, "#fff0b8");
+      r(x + 1, 288, 5, 11, "#fff0b8");
+    });
   }
-  for (let i = 0; i < 170; i++) r(rand() * W - L, 188 + rand() * (H - 190), 2, 1, pick(["#ffb3bd", "#ff97a8", "#ffd8dc"]));
+  for (let i = 0; i < 90; i++) r(rand() * W - L, 190 + rand() * (H - 192), 2, 1, pick(["#ffb3bd", "#ff97a8", "#ffd8dc"]));
 }
 
-function pine(x, y, h) {
-  r(x - 1, y - 4, 3, 5, "#5a3d3c");
-  for (let i = 0; i < h; i++) {
-    const w = Math.round(((i % 9) + 3 + i * 0.42) * 0.72);
-    r(x - w, y - 4 - h + i, w * 2 + 1, 1, i % 9 > 6 ? "#23494f" : "#34686a");
-    if (i % 9 < 3) r(x - w, y - 4 - h + i, w * 2 + 1 - (i % 9), 1, "#f4fbff");
-  }
+function pine(x, y, h, snowy = true) {
+  stamp("pine" + h, x, y, [-h * 0.42 - 3, -h * 1.35, h * 0.84 + 7, h * 1.35 + 4], (m) => {
+    m.limb(0, 0, 2, 0, -5, 2, "#6a4a42");
+    for (let k = 0; k < 4; k++) {
+      const w = h * (0.38 - k * 0.075), cy = -6 - k * h * 0.27;
+      m.next();
+      for (let i = 0; i < h * 0.34; i++) m.slab(-w * (1 - i / (h * 0.34)), cy - i, Math.max(1, w * 2 * (1 - i / (h * 0.34))), 1, "#3f7a72", { corner: 0, round: 0.85 });
+      if (snowy) for (let i = Math.floor(h * 0.1); i < h * 0.34; i++) m.slab(-w * (1 - i / (h * 0.34)), cy - i, Math.max(1, w * 1.3 * (1 - i / (h * 0.34))), 1, "#f1f7fd", { corner: 0, round: 0.4 });
+    }
+  });
 }
 function cabin(x, y, w, wall, lit) {
-  const h = 26;
-  box(x, y - h, w, h, wall, "#46303c");
-  for (let i = 4; i < h; i += 5) r(x + 1, y - h + i, w - 2, 1, "#00000028");
-  for (let i = 0; i < 14; i++) r(x - 5 + i * 0.9, y - h - i, w + 10 - i * 1.8, 1, i < 1 ? "#46303c" : i < 4 ? "#b9d0e4" : "#ffffff");
-  r(x + w - 9, y - h - 18, 6, 12, "#6d5059");
-  r(x + w - 10, y - h - 19, 8, 3, "#ffffff");
-  for (const dx of [5, w - 14]) {
-    if (lit) glow(x + dx + 4, y - 14, 15, "#ffc85c99");
-    box(x + dx, y - 19, 9, 9, lit ? "#ffdf7d" : "#a9d4e6", "#46303c");
-    r(x + dx + 4, y - 18, 1, 7, "#46303c");
-    r(x + dx - 1, y - 10, 11, 2, "#ffffff");
+  const h = 28;
+  for (let i = 4; i < h; i += 5) {
+    box(x, y - h + i - 4, w, 6, wall, shade(wall, 0));
+    r(x + 1, y - h + i - 3, w - 2, 1, shade(wall, 4));
+    r(x + 1, y - h + i, w - 2, 1, shade(wall, 2));
+  }
+  r(x + w - 10, y - h - 20, 7, 14, "#7d5d66");
+  r(x + w - 11, y - h - 21, 9, 3, "#ffffff");
+  for (let i = 0; i < 16; i++) {
+    const a = x - 6 + i * 0.9, b = w + 12 - i * 1.8;
+    r(a, y - h - i, b, 1, i < 1 ? "#54405a" : i < 4 ? "#c3d6ea" : "#ffffff");
+    if (i > 3) r(a + b * 0.7, y - h - i, b * 0.3, 1, "#dfeaf6");
+  }
+  for (const dx of [6, w - 15]) {
+    if (lit) lights.push(() => {
+      glow(x + dx + 5, y - 14, 18, "#ffc85c90");
+      r(x + dx + 1, y - 19, 4, 8, "#ffe9a0");
+      r(x + dx + 6, y - 19, 3, 8, "#ffe9a0");
+    });
+    box(x + dx, y - 20, 10, 10, lit ? "#ffdf7d" : "#a9d4e6", "#54405a");
+    r(x + dx + 1, y - 19, 8, 2, lit ? "#fff5c9" : "#dff2f8");
+    r(x + dx + 5, y - 19, 1, 8, "#54405a");
+    r(x + dx - 1, y - 10, 12, 2, "#ffffff");
   }
 }
 function village(night, dusk) {
   seed = 505;
   const L = Math.ceil(W / 2);
-  skyFill(["#8fc4e8", "#e2f3fb", "#fdf3ee"], ["#6b6db5", "#f3a1a6", "#ffe2bd"], ["#101c40", "#28467a"], 120);
-  if (night) starfield(90, 100);
+  skyFill(["#8fc4e8", "#cfe6f4", "#fdf3ee"], ["#6b6db5", "#f3a1a6", "#ffe2bd"], ["#101c40", "#1f3563", "#4a6fa0"]);
+  if (night) starfield(100, 100);
   else {
     if (dusk) glow(20, 98, 60, "#ffe7b8aa");
-    cloud(-50, 40, 6);
-    cloud(48, 54, 7);
+    cloud(-48, 48, 4);
+    cloud(50, 58, 4);
   }
-  ridge([[-L, 92], [-74, 70], [-52, 94], [-30, 62], [-6, 98], [16, 76], [38, 100], [62, 66], [L + 2, 94]], 160, night ? "#4b5c8c" : "#93acd0", "#ffffff", 88);
-  ridge([[-L, 118], [-62, 104], [-26, 120], [14, 108], [52, 121], [L + 2, 106]], 170, night ? "#4f6698" : "#c4d8ec");
-  for (let i = 0; i < 22; i++) pine(-L + i * 9 + rand() * 5, 148 + rand() * 8, 20 + Math.floor(rand() * 16));
-  r(-L, 152, W + 1, 40, "#eaf4fb");
-  cabin(-L - 9, 171, 44, "#a8604a", night || dusk);
-  cabin(L - 33, 169, 42, "#7f6a8e", night || dusk);
-  pine(-44, 176, 38);
-  pine(48, 174, 44);
+  ridge([[-L, 92], [-74, 70], [-52, 94], [-30, 62], [-6, 98], [16, 76], [38, 100], [62, 66], [L + 2, 94]], 160, night ? "#4b5c8c" : "#97b0d4", "#ffffff", 88);
+  hill(-50, 150, 70, 34, night ? "#4f6698" : "#cfdfef");
+  hill(56, 152, 76, 32, night ? "#4a6090" : "#c4d7eb");
+  for (let i = 0; i < 9; i++) pine(-L + 4 + i * 23, 160 + (i % 2) * 5, [22, 28, 25][i % 3]);
+  hill(0, 178, 130, 14, night ? "#aabbd8" : "#e6f0f9");
+  cabin(-L - 9, 184, 44, "#b8674e", night || dusk);
+  cabin(L - 33, 183, 42, "#8b739c", night || dusk);
+  pine(-42, 188, 44);
+  pine(47, 187, 50);
   // Trodden snow
-  r(-L, 180, W + 1, H, "#f1f8fd");
-  for (let y = 182; y < H; y++) {
-    const w = 60 + Math.sin(y * 0.07) * 5 + (y - 182) * 0.12;
-    r(-w, y, w * 2, 1, "#dde9f3");
-    r(-w, y, 2, 1, "#c2d5e6");
-    r(w - 2, y, 2, 1, "#ffffff");
+  r(-L, 184, W + 1, H, "#f3f8fd");
+  for (let y = 186; y < H; y++) {
+    const w = 62 + Math.sin(y * 0.07) * 5 + (y - 186) * 0.12;
+    r(-w, y, w * 2, 1, "#e1ebf5");
+    r(-w, y, 3, 1, "#c6d8ea");
+    r(w - 3, y, 3, 1, "#ffffff");
   }
-  for (let i = 0; i < 260; i++) r(rand() * W - L, 184 + rand() * (H - 184), 1 + rand() * 4, 1, pick(["#ffffff", "#c9dbea", "#d6e5f0"]));
-  for (let i = 0; i < 46; i++) {
-    const y = 196 + rand() * (H - 200), x = rand() * 90 - 45;
-    r(x, y, 3, 2, "#bdd0e2");
-    r(x, y + 2, 3, 1, "#ffffff");
+  for (let i = 0; i < 110; i++) {
+    const x = rand() * W - L, y = 188 + rand() * (H - 190), w = 4 + rand() * 9;
+    r(x, y, w, 1, "#cbdcec");
+    r(x + 1, y + 1, w - 1, 1, "#ffffff");
   }
-  for (let s of [-1, 1])
-    for (let i = 0; i < 9; i++) {
-      const x = s * (L + 2 - (i % 3) * 4), y = 214 + i * 20;
-      oval(x, y, 17, 8, "#d3e3f0");
-      oval(x, y - 2, 16, 7, "#ffffff");
-      if (i % 3 === 1) {
-        for (let k = 0; k < 7; k++) r(x - s * (6 + rand() * 9), y - 5 - rand() * 6, 2, 2, "#d9434f");
-        for (let k = 0; k < 6; k++) r(x - s * (5 + rand() * 10), y - 4 - rand() * 5, 3, 1, "#3c7a5c");
-      }
-    }
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    stamp("drift", s * (L + 2 - i * 2), 232 + i * 48, [-26, -15, 52, 20], (m) => m.ball(-8, 0, 15, 9, "#eef5fc", { soft: 0.8 }).ball(8, 1, 14, 11, "#eef5fc", { soft: 0.8 }), { outline: false });
+    if (i === 1) stamp("holly", s * (L - 6), 274, [-12, -10, 24, 14], (m) => {
+      for (let k = 0; k < 6; k++) m.ball(-6 + k * 2.4, -2 - (k % 2) * 3, 3.4, 2, "#3f7f5f", { tilt: k });
+      m.next().ball(-2, -4, 1.7, 1.7, "#e0444f").ball(2, -5, 1.7, 1.7, "#e0444f").ball(1, -2, 1.7, 1.7, "#e0444f");
+    });
+  }
   // A snowman, obviously
-  const x = L - 15;
-  oval(x, 214, 9, 3, "#b9cee0");
-  oval(x, 206, 8, 8, "#c9dcea");
-  oval(x - 1, 205, 7, 7, "#ffffff");
-  oval(x, 193, 6, 6, "#c9dcea");
-  oval(x - 1, 192, 5, 5, "#ffffff");
-  r(x - 3, 191, 1, 2, ink);
-  r(x + 1, 191, 1, 2, ink);
-  r(x - 1, 193, 4, 1, "#f08a3c");
-  r(x - 6, 197, 11, 2, "#d9434f");
-  r(x - 5, 185, 10, 2, "#3b3650");
-  r(x - 3, 179, 6, 6, "#3b3650");
+  stamp("snowman", L - 15, 226, [-16, -54, 33, 57], (m) => {
+    m.ball(0, -9, 11, 10, "#eef4fb").next().limb(-6, -23, 0.8, -14, -28, 0.8, "#6a4a42").limb(7, -23, 0.8, 14, -30, 0.8, "#6a4a42").next().ball(0, -23, 8, 7.4, "#f4f8fd").next().ball(0, -35, 6.6, 6.2, "#f7fafe");
+    m.dot(-3, -37, 2, 2, dark).dot(2, -37, 2, 2, dark).dot(-1, -23, 2, 2, dark).dot(-1, -19, 2, 2, dark);
+    m.next().limb(0, -34, 1.4, -6, -33, 0.7, "#f08a3c").next().limb(-6, -30, 2, 6, -30, 2, "#e0444f").limb(5, -30, 2, 6, -22, 1.8, "#e0444f");
+    m.next().slab(-8, -42, 17, 3, "#454062").slab(-5, -50, 11, 9, "#454062").dot(-5, -44, 11, 2, solid("#e0444f"));
+  });
 }
 
 function moonBase(night, dusk) {
   seed = 1969;
   const L = Math.ceil(W / 2);
-  const g = c.createLinearGradient(0, 0, 0, 170);
-  g.addColorStop(0, night ? "#05061a" : "#0c0d2b");
-  g.addColorStop(1, dusk ? "#6b3f7c" : night ? "#1c1b45" : "#3b3372");
-  r(-L, 0, W + 1, H, g);
+  skyFill(["#0c0d2b", "#23205a", "#46397c"], ["#0f0d30", "#3b2a66", "#7a4a84"], ["#05061a", "#14143c", "#28255a"], 160);
   glow(50, 70, 70, "#7a4fd04d");
   glow(-20, 120, 60, "#3f8fd040");
-  starfield(210, 160);
+  starfield(190, 150);
   for (let i = 0; i < 9; i++) sparkle(rand() * W - L, rand() * 130, "#dcd8ff", 1);
   // Earth, with a slice of night
   glow(-46, 84, 46, "#6fc0ff70");
-  oval(-46, 84, 23, 23, "#2f7fd0");
-  c.save();
-  c.beginPath();
-  c.arc(-45.5, 84.5, 22.5, 0, 7);
-  c.clip();
-  for (const [x, y, w, h] of [[-58, 74, 8, 6], [-52, 80, 6, 5], [-40, 92, 9, 7], [-36, 72, 7, 3], [-60, 96, 5, 4]]) {
-    oval(x, y, w, h, "#4f9a57");
-    oval(x - 1, y - 1, w - 2, h - 2, "#83c46b");
-  }
-  for (const [x, y, w] of [[-56, 70, 14], [-44, 82, 18], [-62, 90, 12], [-38, 100, 14], [-50, 64, 9]]) r(x, y, w, 2, "#ffffffcc");
-  oval(-28, 90, 21, 25, "#0b153c70");
-  c.restore();
-  // Grey hills and a glass colony
-  ridge([[-L, 146], [-70, 136], [-40, 149], [-10, 141], [24, 150], [60, 138], [L + 2, 147]], 190, "#5c5880", "#8683a8", 143);
-  for (const [x, y, s] of [[60, 160, 20], [-72, 162, 15]]) {
+  stamp("earth", -46, 84, [-26, -26, 53, 53], (m) => {
+    m.ball(0, 0, 24, 24, "#3b8fdc", { soft: 0.92 });
+    for (const [x, y, w, h, t] of [[-11, -9, 8, 6, 0.3], [-5, -4, 6, 5, 0], [7, 8, 8, 7, 0.4], [9, -11, 7, 3, 0], [-13, 10, 5, 4, 0]]) m.ball(x, y, w, h, "#6cbf63", { tilt: t });
+    for (const [x, y, w] of [[-8, -15, 9], [3, -1, 11], [-14, 5, 7], [6, 16, 8]]) m.ball(x, y, w, 1.4, "#f4faff", { level: 4 });
+  }, { outline: false });
+  ridge([[-L, 146], [-70, 136], [-40, 149], [-10, 141], [24, 150], [60, 138], [L + 2, 147]], 190, "#6a658f");
+  // Glass colony
+  for (const [x, y, s] of [[60, 166, 22], [-70, 168, 17]]) {
     glow(x, y - 6, s * 1.6, "#ffd98a55");
+    stamp("domeplants" + s, x, y, [-26, -24, 53, 28], (m) => crown(m, -2, -6, s * 0.6, 6, leafy, 6, 1));
     for (let i = 0; i <= s; i++) {
       const w = Math.sqrt(s * s - i * i);
-      r(x - w, y - i, w * 2, 1, i % 6 === 5 ? "#dfe8ff" : "#7fc4e877");
+      r(x - w, y - i, w * 2, 1, "#9fd8f055");
+      r(x - w, y - i, 1, 1, "#e6f6ff");
+      r(x + w, y - i, 1, 1, "#a9b9e0");
     }
-    leaves(x - 3, y - 5, s * 0.5, 4, green);
-    leaves(x + 5, y - 4, s * 0.35, 3, green);
-    line(x - s * 0.6, y - s * 0.4, x - s * 0.2, y - s * 0.85, "#ffffffb0", 2);
-    r(x - s - 1, y, s * 2 + 3, 5, "#c9c6dc");
-    r(x - s - 1, y + 4, s * 2 + 3, 2, "#6d6a90");
+    for (const k of [-0.5, 0, 0.5]) for (let i = 0; i <= s; i++) r(x + k * Math.sqrt(s * s - i * i), y - i, 1, 1, "#dfe8ff70");
+    line(x - s * 0.62, y - s * 0.4, x - s * 0.3, y - s * 0.8, "#ffffffc0", 2);
+    box(x - s - 3, y, s * 2 + 7, 7, "#d3d0e6", "#57527a");
+    r(x - s - 2, y + 1, s * 2 + 5, 1, "#ffffff");
+    for (let i = -s + 2; i < s; i += 7) r(x + i, y + 3, 3, 2, "#ffd98a");
   }
   // Dust and craters
-  r(-L, 176, W + 1, H, "#a5a2bf");
-  for (let y = 176; y < H; y += 3) r(-L, y, W + 1, 1, y % 2 ? "#b1aecb" : "#9c98b7");
-  for (let i = 0; i < 420; i++) r(rand() * W - L, 178 + rand() * (H - 178), 1 + rand() * 3, 1, pick(["#c9c7dd", "#8b87a8", "#bbb8d2"]));
-  for (const [x, y, w, h] of [[-L + 8, 226, 17, 6], [L - 8, 262, 20, 8], [-L + 14, 312, 22, 9], [L - 22, 206, 9, 3], [-24, 282, 14, 5], [38, 334, 19, 8], [-62, 192, 8, 2]]) {
-    oval(x, y + 1, w + 2, h + 1, "#cfcde2");
-    oval(x, y, w, h, "#7d799c");
-    oval(x + 2, y + 1, w - 3, h - 2, "#918dae");
+  const dust = "#aaa6c6";
+  r(-L, 178, W + 1, H, dust);
+  r(-L, 178, W + 1, 1, shade(dust, 5));
+  for (let i = 0; i < 240; i++) {
+    const x = rand() * W - L, y = 180 + rand() * (H - 182), w = 3 + rand() * (4 + (y - 180) / 12);
+    r(x, y, w, 1, pick([shade(dust, 4), shade(dust, 2), shade(dust, 4)]));
   }
-  for (let i = 0; i < 16; i++) {
-    const y = 214 + i * 6, x = -40 + i * 3 + (i % 2) * 6;
-    r(x, y, 4, 2, "#85819f");
+  for (const [x, y, w, h] of [[-L + 10, 232, 17, 6], [L - 8, 268, 20, 8], [-L + 16, 316, 22, 9], [L - 24, 212, 9, 3], [-20, 292, 14, 5], [40, 342, 19, 8], [-60, 196, 8, 2]]) {
+    oval(x, y + 1, w + 3, h + 2, shade(dust, 5));
+    oval(x, y, w + 1, h + 1, shade(dust, 1));
+    oval(x + 1, y + 1, w - 1, h - 1, shade(dust, 2));
+    oval(x + 3, y + 2, w - 5, Math.max(0, h - 3), dust);
   }
+  for (let i = 0; i < 14; i++) r(-34 + i * 4 + (i % 2) * 7, 222 + i * 7, 5, 2, shade(dust, 2));
   // Flag and rover
-  r(L - 14, 176, 2, 38, "#e8e8f4");
-  box(L - 34, 176, 21, 14, "#e8724d", "#6b3046");
-  sprite(cup, L - 28, 179);
-  box(-L + 2, 246, 22, 7, "#e6e4f2", "#4a4668");
-  box(-L + 6, 238, 11, 8, "#7fc4e8", "#4a4668");
-  r(-L + 18, 230, 1, 16, "#e6e4f2");
-  oval(-L + 18, 230, 3, 1, "#ffcb76");
-  for (const x of [5, 12, 20]) {
-    oval(-L + x, 254, 3, 3, "#4a4668");
-    oval(-L + x, 254, 1, 1, "#c9c7dd");
-  }
-}
-
-function paintStand() {
-  seed = 1204;
-  const L = Math.ceil(W / 2),
-    night = phase() === "night";
-  for (let y = 0; y < 41; y++) r(-60 - y * 0.5, y + 181, 128 + y * 0.48, 1, "#3e425149");
-  if (save.shop >= 2 || save.rank) {
-    // Tensioned white canvas, piping and aluminium braces
-    for (let x of [-51, 46, -70, 66]) {
-      box(x, 105, 4, 106, "#b4bacc", slate);
-      r(x + 1, 109, 1, 99, white);
-      for (let y of [124, 167, 193]) r(x, y, 4, 2, slate);
-      oval(x + 2, 210, 5, 2, metal);
-    }
-    for (let s of [-1, 1]) {
-      for (let i = 0; i < 12; i++)
-        r(s < 0 ? -68 + i * 2 : 0, 109 + i, 69 - i * 2, 1, "#a7aab1");
-      line(0, 119, s * 66, 105, white, 2);
-      line(s * 67, 108, s * 49, 125, "#ecede8", 2);
-      line(0, 107, s * 43, 119, "#e5e5de", 2);
-    }
-    for (let i = 0; i <= 34; i++) {
-      let w = Math.round(2 + 69 * (i / 34) ** 1.58);
-      r(-w - 1, 65 + i, 2 * w + 3, 3, "#566375");
-      r(-w, 65 + i, 2 * w + 1, 2, white);
-      r(-w, 65 + i, w * 0.31, 2, "#e1e7ee");
-      r(w * 0.28, 65 + i, w * 0.72, 2, "#e7edf6");
-      r(w * 0.45, 65 + i, w * 0.37, 2, "#f5f7fa");
-      for (let s of [-1, 1]) r(s * w * 0.63, 65 + i, 1, 2, "#d1d8e4");
-    }
-    box(-72, 98, 145, 13, "#fbfcfa", slate);
-    r(-70, 99, 142, 2, white);
-    r(-71, 107, 143, 3, "#d3d8df");
-    r(-71, 108, 143, 1, canopy[save.rank]);
-    lettering("KEKE’S ORIGIN", 0, 100, metal);
-    if (save.rank)
-      for (let j = 0; j < save.rank; j++)
-        sprite(art.star, (j - (save.rank - 1) / 2) * 11 - 5, 87, {
-          p: sun,
-          l: wood,
-        });
-  }
-  if (save.shop >= 5) {
-    // Printed menu behind the bar
-    box(-15, 122, 66, 39, "#f6f1e3", metal);
-    lettering("Origin", 2, 129, metal);
-    for (let j = 0; j < 6; j++) {
-      r(21, 126 + j * 3, 17 + (j % 3) * 2, 1, slate);
-      r(44, 126 + j * 3, 4, 1, slate);
-    }
-    for (let x = -14; x < 34; x += 6) oval(x, 123, 4, 1, green[1]);
-  }
-  if (save.shop >= 6) {
-    // Stone veneer on two separate mobile counters
-    for (let x of [-55, 1]) {
-      for (let dx of [3, 45]) box(x + dx, 195, 6, 7, metal);
-      box(x, 166, 54, 32, slate, metal);
-      for (let j = 0; j < 9; j++) {
-        let left = x + 1;
-        while (left < x + 53) {
-          const size = Math.min(x + 53 - left, Math.floor(5 + rand() * 14));
-          r(
-            left,
-            169 + j * 3,
-            size,
-            3,
-            pick(["#9f9791", "#888586", "#b5ada3", "#aba49c"]),
-          );
-          r(left, 169 + j * 3, size - 1, 1, "#c8c2af");
-          r(left, 171 + j * 3, size, 1, "#736c6a");
-          left += size;
-        }
-      }
-      box(x - 2, 163, 58, 6, "#834833", ink);
-      r(x - 1, 164, 56, 1, "#f3ad69");
-    }
-  } else {
-    let width = save.shop >= 3 ? 57 : 37;
-    if (save.shop < 3 && (save.staff || owned(7)))
-      box(-58, 163, 24, 6, wood);
-    if (save.shop >= 3) box(-2, 192, 4, 9, wood);
-    for (let x of [-width + 3, width - 8]) box(x, 184, 6, 18, wood);
-    box(-width, 165, width * 2, 28, wood);
-    for (let i = 0; i < 4; i++) {
-      r(1 - width, 166 + i * 6, width * 2 - 2, 5, "#c88550");
-      r(1 - width, 166 + i * 6, width * 2 - 2, 1, "#ffc882");
-    }
-    box(-width - 2, 163, width * 2 + 4, 6, "#ad5b33");
-    r(-width, 164, width * 2, 1, sun);
-  }
-  if (save.shop >= 3 && save.shop < 6) r(-1, 169, 3, 24, "#714536");
-  if (save.shop >= 4) {
-    for (let side of [-1, 1]) {
-      box(63 * side - 6, 188, 12, 12, "#ce7046");
-      garland(63 * side, 184, 24);
-    }
-  }
-  box(-17, 176, 35, 13, "#34343d", "#e8ce9e");
-  lettering("Origin", 0, 179, cream);
-  if (save.shop >= 7) {
-    // A bean shelf comes with the grinders, above the main machine.
-    box(-45, 129, 29, 4, wood);
-    for (let i = 0; i < 3; i++) {
-      const x = -44 + i * 9;
-      box(x, 119, 8, 11, [sun, cream, "#8fcabe"][i]);
-      r(x, 119, 8, 2, ink);
-      oval(x + 4, 125, 2, 2, wood);
-      r(x + 4, 124, 1, 3, sun);
-    }
-  }
-  if (save.shop >= 10) {
-    // White freestanding poster and dark brochure pockets
-    box(70, 132, 18, 66, "#f5f1eb", slate);
-    box(71, 135, 16, 26, "#3b414e");
-    sprite(cup, 74, 144);
-    for (let x of [72, 79]) box(x, 165, 7, 9, metal);
-    r(68, 197, 22, 3, "#eae3db");
-  }
-  if (save.shop >= 9) {
-    // A-frame sign and low queue rails leave the serving lane open.
-    for (let s of [-1, 1]) {
-      const x = s * 35;
-      for (let i = 0; i < 28; i++)
-        r(x + s * i, 187 + Math.sin(i / 9) * 3, 2, 2, metal);
-      for (let a of [x, s * 62]) {
-        oval(a, 216, 7, 2, "#343242");
-        r(a - 1, 184, 3, 32, metal);
-        r(a - 1, 185, 1, 28, "#656777");
-        oval(a, 184, 2, 2, "#282733");
-      }
-    }
-  }
-  if (save.shop >= 1) {
-    line(-59, 200, -68, 236, metal, 2);
-    line(-42, 200, -34, 236, metal, 2);
-    box(-62, 201, 23, 29, "#ffb749", ink);
-    r(-60, 203, 19, 2, "#ffe792");
-    sprite(cup, -60, 208, { w: cream }, 2);
-  }
-  if (save.shop >= 5)
-    for (let i = 0; i < 9; i++) {
-      const x = -16 + i * 4;
-      oval(x, 122, 3, 2, pick(green));
-      r(x, 122, 1, rand() * 5, green[1]);
-    }
-  if (save.shop >= 11)
-    for (let x of [-60, 60]) {
-      line(x - 6, 111, x, 134, ink);
-      line(x + 6, 111, x, 134, ink);
-      box(x - 6, 132, 12, 8, wood);
-      garland(x, 131, 32);
-    }
-  if (save.shop >= 12)
-    for (let i = 0; i < 13; i++) {
-      const x = i * 10 - 60,
-        y = 111 + Math.round(Math.cos(x * 0.1) * 2);
-      for (let j = 0; j < 9; j++)
-        r(x - 4 + j / 2, y + j, 9 - j, 1, [sun, pink, "#85c8ba"][i % 3]);
-    }
-  if (save.shop >= 8)
-    for (let x = -60; x <= 60; x += 15) {
-      r(x, 110, 1, 6, ink);
-      oval(x, 117, 2, 3, "#fa9c38");
-      oval(x, 117, 1, 2, cream);
-    }
-  if (phase() === "dusk") tintLayer("#ff7a3c26");
-  if (night) {
-    tintLayer("#211a5880");
-    if (save.shop >= 8)
-      for (let x = -60; x <= 60; x += 15) {
-        r(x, 110, 1, 5, ink);
-        oval(x, 115, 2, 2, cream);
-        glow(x, 115, 16, "#ffc957a0");
-      }
-    glow(0, 158, 75, "#ffac4252");
-    if (save.shop >= 2 || save.rank) {
-      r(-71, 99, 143, 9, "#e9dfcd");
-      lettering("KEKE’S ORIGIN", 0, 100, "#342632");
-    }
-    lettering("Origin", 0, 179, cream);
-  }
-}
-function tintLayer(color) {
-  c.save();
-  c.globalCompositeOperation = "source-atop";
-  r(-W, 0, W * 2, H, color);
-  c.restore();
-}
-function grinder(x) {
-  box(x - 5, 142, 11, 22, "#39373f");
-  box(x - 6, 135, 13, 10, "#a5b7bc");
-  r(x - 5, 139, 11, 4, "#653a2c");
-  r(x - 4, 136, 2, 5, "#fff9db");
-  r(x - 6, 134, 13, 2, "#2c2534");
-  r(x - 3, 147, 7, 4, "#98c2c7");
-  r(x - 2, 153, 5, 6, ink);
-  r(x - 3, 160, 7, 2, "#a6a8ad");
+  stamp("flag", L - 13, 220, [-26, -46, 32, 49], (m) => m.ball(0, 0, 4, 1.6, "#8b87a8").next().limb(0, -1, 0.9, 0, -42, 0.9, "#e8e8f4").next().slab(-22, -42, 22, 15, "#e8724d", { corner: 0, round: 0.6 }).dot(-16, -38, 7, 5, glint).dot(-9, -37, 2, 1, glint).dot(-8, -36, 1, 2, glint).dot(-15, -33, 5, 1, glint));
+  stamp("rover", -L + 18, 262, [-18, -34, 37, 38], (m) => {
+    for (const x of [-9, 0, 9]) m.next().ball(x, -3, 4, 4, "#57527a").ball(x, -3, 1.6, 1.6, "#d3d0e6");
+    m.next().slab(-13, -13, 27, 8, "#f0eef8", { round: 0.7, corner: 2 }).next().slab(-8, -21, 14, 9, "#8fd0ec", { corner: 2, gloss: 1 }).next().limb(10, -13, 0.8, 10, -26, 0.8, "#d3d0e6").next().ball(10, -28, 5, 2, "#ffcb76", { tilt: -0.5 });
+    m.dot(-10, -10, 5, 2, solid("#e8724d"));
+  });
 }
 
 // Things that move between the backdrop and the cart.
-const raining = () => save.place < 3 && Date.now() / 1000 % 430 > 350;
+const raining = () => settled() && !inside() && save.place < 3 && Date.now() / 1000 % 430 > 350;
 function townLife(s) {
   const L = W / 2,
     now = phase(),
     night = now === "night";
   if (save.place === 0) {
-    const x = ((s * 9) % (W + 60)) - L - 30;
-    if (!night && !raining()) butterfly(x, 176 + Math.sin(s * 1.7) * 10, s, "#ff9fc0");
+    if (!night && !raining()) {
+      // One butterfly, and now and then a pigeon crossing the rooftops.
+      butterfly(((s * 7) % (W + 160)) - L - 30, 150 + Math.sin(s * 1.7) * 10, s, "#ff9fc0");
+      gull(((s * 13) % (W + 420)) - L - 20, 78 + Math.sin(s) * 4, s);
+    }
   } else if (save.place === 1) {
     for (let i = 0; i < 16; i++) {
       const x = ((i * 61 + s * (3 + (i % 3))) % W) - L,

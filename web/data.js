@@ -2,16 +2,16 @@
 
 // name, drink, seconds per brew, dollars per cup, first price, price growth
 const stations = [
-  ["Drip Machine", "Black Coffee", 2, 1, 4, 1.12],
-  ["French Press", "Press Coffee", 3, 5, 90, 1.14],
-  ["Pour-over Bar", "Pour-over", 4, 30, 1800, 1.14],
-  ["Moka Pot", "Moka", 3, 115, 42e3, 1.15],
-  ["Cold Brew Tower", "Cold Brew", 6, 1150, 1.1e6, 1.15],
-  ["Little Breville", "Espresso", 3, 4200, 32e6, 1.15],
-  ["Grand Breville", "Flat White", 4, 33e3, 1e9, 1.15],
-  ["Matcha Station", "Matcha", 8, 390e3, 35e9, 1.15],
-  ["Siphon Lab", "Siphon", 6, 1.8e6, 1.4e12, 1.15],
-  ["Copper Roaster", "House Roast", 12, 21e6, 60e12, 1.15],
+  ["Drip Machine", "Black Coffee", 12, 1, 40, 1.15],
+  ["French Press", "Press Coffee", 10, 5, 320, 1.15],
+  ["Pour-over Bar", "Pour-over", 8, 25, 4200, 1.15],
+  ["Moka Pot", "Moka", 8, 160, 55e3, 1.15],
+  ["Cold Brew Tower", "Cold Brew", 12, 1500, 700e3, 1.15],
+  ["Little Breville", "Espresso", 6, 4800, 9.5e6, 1.15],
+  ["Grand Breville", "Flat White", 8, 40e3, 120e6, 1.15],
+  ["Matcha Station", "Matcha", 12, 380e3, 1.6e9, 1.15],
+  ["Siphon Lab", "Siphon", 10, 2e6, 20e9, 1.15],
+  ["Copper Roaster", "House Roast", 16, 20e6, 270e9, 1.15],
 ];
 const drinkColors = [
   "#b9693e", "#9c6bb4", "#5496b6", "#c04f3f", "#4f7fb5",
@@ -19,7 +19,7 @@ const drinkColors = [
 ];
 const milestones = [10, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500];
 
-// One recipe per station. Each triples its drink.
+// One recipe per station. Each doubles its drink.
 const recipes = [
   ["Cinnamon dust", "Black Coffee"],
   ["Brown sugar", "Press Coffee"],
@@ -32,32 +32,37 @@ const recipes = [
   ["Cherry blossom", "Siphon"],
   ["Smoked maple", "House Roast"],
 ];
-// Each renovation changes the cart you can see. All sales ×1.15.
-const improvements = [
-  ["Sidewalk sign", 40],
-  ["White canopy", 400],
-  ["Double counter", 3500],
-  ["Herb planters", 24e3],
-  ["Printed menu", 160e3],
-  ["Stone cladding", 1.1e6],
-  ["Twin grinders", 8e6],
-  ["String lights", 55e6],
-  ["Queue rails", 380e6],
-  ["Street poster", 2.6e9],
-  ["Flower baskets", 18e9],
-  ["Festival bunting", 90e9],
+// Keke's own kettle. Every step doubles what a tap earns.
+const kettleNames = [
+  ["Steel kettle", 0], ["Gooseneck kettle", 150], ["Copper kettle", 2400], ["Enamel kettle", 38e3],
+  ["Temperature kettle", 600e3], ["Hammered kettle", 10e6], ["Golden kettle", 160e6], ["Moonstone kettle", 2.5e9],
 ];
-const staffCosts = [2500, 150e3, 20e6, 2.5e9];
-const rankCosts = [90e6, 700e6, 6e9, 45e9, 300e9];
-const collectorCost = 6000;
-const openCost = 400e9;
+// Each renovation changes the cart you can see. All sales +10%.
+const improvements = [
+  ["Flower planters", 1000],
+  ["Flower garlands", 4800],
+  ["Longer counter", 23e3],
+  ["String lights", 110e3],
+  ["Bean shelf", 530e3],
+  ["Striped canopy", 2.5e6],
+  ["Brass queue posts", 12e6],
+  ["Hanging baskets", 59e6],
+  ["Chalkboard menu", 280e6],
+  ["Festival bunting", 1.4e9],
+  ["Paper lanterns", 6.5e9],
+  ["Golden marquee", 31e9],
+];
+// Staff add half of base sales each, canopy stars a quarter.
+const staffCosts = [10e3, 1.3e6, 170e6, 30e9];
+const rankCosts = [130e6, 600e6, 2.8e9, 13e9, 60e9];
+const openCost = 60e9;
 const fittings = [
-  ["Bakery case", 4e12],
-  ["Single-origin bean wall", 40e12],
-  ["Hanging gardens", 500e12],
-  ["Copper espresso bar", 8e15],
-  ["Signature syrup shelf", 150e15],
-  ["Golden Origin marquee", 4e18],
+  ["Bakery case", 150e9],
+  ["Single-origin bean wall", 700e9],
+  ["Hanging gardens", 3.5e12],
+  ["Copper espresso bar", 18e12],
+  ["Signature syrup shelf", 90e12],
+  ["Golden Origin sign", 450e12],
 ];
 const canopy = [
   "#fffbee", "#ff927f", "#93cfb4", "#97a8ee", "#e695b9", "#ffce65",
@@ -65,7 +70,7 @@ const canopy = [
 
 // Moving to a new town is the prestige loop.
 const places = [
-  ["Origin Plaza", "Where the little cart began.", 1],
+  ["Origin Plaza", "Where the little pop-up began.", 1],
   ["Harbor Pier", "Gulls, sailboats and salty flat whites.", 2],
   ["Blossom Hill", "Petals in every cup, a mountain out back.", 4],
   ["Snowglow Village", "Warm mugs under the northern lights.", 8],
@@ -75,7 +80,7 @@ const places = [
 // id, name, description per level, levels, first cost, cost growth
 const perks = [
   ["blend", "House blend", "All sales ×1.5", 10, 1, 2],
-  ["tips", "Mochi on the till", "Payments collect themselves from the start", 1, 1, 1],
+  ["tips", "Tip jar", "Guests tip: all sales +25%", 1, 1, 1],
   ["fingers", "Magic fingers", "Tapping earns twice as much", 5, 1, 2.2],
   ["hand", "Steady hand", "Wider green zone when you pour", 3, 2, 2],
   ["seed", "Family recipe", "Start each town with more machines", 4, 2, 2.5],
@@ -83,9 +88,9 @@ const perks = [
   ["rush", "Extra shot", "Coffee Rush lasts 8 seconds longer", 4, 3, 2],
   ["luck", "Lucky beans", "Golden beans drift by more often", 4, 3, 2],
   ["barter", "Bulk order", "Machines cost 8% less", 4, 4, 2.2],
-  ["night", "Night shift", "Earn 50% more while away", 4, 4, 2],
+  ["night", "Night shift", "Earn 25% more of your sales while away", 4, 4, 2],
   ["word", "Good word", "Order rewards doubled", 3, 5, 2.4],
-  ["mile", "Muscle memory", "Machine milestones give ×2.2 instead of ×2", 1, 20, 1],
+  ["mile", "Muscle memory", "Machine level bonuses give ×2.2 instead of ×2", 1, 20, 1],
 ];
 
 // Dream Points buy furniture. Each piece adds 5% to all sales.
@@ -131,7 +136,7 @@ const regulars = [
   ["Marlow", "#ab562c", "#f79b49", "#ffe0aa", "#725baf", "#cbb5ff", "shades", 5, 0,
     ["Very mysterious. Tips in exact change.", "Not a spy. Said so without being asked.", "Okay, a spy. Retired now, for the pastries."]],
   ["Amara", "#472538", "#883d3d", "#a86144", "#518659", "#b5dd78", "bun", 2, 0,
-    ["Runs the flower stall on the corner.", "Your herb planters were her idea, really.", "Named a dahlia after you."]],
+    ["Runs the flower stall on the corner.", "Your flower planters were her idea, really.", "Named a dahlia after you."]],
   ["Finn", "#343448", "#635571", "#ffc79b", "#4480ae", "#8acbeb", "cap", 3, 0,
     ["Delivers mail. Reads the postcards.", "Your moka pot times his whole route.", "Wrote you a postcard. Delivered it himself."]],
   ["Odette", "#7f4131", "#c5884e", "#edac78", "#e89239", "#ffe597", "sunhat", 7, 0,
@@ -169,11 +174,6 @@ const regulars = [
 ];
 const heartVisits = [1, 5, 15, 40, 100];
 
-const orderNames = [
-  "Picnic pair", "Book club", "Studio crew", "Garden party", "Night market",
-  "Yoga class", "Chess finals", "Film set", "Wedding brunch", "Moonlight gala",
-];
-
 const lattes = [
   ["Heart", ["..............", "...##....##...", "..####..####..", ".############.", ".############.", ".############.", "..##########..", "...########...", "....######....", ".....####.....", "......##......", ".............."]],
   ["Tulip", ["......##......", ".....####.....", "...########...", "..####..####..", "..##......##..", "...########...", "..####..####..", "..##......##..", "...########...", "....######....", ".....####.....", "......##......"]],
@@ -185,18 +185,18 @@ const lattes = [
 
 // id, title, stat, target, Dream Points
 const goals = [
-  ["Warm-up", "Tap the cart 25 times", "taps", 25, 1],
-  ["First pot", "Sell 50 cups", "cups", 50, 1],
+  ["Warm-up", "Tap the cart 50 times", "taps", 50, 1],
+  ["First pot", "Sell 100 cups", "cups", 100, 1],
   ["Nice wrist", "Pour one perfect latte", "perfect", 1, 1],
   ["Hello, regular", "Meet 3 regulars", "met", 3, 1],
   ["Rush hour", "Start a Coffee Rush", "rushes", 1, 1],
-  ["Good boy", "Pet Mochi 10 times", "pets", 10, 1],
-  ["Room service", "Complete 3 orders", "orders", 3, 1],
-  ["Pay day", "Earn $10K", "life", 1e4, 1],
+  ["Good cat", "Pet Mochi 10 times", "pets", 10, 1],
+  ["Room service", "Fill 3 big orders", "orders", 3, 1],
+  ["Pay day", "Earn $5,000", "life", 5e3, 1],
   ["Ten of a kind", "Get any machine to level 25", "best", 25, 1],
   ["Ooh, shiny", "Catch a golden bean", "goldens", 1, 1],
   ["Pastel town", "Finish 4 renovations", "reno", 4, 2],
-  ["Drip, drip", "Sell 5K cups", "cups", 5e3, 1],
+  ["Drip, drip", "Sell 2,500 cups", "cups", 2500, 1],
   ["Hot streak", "Pour 3 perfect lattes in a row", "bestStreak", 3, 2],
   ["Millionaire", "Earn $1M", "life", 1e6, 2],
   ["Rapid fire", "Tap 1,000 times", "taps", 1e3, 2],
@@ -206,13 +206,13 @@ const goals = [
   ["Rush addict", "Start 15 rushes", "rushes", 15, 2],
   ["Bean counter", "Catch 10 golden beans", "goldens", 10, 2],
   ["Triple digits", "Get any machine to level 100", "best", 100, 2],
-  ["Catering", "Complete 20 orders", "orders", 20, 2],
+  ["Catering", "Fill 20 big orders", "orders", 20, 2],
   ["Tycoon", "Earn $1B", "life", 1e9, 2],
   ["Grand opening", "Open Origin Coffee", "opened", 1, 3],
   ["Heartwarmer", "Earn 25 hearts from regulars", "hearts", 25, 2],
   ["Latte artist", "Pour 50 perfect lattes", "perfect", 50, 2],
   ["Bon voyage", "Move to a new town", "trips", 1, 3],
-  ["Ocean of coffee", "Sell 250K cups", "cups", 250e3, 2],
+  ["Ocean of coffee", "Sell 100K cups", "cups", 100e3, 2],
   ["Untouchable", "Pour 10 perfect lattes in a row", "bestStreak", 10, 3],
   ["Purr machine", "Pet Mochi 100 times", "pets", 100, 2],
   ["Trillionaire", "Earn $1T", "life", 1e12, 3],
@@ -225,4 +225,17 @@ const goals = [
   ["Quadrillionaire", "Earn $1Qa", "life", 1e15, 4],
   ["Two fifty", "Get any machine to level 250", "best", 250, 4],
   ["Coffee is love", "Meet every regular", "met", 21, 6],
+];
+
+// Features arrive one at a time. id, when, icon, title, how it works
+const features = [
+  ["upgrade", () => stat("kinds") >= 1, "Upgrade", "Your first machine!", "It brews on its own, even while you rest. Level it up in Upgrade: level 10 and level 25 double what it earns."],
+  ["pour", () => stat("best") >= 10, "cup", "Hold to pour", "Hold the button, then let go while the ring is green. A good pour doubles all your sales for a little while."],
+  ["guests", () => met() >= 4, "Guests", "You have regulars", "Guests come back and grow fond of you. Every heart they earn adds 2% to all sales. See them in Guests."],
+  ["goals", () => stat("kinds") >= 2, "Goals", "Goals", "Finish goals to earn purple Dream Points. Every goal also adds 2% to all sales."],
+  ["order", () => stat("kinds") >= 3, "order", "Big orders", "One guest at a time asks for a big batch. Their card sits at the top left and fills as you sell cups. When it’s full, tap it to get paid."],
+  ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Spend Dream Points on furniture, aprons and cats. Each piece of furniture adds 5% to all sales."],
+  ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],
+  ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales."],
+  ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Move to a new town to earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
 ];

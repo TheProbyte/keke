@@ -58,16 +58,6 @@ function sprite(rows, x, y, palette = {}, size = 1) {
     }),
   );
 }
-const cup = [
-  "..o.o....",
-  "...o.o...",
-  ".oooooo..",
-  ".owwwwooo",
-  ".obbbowwo",
-  ".owwwwoo.",
-  "..owwo...",
-  ".oooooo..",
-];
 // Paint something once, then stamp it. "area" is [left, top, width, height].
 const stamps = new Map();
 function cached(id, x, y, [left, top, w, h], paint) {
@@ -85,153 +75,6 @@ function cached(id, x, y, [left, top, w, h], paint) {
   }
   c.drawImage(img, Math.round(x) + left, Math.round(y) + top);
 }
-function plant(x, y) {
-  sprite(
-    [
-      ".....ooo....",
-      "..oo.olgo...",
-      ".olgoogoo.oo",
-      ".oglgogoolgo",
-      "..oogogglgo.",
-      "....oggoo...",
-      ".oooooooooo.",
-      ".oyyyyyyybo.",
-      "..obaaaabo..",
-      "..obbbbddo..",
-      "...oooooo...",
-    ],
-    x - 6,
-    y - 11,
-  );
-}
-function cloud(x, y, n) {
-  for (let i = 0; i < n; i++) {
-    let a = x + rand() * n * 4,
-      h = 2 + Math.floor(rand() * 9);
-    oval(a, y - h, 11, h, "#fff4e2");
-    oval(a - 2, y - h - 2, 9, h, "#fffdf0");
-  }
-  r(x - 13, y, n * 4 + 23, 2, "#ffe4d6");
-}
-function leaves(x, y, w, h, pal) {
-  oval(x, y, w, h, pal[0]);
-  for (let j = 0; j < 100; j++) {
-    let v = rand() * 2 - 1,
-      a = x + (rand() * 2 - 1) * w * Math.sqrt(1 - v * v),
-      b = y + h * v;
-    let color =
-      pal[Math.max(0, Math.min(3, Math.floor((1 - v) * 1.8 + rand() - 0.55)))];
-    oval(a, b, 2 + Math.floor(rand() * 5), 2 + Math.floor(rand() * 3), color);
-    if (rand() < 0.6) r(a - 2, b - 3, 3, 2, pal[3]);
-  }
-}
-const green = ["#376259", "#53855a", "#8eb951", "#ccdb69"],
-  blossom = ["#ae5060", "#e47783", "#ffacac", "#ffd0bd"];
-function person(x, y, hair, shirt, step, keke = false, cap = "#80af66") {
-  oval(x, y, 11, 3, "#b97d63");
-  c.save();
-  c.translate(Math.round(x), Math.round(y) - 32 - (step ? 1 : 0));
-  sprite(
-    [
-      ".....ooooooo.....",
-      "...oohhhhhhhoo...",
-      "..ohhhhhhhhhhho..",
-      ".ohhheeehhhhhhho.",
-      ".ohhehhhhheehhho.",
-      "ohhhhhhhhhhhhhhho",
-      "ohhhhhhhhhhhhhhho",
-      "ohhhaahhaaaahhhho",
-      "ohhaaaahaaaaaahho",
-      "ohhaaoaaaaaoaahho",
-      "ohpaaoaaaaaoaapho",
-      "ohhppaaaaaaapphho",
-      ".ohaaaaaoaaaaaho.",
-      ".ohhoaaaaaaaoohho",
-      "..ooosooooossooo.",
-      "...osswwwwwssso..",
-      "...osswwwwwssso..",
-      "...oaawwwwwaao...",
-      "....oowwwwwoo....",
-      ".....ooooooo.....",
-    ],
-    -8,
-    0,
-    { h: hair, e: keke ? "#aa5842" : hair, s: shirt },
-  );
-  box(-6, 18, 13, 10, shirt);
-  r(-4, 19, 9, 6, cream);
-  r(-2, 22, 5, 2, shirt);
-  for (let i of [-1, 1]) {
-    box(i * 4 - 2, 27, 5, step === i ? 3 : 5, hair);
-    box(i * 7 - 2, 19, 5, 6, "#ffbd83");
-  }
-  r(-4, 9, 2, 2, ink);
-  r(3, 9, 2, 2, ink);
-  r(-6, 11, 3, 1, "#fa7770");
-  r(3, 11, 3, 1, "#fa7770");
-  if (keke) {
-    oval(-5, -2, 5, 5, ink);
-    oval(-5, -2, 4, 4, hair);
-    box(-9, 1, 19, 4, cap);
-    r(5, 2, 3, 2, cream);
-  }
-  c.restore();
-}
-function machine(x, y, id) {
-  c.save();
-  c.translate(x, y);
-  if (id === 7) {
-    box(-7, -8, 14, 8, "#69994a");
-    r(-6, -7, 12, 2, "#b4e96e");
-    line(1, -8, 5, -16, wood, 2);
-  } else if (id === 1 || id === 2 || id === 4) {
-    box(-6, -14, 12, 14, "#abdddf");
-    r(-5, -9, 10, 7, wood);
-    r(-4, -12, 2, 8, cream);
-    box(-7, -16, 14, 4, "#83717a");
-    box(-2, -19, 4, 4, ink);
-    if (id === 4) {
-      r(-4, -11, 8, 9, "#643624");
-      box(-6, -19, 12, 5, "#5b8191");
-      r(5, -5, 5, 2, cream);
-    }
-    if (id === 2) box(-6, -22, 12, 8, cream);
-  } else {
-    let w = id === 6 ? 17 : id === 5 ? 13 : 10;
-    box(-w, -21, w * 2, 21, "#57424a");
-    box(-w, -22, w * 2, 9, id === 3 ? "#9caebb" : "#e4d3bd");
-    r(-w + 2, -20, w * 2 - 4, 2, "#fffaed");
-    r(-w + 3, -17, 3, 2, "#94c46a");
-    r(w - 6, -17, 3, 2, pink);
-    box(-w, -3, w * 2, 3, "#b6b9c2");
-    if (id === 3) {
-      box(-8, -25, 16, 6, "#abb9bf");
-      box(-2, -28, 4, 4, ink);
-    }
-    if (id === 5) {
-      r(-11, -20, 22, 3, "#89a6ad");
-      r(9, -12, 2, 8, cream);
-    }
-    if (id === 0) {
-      box(-6, -12, 12, 10, "#b6dbe0");
-      r(-5, -8, 10, 5, wood);
-      r(-4, -11, 2, 6, cream);
-    } else sprite(cup, -4, -11);
-    if (id === 6) {
-      box(-15, -32, 10, 10, wood);
-      box(-16, -33, 12, 3, ink);
-    }
-  }
-  c.restore();
-}
-const heart = [
-  ".rr.rr.",
-  "rrrrrrr",
-  "rrrrrrr",
-  ".rrrrr.",
-  "..rrr..",
-  "...r...",
-];
 function sparkle(x, y, col, n = 2) {
   r(x - n + 1, y, n * 2 - 1, 1, col);
   r(x, y - n, 1, n * 2 + 1, col);
@@ -246,21 +89,8 @@ function shine(x, y, size, col) {
   g.addColorStop(1, col.slice(0, 7) + "00");
   r(x - size, y - size, size * 2, size * 2, g);
 }
-function flower(x, y, p) {
-  r(x - 2, y - 1, 5, 3, p);
-  r(x - 1, y - 2, 3, 5, p);
-  r(x, y, 1, 1, "#ffb34c");
-}
-function garland(x, y, n) {
-  for (let i = 0; i < n; i++) {
-    let u = x + rand() * 16 - 8,
-      v = y + rand() * 9 - 5;
-    oval(u, v, 2, 2, pick(["#28554b", "#398364", "#7cb858", "#a9cc6a"]));
-    if (i % 4 === 0) flower(u, v, pick(["#fff7d2", "#ff7670", "#ffbcb3"]));
-  }
-}
 function fireflies(t) {
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 14; i++) {
     let x = Math.floor(
       Math.cos(i * 22 + t * 0.35) * 13 + ((i * 113) % W) - W / 2,
     );
@@ -272,145 +102,6 @@ function fireflies(t) {
   }
 }
 const art = {
-  coin: [
-    "...oooo...",
-    "..oyyyyo..",
-    ".oywwyyyo.",
-    "oywyaayyyo",
-    "oywyayayoo",
-    "oyyyayayoo",
-    "oayyyaayao",
-    ".oayyyyao.",
-    "..oaaaao..",
-    "...oooo...",
-  ],
-  star: [
-    "....oo....",
-    "...oppo...",
-    "...oplo...",
-    ".oopwploo.",
-    "opwwpppllo",
-    ".oppppllo.",
-    "..oppllo..",
-    "..opoolo..",
-    ".ooo..ooo.",
-  ],
-  gear: [
-    "....ooo....",
-    ".oo.ogo.oo.",
-    "oggoogooggo",
-    "ogggggggggo",
-    ".oggwwwggo.",
-    "oogwooogwoo",
-    "oggwooogwgo",
-    "oogwgggwgoo",
-    ".ogwwwwwgo.",
-    "ogggggggggo",
-    "ogooggggogo",
-    ".o..ogo..o.",
-    "....ooo....",
-  ],
-  play: [
-    "oo.......",
-    "owoo.....",
-    "owwwoo...",
-    "owwwwwo..",
-    "owwwwwwoo",
-    "owwwwwo..",
-    "owwwoo...",
-    "owoo.....",
-    "oo.......",
-  ],
-  cup,
-  bean: [
-    "...oooo...",
-    ".oobbbboo.",
-    ".obwbbkbo.",
-    "obwbbkbbbo",
-    "obbbkkbbbo",
-    "obbkkbbbbo",
-    "obbkbbbbbo",
-    ".obkbbbbo.",
-    ".oobbbboo.",
-    "...oooo...",
-  ],
-  heart: [
-    "..ooo.ooo..",
-    ".orrrorrro.",
-    "orwwrrrrrro",
-    "orwrrrrrrro",
-    "orrrrrrrrro",
-    ".orrrrrrro.",
-    "..orrrrro..",
-    "...orrro...",
-    "....oro....",
-    ".....o.....",
-  ],
-  bolt: [
-    "....oooo.",
-    "...oyyo..",
-    "..oywyo..",
-    ".oywyoo..",
-    "oyyyyyyo.",
-    "ooooyyo..",
-    "..oyyo...",
-    "..oyo....",
-    ".oyo.....",
-    ".oo......",
-  ],
-  Guests: [
-    "...oooooo...",
-    "..orrrrrro..",
-    ".orrwrrrrro.",
-    ".orrrrrrrro.",
-    ".oraaaaaaro.",
-    ".oaoaaaaoao.",
-    ".oaoaaaaoao.",
-    ".oaaaooaaao.",
-    "..oaaaaaao..",
-    ".oogggggooo.",
-    "ogglggggggo.",
-    "ooooooooooo.",
-  ],
-  Goals: [
-    "oo..oooo..oo",
-    "oyooywwyooyo",
-    "oyooywyyooyo",
-    ".oyoyyyyoyo.",
-    "..ooyyyyoo..",
-    "....oyyo....",
-    ".....oo.....",
-    "....oyyo....",
-    "...oooooo...",
-    "...obbbbo...",
-    "...oooooo...",
-  ],
-  Travel: [
-    "...oooooo...",
-    "..ollwwggo..",
-    ".oggwwwwggo.",
-    ".owwwwggwwo.",
-    "ogwwwgggggwo",
-    "oggwwgggggwo",
-    "ogggwwgggwwo",
-    "oggwwwwggwwo",
-    ".ogwwwwgwwo.",
-    ".owwgggwwwo.",
-    "..owggggwo..",
-    "...oooooo...",
-  ],
-  lock: [
-    "..oooo..",
-    ".oggggo.",
-    ".ogoogo.",
-    ".ogoogo.",
-    "oooooooo",
-    "oyyyyyyo",
-    "oyyooyyo",
-    "oyyooyyo",
-    "oyyyyyyo",
-    "oooooooo",
-  ],
   check: [
     "........oo",
     ".......ogo",
@@ -429,88 +120,58 @@ const art = {
     "opopopoo",
     ".oo..oo.",
   ],
-  Upgrade: [
-    ".....oo.....",
-    "....ollo....",
-    "...olwwlo...",
-    "..olwggglo..",
-    ".olwggggglo.",
-    "olgggggggggo",
-    "ooooggggoooo",
-    "...olgggo...",
-    "...olgggo...",
-    "...oggggo...",
-    "...oooooo...",
-  ],
-  Recipes: [
-    "..oooooooo..",
-    ".owwwwwwwbo.",
-    ".obbbbbbbbo.",
-    ".orrrrrrrbo.",
-    ".orrwwwrrbo.",
-    ".orwwwwwrbo.",
-    ".orrwwwrrbo.",
-    ".orrrrrrrbo.",
-    ".oooooooooo.",
-    ".owwwwwwwwo.",
-    "..oooooooo..",
-  ],
-  Home: [
-    ".....oo.....",
-    "....orro.oo.",
-    "...orrrrobo.",
-    "..orwrrrroo.",
-    ".orwrrrrrro.",
-    "orrrrrrrrrro",
-    "oowwwwwwwwoo",
-    ".owwoooowwo.",
-    ".owwobbowwo.",
-    ".owwobyowwo.",
-    ".owwobbowwo.",
-    ".oooooooooo.",
-  ],
 };
-const tints = {
-  star: { l: "#9060c7" },
-  gear: { g: "#99abba" },
-  lock: { g: "#c3b8bd" },
-  bean: { w: "#ffe9a6", b: "#e0a132" },
-  note: { p: "#e88fb4" },
-  Travel: { w: "#8fd3f0", l: "#ffffff" },
-  Guests: { r: "#8a4338", w: "#c97a55", a: "#ffc691" },
+// Most icons are lit models, like everything in the scene.
+const iconModels = {
+  coin: (m) => m.ball(0, 0, 6.5, 6.5, "#f5b52e", { gloss: 1 }).next().ball(0, 0, 4.4, 4.4, "#ffd257", { soft: 0.6 }).dot(-1, -3, 2, 6, solid("#c97f1d")).dot(-2, -2, 1, 1, solid("#c97f1d")).dot(1, 1, 1, 1, solid("#c97f1d")),
+  star(m, color = "#b58af0") {
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+      m.limb(0, 0, 3.6, Math.cos(a) * 6.2, 0.5 + Math.sin(a) * 6.2, 1.1, color, { gloss: 1 });
+    }
+    m.dot(-2, -2, 2, 2, solid("#f0e0ff"));
+  },
+  bean: (m) => m.ball(0, 0, 5.4, 7, "#f0b32e", { tilt: 0.6, gloss: 1 }).next().limb(2.5, -4.5, 0.8, 0, 0, 0.9, "#a8621c").limb(0, 0, 0.9, -2.5, 4.5, 0.8, "#a8621c"),
+  heart: (m) => m.ball(-3, -2, 3.8, 3.6, "#ef5266", { gloss: 1 }).ball(3, -2, 3.8, 3.6, "#ef5266").limb(-3, -0.5, 3.2, 0, 5, 1, "#ef5266").limb(3, -0.5, 3.2, 0, 5, 1, "#ef5266").ball(0, 0, 3, 3, "#ef5266").dot(-5, -4, 2, 2, solid("#ffd0d6")),
+  cup: (m) => m.ball(5, 1, 2.6, 2.8, "#fff6e6").ball(5, 1, 1, 1.2, "#c9a68c").next().slab(-6, -3, 11, 9, "#fff6e6", { corner: 2, round: 0.8 }).next().ball(-0.5, -2.5, 4.6, 1.6, "#9a5a3f").dot(-3, -7, 1, 2, solid("#fffdf2")).dot(1, -7, 1, 2, solid("#fffdf2")).dot(-2, -8, 1, 1, solid("#fffdf2")).dot(2, -8, 1, 1, solid("#fffdf2")),
+  bolt: (m) => m.limb(2, -7, 1.4, -3, 0, 1.8, "#ffc93c", { gloss: 1 }).limb(-3, 0, 1.6, 3, 0, 1.6, "#ffc93c").limb(3, 0, 1.8, -2, 7, 0.8, "#ffc93c"),
+  gear(m) {
+    for (let i = 0; i < 8; i++) m.ball(Math.cos((i / 8) * tau) * 5.6, Math.sin((i / 8) * tau) * 5.6, 1.8, 1.8, "#94a4b8");
+    m.ball(0, 0, 5.4, 5.4, "#a9b8c9", { gloss: 1 }).next().ball(0, 0, 2.2, 2.2, "#4a4458");
+  },
+  Upgrade: (m) => {
+    for (let i = 0; i < 7; i++) m.slab(-i, -7 + i, i * 2 + 1, 1, "#7cc455", { corner: 0, level: i < 2 ? 4 : 3 });
+    m.slab(-3, 0, 7, 7, "#7cc455", { corner: 0, gloss: 1 });
+  },
+  Guests: (m) => m.ball(0, 7, 7, 4.6, "#e76054", { floor: 7 }).next().ball(0, -1, 5.6, 5.2, "#ffc691", { soft: 0.7 }).next().ball(0, -4, 6.4, 3.8, "#7a3b3a", { gloss: 1 }).ball(-5.4, -1, 1.6, 3.4, "#7a3b3a").ball(5.4, -1, 1.6, 3.4, "#7a3b3a").dot(-3, 0, 1, 2, solid("#3a2230")).dot(2, 0, 1, 2, solid("#3a2230")),
+  Goals: (m) => {
+    m.ball(-5, -3, 2.6, 3, "#f0a92e").ball(-5, -3, 1, 1.4, "#fff3d7").ball(5, -3, 2.6, 3, "#f0a92e").ball(5, -3, 1, 1.4, "#fff3d7");
+    m.next().slab(-4, -7, 9, 7, "#ffc93c", { corner: 0, gloss: 1, round: 0.9 }).ball(0, 0, 4.4, 3, "#ffc93c").next().slab(-1, 2, 3, 3, "#f0a92e").next().slab(-4, 5, 9, 3, "#9a5a4a");
+  },
+  Home: (m) => {
+    m.slab(-5, -1, 11, 8, "#fff0d2", { corner: 0, round: 0.3 }).next();
+    for (let i = 0; i < 7; i++) m.slab(-i - 1, -7 + i, i * 2 + 3, 1, "#e06a52", { corner: 0, level: i < 2 ? 4 : i > 5 ? 2 : 3 });
+    m.next().slab(-1, 2, 4, 5, "#9a5a4a", { corner: 0 }).dot(-4, 1, 2, 2, solid("#7cc4e0"));
+  },
+  Travel: (m) => m.ball(0, 0, 6.8, 6.8, "#4a9fe0", { gloss: 1 }).ball(-3, -2, 2.6, 2.4, "#6cbf63").ball(-1, 1, 1.8, 2.4, "#6cbf63").ball(3, 2, 2.6, 2.2, "#6cbf63").ball(3, -4, 2, 1.3, "#6cbf63").dot(-3, -5, 4, 1, solid("#ffffff")),
+  lock: (m) => {
+    for (let i = 0; i <= 8; i++) m.ball(-Math.cos((i / 8) * Math.PI) * 3.4, -2 - Math.sin((i / 8) * Math.PI) * 4, 1.2, 1.2, "#a9b8c9");
+    m.next().slab(-6, -2, 13, 9, "#f0b93a", { corner: 1, gloss: 1 }).dot(0, 1, 1, 3, solid("#6b3f2c"));
+  },
+  order: (m) => m.slab(-6, -5, 12, 12, "#d9a06a", { corner: 0 }).next().slab(-6, -7, 12, 3, "#eec08c", { corner: 0 }).next().ball(0, 1, 3.4, 3.4, "#fff6e6").dot(-1, 0, 2, 2, solid("#e0503f")),
 };
-function icon(k, custom, color) {
-  let rows = custom || art[k],
-    colors = {
-      o: ink,
-      w: cream,
-      b: wood,
-      r: "#e8724d",
-      y: "#ffd649",
-      a: "#dd8423",
-      p: "#c799f3",
-      l: "#c6ea6d",
-      g: "#73ae55",
-      k: "#4d2a22",
-      ...tints[k],
-      ...(color && { g: color }),
-    };
-  let paths = {};
+function icon(k) {
+  if (iconModels[k]) return picture("icon" + k, [-9, -9, 18, 18], iconModels[k], "icon");
+  const rows = art[k],
+    colors = { o: ink, w: cream, p: "#e88fb4", g: "#73ae55" };
+  const paths = {};
   rows.forEach((row, y) =>
     [...row].forEach((v, x) => {
-      if (colors[v])
-        paths[v] = (paths[v] || "") + "M" + x + " " + y + "h1v1h-1Z";
+      if (colors[v]) paths[v] = (paths[v] || "") + "M" + x + " " + y + "h1v1h-1Z";
     }),
   );
   return (
-    '<svg aria-hidden="true" viewBox="0 0 ' +
-    rows[0].length +
-    " " +
-    rows.length +
-    '" shape-rendering="crispEdges">' +
-    Object.entries(paths)
-      .map(([v, d]) => '<path fill="' + colors[v] + '" d="' + d + '"/>')
-      .join("") +
-    "</svg>"
+    '<svg aria-hidden="true" class="icon" viewBox="0 0 ' + rows[0].length + " " + rows.length + '" shape-rendering="crispEdges">' +
+    Object.entries(paths).map(([v, d]) => '<path fill="' + colors[v] + '" d="' + d + '"/>').join("") + "</svg>"
   );
 }

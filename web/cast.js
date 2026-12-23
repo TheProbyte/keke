@@ -1,327 +1,575 @@
-// Keke, Mochi and everyone who comes for coffee.
-const kekeRows = [
-  "....oooooo.............",
-  "...ohhhbhho............",
-  "..ohhbbbhhhooooooo.....",
-  "..ohhhhhhoohhhbbhhoo...",
-  "...ooohhhbbbhhhhhhhho..",
-  "...ohhbbbbaabbbhhhbhho.",
-  "..ohbbbbbbbhhhhbbhhhho.",
-  "..ohhggggggggggggggggo.",
-  ".ohhglggggggggggggggggo",
-  ".ohhggggggggggggggggggo",
-  ".ohhhhhhhaahhhaahhhho..",
-  ".ohhhhhaaaaahhaaaahho..",
-  ".ohhhaaaaaaaaaaaaaahho.",
-  ".ohhaaaooaaaaaaooaahho.",
-  ".ohhaaaooaaaaaaooaahho.",
-  ".ohhappaaaaaaa aaaappho.".replace(" ", ""),
-  ".ohhhaaaaaaoaaaaaaahho.",
-  ".ohhhhaaaaaaaaaaaahhho.",
-  "..ohhhhoooooooooohhho..",
-  "...ooogwgggggggwgoo....",
-  "....owgwggggggwggwo....",
-  "...owwgwwwwwwwwggwwo...",
-  "...owwgwwwwwwwwggwwo...",
-  "...oaagwwwrrrwwggaao...",
-  "...oaagwwwwrwwwggaao...",
+// Keke, Mochi and everyone who comes for coffee. Poses are numbers fed to one
+// skeleton, so walking, pouring, sipping and waving all share it.
+const dark = solid("#3a2230"),
+  glint = solid("#ffffff"),
+  tau = Math.PI * 2;
+
+// Extra looks that data.js doesn't need to know about: hair, outfit, second colour.
+const looks = [
+  ["bob", "dress"], ["short", "hoodie"], ["messy", "coat"], ["puff", "overalls"], ["short", "tee"],
+  ["long", "dress"], ["curly", "hoodie"], ["granny", "dress"], ["bob", "tee"], ["beard", "coat"],
+  ["long", "tee"], ["beard", "coat"], ["buns", "robe"], ["short", "robe"], ["sage", "robe"],
+  ["braids", "coat"], ["bigbeard", "tee"], ["long", "dress"], ["short", "suit"], ["none", "suit"], ["none", "metal"],
 ];
-let lastPress = -1e4,
-  lastSale = -1e4;
-function barista(x, t) {
-  const bob = performance.now() - lastPress < 110 ? 3 : Math.round(Math.sin(t * 2)),
-    [, , apron, light] = aprons[save.apron];
-  c.save();
-  c.translate(Math.round(x), 164 + bob);
-  cached("keke" + save.apron, 0, 0, [-12, -26, 26, 27], () => {
-    sprite(kekeRows, -11, -25, { h: "#572638", b: "#9e483c", a: "#ffca92", g: apron, l: light, r: "#ee6655" });
-    flower(-8, -17, "#ff9582");
-    r(-6, -18, 3, 1, light);
-    r(4, -18, 4, 1, light);
-    r(-4, -12, 1, 1, cream);
-    r(4, -12, 1, 1, cream);
-  });
-  if (t % 4.5 < 0.15 || save.boosts.rush?.until > Date.now()) {
-    // Blink, or a big happy squint in a rush.
-    for (const e of [-4, 4]) {
-      r(e, -12, 2, 1, "#ffca92");
-      r(e, -11, 2, 1, "#572638");
-    }
-  }
-  c.restore();
+
+// pose: turn -1..1 (left..right), feet and hands as [x, y], bob, lean, eyes, mouth
+const rest = { turn: 0, bob: 0, squash: 0, footL: [-4, 0], footR: [4, 0], handL: [-9, -13], handR: [9, -13], eyes: "open", mouth: "smile", tip: 0 };
+function walkPose(k, way = -1, turn = 0.8) {
+  const s = Math.sin(k * tau),
+    co = Math.cos(k * tau),
+    foot = (sn, cs) => [way * sn * 5.5, -Math.max(0, cs) * 4];
+  return {
+    ...rest,
+    turn: way * turn,
+    bob: -Math.abs(co) * 2,
+    tip: way * 0.5,
+    footL: foot(s, co),
+    footR: foot(-s, -co),
+    handL: [way * -s * 6 - 1, -14 - Math.abs(s)],
+    handR: [way * s * 6 + 1, -14 - Math.abs(s)],
+  };
+}
+function idlePose(k) {
+  const s = Math.sin(k * tau);
+  return { ...rest, bob: s > 0.3 ? 1 : 0, squash: s * 0.4, handL: [-9, -12.5 + s * 0.5], handR: [9, -12.5 + s * 0.5] };
 }
 
-const guestBody = [
-      "....ooooooo....",
-      "...ojjwwwjjo...",
-      "..okkjjwj jkko..".replace(" ", ""),
-      ".okkjjjwjjjkko.",
-      ".ojjkjjwjjkjjo.",
-      ".ojjkjjwjjkjjo.",
-      ".oaokjjwjjkoao.",
-      ".oaokjjwjjkoao.",
-      "..ookjjwjjkoo..",
-      "...okkkwkkko...",
-      "....ooooooo....",];
-const guestHead = [
-      ".......ooooooo.......",
-      ".....oohhhhhhhoo.....",
-      "...oohbbbbbbbhhhoo...",
-      "..ohbbbhhhhhbbhhhho..",
-      ".ohbbhhhhhbhhhhhhhho.",
-      ".ohbhhhhhhbbhhhhhhho.",
-      "ohhhhhhhhhhbhhhhhhhho",
-      "ohhhhhaahhhhaaahhhhho",
-      "ohhhhaaaahhhaaaahhhho",
-      "ohhhaaaaaahaaaaaahhho",
-      "ohhaaaaaaaaaaaaaaahho",
-      "ohhaaaooaaaaaooaaahho",
-      "oahaaaooaaaaaooaaahao",
-      "oahaaaooaaaaaooaaahao",
-      ".ohapppaaaaaaapppaho.",
-      ".ohhaaaaaaoaaaaaahho.",
-      "..oohhaaaaaaaaahhoo..",
-      "....oohhhhhhhhhoo....",
-      "......ooooooooo......",];
-function guestLook(id) {
-  const [, h, b, a, j, k, extra] = regulars[id];
-  sprite(guestBody, -7, -17, { j, k, a });
-  if (extra === "bun") {
-    oval(8, -26, 6, 6, ink);
-    oval(8, -26, 5, 5, h);
-    r(5, -29, 3, 1, b);
+function figure(m, look, pose) {
+  const { hair, skin, top, trim, pants, style, outfit, extra } = look,
+    p = { ...rest, ...pose },
+    t = p.turn,
+    side = t < 0 ? -1 : 1,
+    open = 1 - Math.abs(t) * 0.55;
+  const by = p.bob,
+    hx = p.tip * 2 + t * 1.2,
+    hy = by - 36;
+  const metalBody = outfit === "metal";
+  const long = ["dress", "robe"].includes(outfit),
+    sleeve = outfit === "overalls" ? trim : top;
+  // Which limb is further away depends on the way they face.
+  const far = side < 0 ? 1 : -1;
+  const leg = (k) => {
+    const foot = k < 0 ? p.footL : p.footR,
+      x = foot[0] + (Math.abs(t) < 0.3 ? 0 : k * open);
+    m.next().reach(k * 3.2 * open, by - 13, x, foot[1] - 3, 6, -side * 0.35, 3, 2.5, pants);
+    m.limb(x - (t ? side * 0.5 : k * 0.2), foot[1] - 1.8, 2.3, x + (t ? side * 2.2 : k * 0.8), foot[1] - 1.5, 2.2, look.shoes);
+  };
+  const arm = (k) => {
+    const hand = k < 0 ? p.handL : p.handR;
+    m.next().reach(k * (look.build ? 8 : 6.4) * open + t, by - 22.5, hand[0], hand[1] + by, 5.6, hand.length > 2 ? hand[2] : -k * 0.75, 3, 2.5, sleeve);
+    m.ball(hand[0], hand[1] + by, 2.5, 2.4, skin);
+  };
+  // ---- behind the head
+  const back = (fn) => {
+    m.next();
+    fn();
+  };
+  if (["long", "braids"].includes(style)) back(() => m.limb(hx - t * 4, hy + 2, 12.5, hx - t * 5, hy + 16, style === "long" ? 9.5 : 7, hair));
+  if (style === "puff") back(() => m.ball(hx - t * 6 + 3, hy - 13, 8.5, 7.5, hair));
+  if (style === "buns") back(() => m.ball(hx - 10 - t, hy - 10, 5.5, 5.5, hair).ball(hx + 10 - t, hy - 10, 5.5, 5.5, hair));
+  if (style === "granny" || extra === "bun") back(() => m.ball(hx - t * 7, hy - 14, 6, 5.5, hair));
+  if (extra === "fox") {
+    const sway = Math.sin(p.k * tau || 0) * 2;
+    back(() => m.limb(-side * 4, by - 13, 3, -side * 14, by - 20 + sway, 6, hair).ball(-side * 16, by - 24 + sway, 4, 5, "#fff6ea"));
   }
-  sprite(guestHead, -10, -34, { h, b, a, p: extra === "robot" ? "#ffb347" : "#f47e76" });
-  for (const dx of [-4, 3]) r(dx, -23, 1, 1, cream);
-  if (extra === "flowers") {
-    flower(-8, -28, cream);
-    flower(-5, -30, "#ff9572");
-  } else if (extra === "bun") {
-    flower(-7, -30, k);
-  } else if (extra === "beanie") {
-    oval(0, -32, 10, 5, ink);
-    oval(0, -32, 9, 4, j);
-    box(-11, -32, 23, 5, k);
-    oval(1, -38, 3, 2, k);
-  } else if (extra === "cap") {
-    oval(0, -32, 10, 5, ink);
-    oval(0, -32, 9, 4, j);
-    box(-11, -32, 23, 5, k);
-    box(-14, -29, 17, 3, j);
-  } else if (extra === "shades") {
-    for (const dx of [-8, 2]) box(dx, -24, 7, 6, "#504568");
-    r(-1, -23, 3, 1, ink);
-    r(-6, -23, 2, 1, cream);
-    r(3, -23, 2, 1, cream);
-  } else if (extra === "sunhat") {
-    box(-12, -30, 25, 4, "#edb45d");
-    box(-8, -36, 17, 8, "#ffdd86");
-    r(-7, -31, 15, 2, j);
-  } else if (extra === "phones") {
-    for (let i = -10; i <= 10; i++) r(i, -35 + (i * i) / 26, 1, 2, "#3b3650");
-    box(-13, -27, 5, 9, "#ff8f5e");
-    box(9, -27, 5, 9, "#ff8f5e");
-  } else if (extra === "beret") {
-    oval(-2, -33, 11, 4, ink);
-    oval(-2, -33, 10, 3, "#c8434e");
-    r(-3, -38, 2, 3, ink);
-    r(-8, -34, 6, 1, "#f08a86");
-  } else if (extra === "sailor") {
-    box(-9, -36, 19, 7, "#ffffff");
-    box(-11, -32, 23, 4, "#2f4f86");
-    r(-1, -36, 3, 3, "#ffcb76");
-  } else if (extra === "fox") {
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-      r(s * 7 - (5 - i) / 2 - 1, -40 + i, 8 - i > 2 ? i + 2 : i, 1, i ? h : ink);
-      if (i > 2) r(s * 7 - 1, -40 + i, 2, 1, "#ffe6cf");
+  arm(far);
+  leg(far);
+  leg(-far);
+  // ---- body
+  m.next();
+  if (long) m.limb(0, by - 21, 6, 0, by - 11, outfit === "robe" ? 8.2 : 9, top, { floor: by - 6 }).slab(-9, by - 8, 19, 3, trim, { corner: 1 });
+  else m.limb(p.tip, by - 21, look.build ? 7.8 : 6.2, 0, by - 14, (look.build ? 8.8 : 6.8) + p.squash * 0.3, top, { floor: by - 10 });
+  if (outfit === "overalls") m.next().slab(-5 + t * 2, by - 20, 11, 13, top, { corner: 2 }).dot(-4 + t * 2, by - 19, 2, 2, solid(trim)).dot(3 + t * 2, by - 19, 2, 2, solid(trim));
+  if (outfit === "coat") {
+    m.dot(t * 3, by - 24, 1, 16, ramp(top)[1]);
+    for (const y of [-19, -15]) m.dot(t * 3 + 2, by + y, 1, 1, solid(trim));
+    m.next().limb(-5 + t, by - 25, 2.4, 5 + t, by - 25, 2.4, trim);
+  }
+  if (outfit === "hoodie") m.next().limb(-6 + t, by - 25, 2.6, 6 + t, by - 25, 2.6, top).dot(-2 + t * 3, by - 23, 1, 4, solid(trim)).dot(2 + t * 3, by - 23, 1, 4, solid(trim)).slab(-5 + t * 2, by - 14, 11, 4, top, { level: 2 });
+  if (outfit === "tee") m.dot(-7, by - 18, 15, 2, solid(trim)).dot(-7, by - 14, 15, 1, solid(trim));
+  if (outfit === "dress") m.next().limb(-4 + t, by - 25.5, 2, 4 + t, by - 25.5, 2, trim);
+  if (outfit === "robe") m.next().slab(-7, by - 16, 15, 4, trim).dot(t * 2, by - 25, 1, 9, solid(trim));
+  if (outfit === "suit" || metalBody) m.next().slab(-4 + t * 2, by - 20, 9, 7, trim).dot(-2 + t * 2, by - 18, 2, 2, solid("#ff7f6a")).dot(2 + t * 2, by - 18, 2, 2, solid("#7dffd0"));
+  if (outfit === "henley") {
+    // Waffle knit, an open collar and a row of buttons.
+    for (let y = -24; y < -11; y += 2) for (let x = -7; x < 8; x += 2) m.dot(x + ((y / 2) & 1), by + y, 1, 1, ramp(top)[2]);
+    m.next().limb(-5 + t * 2, by - 25, 2, t * 3, by - 21.5, 1.5, trim).limb(5 + t * 2, by - 25, 2, t * 3, by - 21.5, 1.5, trim);
+    m.dot(-1 + t * 3, by - 25, 3, 2, solid(skin)).dot(t * 3, by - 23, 1, 1, solid(skin));
+    m.dot(t * 3, by - 21, 1, 1, dark);
+  }
+  if (look.apron) {
+    m.next().slab(-7 + t * 2, by - 19, 15, 13, look.apron, { corner: 2 });
+    m.dot(-6 + t * 2, by - 23, 2, 5, ramp(look.apron)[2]).dot(5 + t * 2, by - 23, 2, 5, ramp(look.apron)[2]);
+    m.dot(-3 + t * 2, by - 14, 7, 1, ramp(look.apron)[1]);
+    m.dot(-1 + t * 2, by - 17, 1, 1, solid(look.apronTrim)).dot(1 + t * 2, by - 17, 1, 1, solid(look.apronTrim)).dot(-1 + t * 2, by - 16, 3, 1, solid(look.apronTrim)).dot(t * 2, by - 15, 1, 1, solid(look.apronTrim));
+  }
+  // ---- head
+  if (extra === "robot") {
+    m.next().slab(hx - 12, hy - 10, 25, 20, hair, { corner: 4, round: 0.75, gloss: 1 });
+    m.next().slab(hx - 9 + t * 3, hy - 6, 19, 12, "#24304c", { corner: 3 });
+    const lit = solid("#7dffd0");
+    if (p.eyes === "open") for (const e of [-5, 3]) m.dot(hx + e + t * 3, hy - 3, 3, 4, lit);
+    else for (const e of [-5, 3]) m.dot(hx + e + t * 3, hy - 1, 3, 1, lit);
+    m.dot(hx - 2 + t * 3, hy + 3, 5, 1, lit);
+    m.next().limb(hx, hy - 11, 1, hx, hy - 16, 1, "#8c96a8").ball(hx, hy - 17, 2.6, 2.6, "#ff6f61", { gloss: 1 });
+    m.next().ball(hx - 13, hy, 2, 4, "#8c96a8").ball(hx + 13, hy, 2, 4, "#8c96a8");
+  } else {
+    const bald = style === "none" || style === "sage";
+    m.next();
+    if (style === "keke") {
+      // Half blonde, half copper, parted a little off centre.
+      const part = Math.round(hx + t * 9 - 1);
+      m.ball(hx - t * 2.2, hy - 1, 14, 12.8, look.hair2, { east: part }).ball(hx - t * 2.2, hy - 1, 14, 12.8, hair, { west: part + 1 });
+    } else if (!bald) m.ball(hx - t * 2.2, hy - 1.5, 13.6, 12.6, hair);
+    if (extra === "alien") m.ball(hx, hy - 1, 14, 12, skin);
+    m.next().ball(hx + t * 1.8, hy + 1, 11.6 - Math.abs(t) * 0.5, 10.4, skin, { soft: 0.72 });
+    if (style === "keke") m.ball(hx + t * 1.8, hy + 4.5, 11.8 - Math.abs(t) * 0.8, 7.4, skin, { soft: 0.6 });
+    if (bald && extra !== "alien") m.ball(hx, hy - 2, 12.4, 11.6, skin, { soft: 0.75 });
+    // The ear on the near side.
+    if (["short", "beard", "bigbeard", "messy", "sage"].includes(style) || bald) if (extra !== "alien") {
+      if (Math.abs(t) < 0.4) m.ball(hx - 12, hy + 2, 2, 2.6, skin).ball(hx + 12, hy + 2, 2, 2.6, skin);
+      else m.ball(hx - side * 8, hy + 2, 2.2, 2.8, skin);
     }
-    r(-7, -19, 3, 1, "#d8483f");
-    r(5, -19, 3, 1, "#d8483f");
-    r(0, -28, 1, 3, "#d8483f");
-  } else if (extra === "crown") {
-    for (const x of [-7, -1, 5]) {
-      r(x, -39, 3, 5, "#bff4ff");
-      r(x + 1, -41, 1, 3, "#ffffff");
+    face(m, hx + t * 5, hy + 1, look, p);
+    if (style === "beard" || style === "bigbeard" || style === "sage") {
+      const big = style === "bigbeard" ? 1.5 : 0;
+      m.next().ball(hx + t * 4, hy + 9.5 + big, 8 + big, 4.2 + big, hair).ball(hx + t * 5 - 3, hy + 6.4, 3.4, 1.6, hair).ball(hx + t * 5 + 3, hy + 6.4, 3.4, 1.6, hair);
+      if (style === "sage") m.limb(hx + t * 4, hy + 11, 3.6, hx + t * 4, hy + 18, 1.6, hair);
     }
-    box(-9, -36, 19, 4, "#d9f8ff", "#6fa9c8");
-  } else if (extra === "helmet") {
-    for (let i = 0; i < 44; i++) {
-      const q = (i / 44) * Math.PI * 2;
-      r(Math.cos(q) * 13, -25 + Math.sin(q) * 13, 2, 2, "#f4f4fb");
+    if (style === "keke") {
+      kekeHair(m, hx, hy, t, side, look);
+      m.next();
+      kekeGlasses(m, hx + t * 5, hy + 1, t, 5 - Math.abs(t) * 0.6);
     }
-    line(-8, -31, -4, -35, "#ffffff", 2);
-    box(-9, -14, 19, 4, "#d6d6e6", "#5b566c");
-    r(9, -40, 2, 4, "#e8724d");
-  } else if (extra === "alien") {
-    for (const s of [-1, 1]) {
-      line(s * 5, -33, s * 8, -40, h, 1);
-      oval(s * 8, -41, 2, 2, "#ffe45e");
+    else fringe(m, hx, hy, t, side, hair, style);
+  }
+  hat(m, hx, hy, t, side, look, p);
+  if (style === "braids") m.next().limb(hx - 11, hy + 6, 3, hx - 11, hy + 18, 2.4, hair).limb(hx + 11, hy + 6, 3, hx + 11, hy + 18, 2.4, hair).dot(hx - 13, hy + 17, 4, 2, solid(trim)).dot(hx + 10, hy + 17, 4, 2, solid(trim));
+  // ---- in front
+  if (p.item) p.item(m, by);
+  arm(-far);
+  if (p.after) p.after(m, by);
+}
+function face(m, x, y, look, p) {
+  const t = p.turn,
+    line = look.extra === "alien" ? solid("#1c1836") : dark,
+    gap = 5 - Math.abs(t) * 0.6;
+  for (const k of [-1, 1]) {
+    const thin = Math.abs(t) > 0.5 && Math.sign(t) === k,
+      ex = Math.round(x + k * gap - 1),
+      ey = Math.round(y - 2),
+      w = thin ? 2 : 3;
+    if (look.extra === "alien") {
+      if (p.eyes === "open") m.ball(ex + 1, ey + 2, 3.6, 4.4, "#241d48", { gloss: 1, tilt: k * 0.4 }).dot(ex, ey - 1, 2, 2, glint);
+      else m.dot(ex - 2, ey + 2, 6, 1, line);
+    } else if (p.eyes === "happy") m.dot(ex, ey + 1, 1, 2, line).dot(ex + 1, ey, w - 2 || 1, 1, line).dot(ex + w - 1, ey + 1, 1, 2, line);
+    else if (p.eyes === "shut") m.dot(ex, ey + 2, w, 1, line);
+    else {
+      const down = p.eyes === "down" ? 1 : 0;
+      m.dot(ex, ey + down, w, 4 - down, line).dot(ex, ey + down, 1, 1 + (down ? 0 : 1), glint).dot(ex + w - 1, ey + 3, 1, 1, solid("#8f5b52"));
     }
-    for (const dx of [-7, 3]) {
-      oval(dx + 2, -21, 3, 3, "#1f1b36");
-      r(dx + 1, -23, 2, 1, "#ffffff");
+    if (look.extra !== "alien") m.dot(x + k * (gap + 2.4) - 1, y + 3, thin ? 2 : 3, 2, solid(look.blush));
+  }
+  const mx = Math.round(x + t * 0.6),
+    my = Math.round(y + (look.style === "keke" ? 6 : 5));
+  if (look.style === "keke") {
+    // A small gold ring, and a proper grin.
+    m.dot(mx - 1, my - 3, 1, 1, solid("#f2b63c")).dot(mx + 1, my - 3, 1, 1, solid("#f2b63c"));
+    {
+      const w = p.mouth === "open" ? 3 : 2;
+      m.dot(mx - w - 1, my - 1, 1, 1, dark).dot(mx + w + 1, my - 1, 1, 1, dark);
+      m.dot(mx - w, my, w * 2 + 1, 1, solid("#ffffff")).dot(mx - w, my + 1, w * 2 + 1, 1, solid(p.mouth === "open" ? "#d9545c" : "#a8434a"));
+      if (p.mouth === "open") m.dot(mx - w + 1, my + 2, w * 2 - 1, 1, solid("#f08a86"));
+      return;
     }
-  } else if (extra === "robot") {
-    box(-10, -33, 21, 18, h);
-    r(-9, -32, 19, 2, b);
-    box(-8, -28, 17, 9, "#22304a");
-    r(-5, -26, 3, 4, "#7dffd0");
-    r(3, -26, 3, 4, "#7dffd0");
-    r(-2, -18, 5, 1, ink);
-    r(0, -38, 1, 5, ink);
-    oval(0, -39, 2, 2, "#ff6f61");
+  }
+  if (p.mouth === "open") m.dot(mx - 1, my, 3, 2, dark).dot(mx - 1, my + 1, 3, 1, solid("#f07a78"));
+  else if (p.mouth === "o") m.dot(mx, my, 2, 2, dark);
+  else m.dot(mx - 1, my, 1, 1, dark).dot(mx, my + 1, 1, 1, dark).dot(mx + 1, my, 1, 1, dark);
+  if (look.glasses) for (const k of [-1, 1]) {
+    const g = Math.round(x + k * gap - 2), rim = solid("#7a5a86");
+    m.dot(g, y - 3, 5, 1, rim).dot(g, y + 2, 5, 1, rim).dot(g - 1, y - 2, 1, 4, rim).dot(g + 5, y - 2, 1, 4, rim);
   }
 }
-function guest(id, x, y, walk, seconds, holding = null, phaseShift = 0) {
-  const a = regulars[id][3];
+// Big olive frames.
+function kekeGlasses(m, x, y, t, gap) {
+  const rim = solid("#575a44"),
+    lit = solid("#8b8f6c");
+  for (const k of [-1, 1]) {
+    const thin = Math.abs(t) > 0.5 && Math.sign(t) === k,
+      w = thin ? 5 : 7,
+      g = Math.round(x + k * (gap + 0.4) - w / 2);
+    m.dot(g, y - 4, w, 1, lit).dot(g + 1, y + 3, w - 2, 1, rim).dot(g, y + 2, 1, 1, rim).dot(g + w - 1, y + 2, 1, 1, rim).dot(g - 1, y - 4, 1, 6, rim).dot(g + w, y - 4, 1, 6, rim);
+    m.dot(k < 0 ? g - 1 : g + w, y - 4, 1, 1, glint);
+  }
+  m.dot(x - 1, y - 3, 3, 1, lit);
+}
+function kekeHair(m, x, y, t, side, look) {
+  const f = x + t * 3.2,
+    part = Math.round(f - 1),
+    near = Math.abs(t) > 0.4,
+    { hair, hair2 } = look;
+  // Wispy bangs fall both ways from the parting.
+  m.next().ball(f - 6, y - 8.4, 7.4, 4.4, hair2, { tilt: -0.4, east: part }).limb(f - 3, y - 8, 2.6, f - 5, y - 4, 1, hair2).limb(f - 7, y - 7, 2.8, f - 9.5, y - 2.5, 1.1, hair2);
+  m.next().ball(f + 5, y - 8.6, 8, 4.4, hair, { tilt: 0.36, west: part }).limb(f + 2, y - 8, 2.4, f + 2.5, y - 4.4, 0.9, hair).limb(f + 6, y - 8, 2.8, f + 8.5, y - 3, 1.2, hair);
+  // Loose strands frame the face down to the shoulders.
+  if (!near || side > 0) m.next().limb(x - 12.4 + t * 1.5, y - 4, 2.8, x - 12 + t * 2, y + 8, 2.2, hair2).limb(x - 12 + t * 2, y + 8, 2.2, x - 9.6 + t * 2, y + 14, 0.9, hair2);
+  if (!near || side < 0) m.next().limb(x + 12.4 + t * 1.5, y - 4, 2.8, x + 12 + t * 2, y + 8, 2.2, hair).limb(x + 12 + t * 2, y + 8, 2.2, x + 9.6 + t * 2, y + 14, 0.9, hair);
+}
+function fringe(m, x, y, t, side, hair, style) {
+  if (style === "none" || style === "sage") return;
+  const f = x + t * 3.2;
+  m.next();
+  if (style === "curly" || style === "puff") {
+    for (const [a, b, s] of [[-10, -6, 4.5], [-5, -9.5, 5], [1, -10.5, 5], [7, -9, 5], [11, -5, 4]]) m.ball(f + a, y + b, s, s * 0.9, hair);
+    return;
+  }
+  if (style === "messy") {
+    for (const [a, b, X, Y] of [[-4, -9, -11, -3], [0, -10, -4, -3], [4, -10, 4, -4], [8, -8, 12, -3]]) m.limb(f + a, y + b, 4.4, f + X, y + Y, 1.6, hair);
+    m.limb(x + 3, y - 11, 3, x + 8, y - 16, 1, hair);
+    return;
+  }
+  // A side-swept fringe with a parting.
+  m.ball(f - 6, y - 7.5, 7, 4.8, hair, { tilt: -0.45 }).ball(f + 5.5, y - 8, 7.6, 4.6, hair, { tilt: 0.4 });
+  if (style !== "short" && style !== "beard" && style !== "bigbeard") {
+    const near = Math.abs(t) > 0.4;
+    if (!near || side > 0) m.limb(x - 11.5 + t * 1.5, y - 4, 2.6, x - 11 + t * 1.5, y + 7, 1.7, hair);
+    if (!near || side < 0) m.limb(x + 11.5 + t * 1.5, y - 4, 2.6, x + 11 + t * 1.5, y + 7, 1.7, hair);
+  }
+}
+function bloom(m, x, y, color, size = 1) {
+  m.next();
+  for (let i = 0; i < 5; i++) m.ball(x + Math.cos(i * 1.257 - 1.57) * 2.2 * size, y + Math.sin(i * 1.257 - 1.57) * 2.2 * size, 1.7 * size, 1.7 * size, color);
+  m.dot(x, y, 1, 1, solid("#ffc648"));
+}
+function hat(m, x, y, t, side, look, p) {
+  const { extra, top, trim, hair } = look,
+    f = x + t * 2;
+  m.next();
+  if (extra === "flowers") {
+    bloom(m, x - 8 - t * 3, y - 8, "#fff4d8");
+    bloom(m, x - 3 - t * 3, y - 11, "#ff9572");
+  } else if (extra === "bun") bloom(m, x - 8 - t * 3, y - 9, trim);
+  else if (extra === "beanie") {
+    m.ball(x, y - 8, 13, 8.6, top).next().limb(x - 11 + t, y - 6, 2.7, x + 11 + t, y - 6, 2.7, trim).next().ball(x - t * 2, y - 17, 3.4, 3.2, trim);
+    for (let i = -10; i < 11; i += 4) m.dot(x + i + t, y - 7, 1, 3, ramp(trim)[2]);
+  } else if (extra === "cap") {
+    m.ball(x, y - 8, 13, 8.4, top).next().ball(x + side * 10, y - 5, 9, 2.4, trim).dot(f - 2, y - 12, 4, 3, solid(trim));
+  } else if (extra === "shades") {
+    for (const k of [-1, 1]) m.slab(f + t * 3 + k * 4.6 - 3, y - 1, 7, 5, "#3d3358", { corner: 1, gloss: 1 }).dot(f + t * 3 + k * 4.6 - 2, y, 2, 1, solid("#b9a8e8"));
+    m.dot(f + t * 3 - 2, y, 4, 1, solid("#3d3358"));
+  } else if (extra === "sunhat") {
+    m.ball(x, y - 6, 18, 4, "#f2c879").next().ball(x, y - 10, 10.5, 7.5, "#ffdf95").next().slab(x - 10, y - 8, 21, 3, top);
+  } else if (extra === "phones") {
+    for (let a = 0; a <= 12; a++) m.ball(x + Math.cos(Math.PI + (a / 12) * Math.PI) * 13.6, y + Math.sin(Math.PI + (a / 12) * Math.PI) * 14, 1.4, 1.4, "#4a4466");
+    if (Math.abs(t) < 0.4) m.next().ball(x - 13, y + 1, 3.2, 4.8, "#ff8f5e").ball(x + 13, y + 1, 3.2, 4.8, "#ff8f5e");
+    else m.next().ball(x - side * 7, y + 1, 4, 5, "#ff8f5e", { gloss: 1 });
+  } else if (extra === "beret") m.ball(x - 2, y - 10, 13, 5.4, "#d1495b", { tilt: -0.16 }).next().limb(x - 3, y - 15, 1, x - 2, y - 17, 1, "#d1495b");
+  else if (extra === "sailor") m.slab(x - 10, y - 17, 21, 9, "#ffffff", { corner: 3 }).next().slab(x - 12 + t, y - 10, 25, 4, "#33568f").next().ball(f, y - 13, 2, 2, "#ffcb76");
+  else if (extra === "fox") {
+    for (const k of [-1, 1]) m.next().limb(x + k * 8 - t, y - 9, 4.4, x + k * 10 - t, y - 18, 1.2, hair).limb(x + k * 8 - t, y - 9, 2, x + k * 9.4 - t, y - 14, 0.8, "#ffd9c0");
+    for (const k of [-1, 1]) m.dot(f + t * 3 + k * 8 - 1, y + 5, 3, 1, solid("#d8483f"));
+  } else if (extra === "crown") {
+    m.slab(x - 10 + t, y - 11, 21, 4, "#d6f4ff", { gloss: 1 });
+    for (const [k, h] of [[-8, 5], [-3, 8], [3, 8], [8, 5]]) m.limb(x + k + t, y - 10, 1.8, x + k + t, y - 11 - h, 0.7, "#a9e4ff", { gloss: 1 });
+  } else if (extra === "helmet") {
+    m.next().limb(x - 7, y + 12, 3, x + 7, y + 12, 3, "#e8e8f0");
+    p.glass = true;
+  } else if (extra === "alien") {
+    for (const k of [-1, 1]) m.limb(x + k * 5, y - 11, 1, x + k * 9, y - 18, 1, hair).ball(x + k * 9, y - 19, 2.6, 2.6, "#ffe45e", { gloss: 1 });
+  }
+}
+const lookCache = {};
+function lookOf(id) {
+  if (lookCache[id]) return lookCache[id];
+  const [, hair, , skin, top, trim, extra] = regulars[id],
+    [style, outfit] = looks[id];
+  return (lookCache[id] = {
+    hair, skin, top, trim, extra, style, outfit,
+    glasses: id === 7,
+    pants: outfit === "suit" ? "#d6d6e6" : outfit === "metal" ? "#8c96a8" : ["#51486e", "#5a6a94", "#6b4a56", "#4d6a66"][id % 4],
+    shoes: ["#f4ead8", "#7a4a3a", "#e4705c", "#3e3a58"][id % 4],
+    blush: skin === "#a86144" || skin === "#b87850" ? "#d9705c" : "#ff9d8c",
+  });
+}
+const guestArea = [-24, -64, 48, 68];
+// The bubble helmet needs see-through glass, so it is painted over the sprite.
+function visor(x, y) {
+  c.globalAlpha = 0.28;
+  oval(x, y, 15, 14, "#bfe6ff");
+  c.globalAlpha = 1;
+  for (let i = 0; i < 56; i++) {
+    const a = (i / 56) * tau;
+    r(x + Math.cos(a) * 15.4, y + Math.sin(a) * 14.6, 1, 1, "#f2f6ff");
+  }
+  line(x - 9, y - 6, x - 5, y - 10, "#ffffff", 2);
+}
+function cupInHand(m, x, y, color, lift = 0) {
+  m.next().slab(x - 3, y - 9 - lift, 7, 9, "#fff6e6", { corner: 1 }).dot(x - 3, y - 6 - lift, 7, 3, solid(color)).next().slab(x - 4, y - 10 - lift, 9, 2, "#7a4a3c", { corner: 1 });
+}
+// mode: walk, idle, look, order, happy, sip
+function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}) {
   c.save();
   c.translate(Math.round(x), Math.round(y));
-  oval(0, 0, 12, 3, "#59344150");
-  const swing = Math.sin(13 * seconds + phaseShift);
-  // Everyone bounds along on the Moon.
-  if (save.place === 4 && walk) c.translate(0, -Math.round(Math.abs(Math.sin(5 * seconds + phaseShift)) * 8));
-  for (const side of [-1, 1]) {
-    const lift = walk && side * swing > 0 ? 2 : 0;
-    box(side * 4 - 3, -8 - lift, 6, 9, "#41344d");
-    r(side * 4 - 2, -3 - lift, 4, 2, cream);
+  const look = lookOf(id),
+    blink = (seconds + id * 0.7) % 3.7 < 0.14;
+  let pose, slot;
+  if (mode === "walk") {
+    const f = ((Math.floor(k * 8) % 8) + 8) % 8;
+    pose = walkPose(f / 8, way);
+    if (holding) pose[way < 0 ? "handL" : "handR"] = [way * 8, -17, way * 0.8];
+    slot = "w" + f + way;
+  } else if (mode === "happy") {
+    const f = Math.min(5, Math.floor(k * 6)),
+      jump = Math.round(Math.sin((f / 5) * Math.PI) * 6);
+    pose = { ...rest, eyes: "happy", mouth: "open", bob: 0, handL: [-11, -30, 0.7], handR: [11, -30, -0.7], footL: [-4, 0], footR: [4, 0] };
+    c.translate(0, -jump);
+    slot = "h";
+  } else if (mode === "order") {
+    const f = Math.floor(k * 4) % 4;
+    pose = { ...idlePose(0), turn: 0.35, mouth: f % 2 ? "open" : "smile", handR: [12, -24 - (f % 2) * 2, -0.8] };
+    slot = "o" + (f % 2);
+  } else if (mode === "sip") {
+    pose = { ...rest, turn: -0.4, eyes: "shut", mouth: "smile", handL: [-6, -27, 0.9] };
+    slot = "s";
+  } else {
+    const f = Math.floor(k * 6) % 6,
+      gaze = mode === "look" ? [-0.5, 0, 0.5][Math.floor(seconds * 0.4 + id) % 3] : 0;
+    pose = { ...idlePose(f / 6), turn: gaze };
+    slot = "i" + f + gaze;
   }
-  c.translate(0, walk ? Math.round(-Math.abs(swing) * 2) : Math.round(Math.sin(seconds * 2 + phaseShift) * 0.65));
-  cached("guest" + id, 0, 0, [-18, -46, 38, 48], () => guestLook(id));
-  if (!["shades", "alien", "robot"].includes(regulars[id][6]) && (seconds + phaseShift * 0.7) % 3.6 < 0.13)
-    for (const dx of [-4, 3]) {
-      r(dx, -23, 2, 2, a);
-      r(dx, -22, 2, 1, ink);
-    }
-  if (raining()) {
-    const shade = regulars[id][4];
-    cached("umbrella" + id, 0, 0, [-20, -56, 42, 50], () => {
-      line(12, -46, 12, -12, "#6a4a42", 1);
-      for (let i = 0; i < 11; i++) {
-        const w = Math.sqrt(121 - (11 - i) ** 2) * 1.6;
-        r(2 - w, -54 + i, w * 2, 1, i === 0 ? ink : shade);
-        r(2 - w, -54 + i, w * 0.6, 1, regulars[id][5]);
-      }
-      r(-16, -43, 36, 1, ink);
-    });
+  if (blink && pose.eyes === "open") {
+    pose.eyes = "shut";
+    slot += "b";
   }
   if (holding) {
-    const { rows, color } = drinkArt(holding);
-    cached("cup" + holding, -15, -19, [0, 0, 12, 12], () => sprite(rows, 0, 0, { g: color }));
+    slot += holding;
+    const color = drinkColors[stations.findIndex((s) => s[1] === holding)] || "#b9693e",
+      hand = way < 0 ? pose.handL : pose.handR;
+    pose.after = (m, by) => cupInHand(m, hand[0], hand[1] + by + 1, color);
   }
-  c.restore();
-}
-function drinkArt(name) {
-  const iced = name === "Cold Brew" || name === "Siphon";
-  const color = drinkColors[stations.findIndex((s) => s[1] === name)] || "#b9693e";
-  let rows = iced
-    ? [
-        ".......oo...",
-        "......ogo...",
-        ".....ogo....",
-        ".oooooooooo.",
-        ".owwwwwwwwo.",
-        ".oooooooooo.",
-        "..ogwwggwo..",
-        "..owwggwgo..",
-        "..oggggggo..",
-        "..ogwwgggo..",
-        "..oggggggo..",
-        "...oooooo...",
-      ]
-    : [
-        "...o..o.....",
-        "..o..o......",
-        "...o..o.....",
-        "............",
-        ".oooooooo...",
-        ".owbbbbwoo..",
-        ".ogggggowwo.",
-        ".ogwwggogwo.",
-        ".ogwwggowo..",
-        ".owwwwwoo...",
-        "..oooooo....",
-        "oooooooooo..",
-      ];
-  return { rows, color };
-}
-function speech(x, y, drink, n) {
-  c.save();
-  c.translate(Math.round(x), Math.round(y));
-  for (let [pad, col] of [
-    [2, ink],
-    [0, "#fffaf0"],
-  ]) {
-    r(-12 - pad, -13 - pad, 24 + pad * 2, 26 + 2 * pad, col);
-    r(-15 - pad, -10 - pad, 30 + pad * 2, 20 + 2 * pad, col);
-    r(-14 - pad, -12 - pad, 28 + pad * 2, 24 + 2 * pad, col);
-    for (let i = 0; i < 6; i++)
-      r(-10 - i - pad, 12 + i, 8 - i + pad * 2, 1, col);
-  }
-  r(-16, 18, 5, 1, ink);
-    let { rows, color } = drinkArt(drink);
-    cached("big" + drink, 0, 0, [-12, -13, 24, 24], () => sprite(rows, -12, -13, { g: color }, 2));
-  if (n > 1) c.drawImage(textImage("×" + short(n), "#ffe08a"), -4, 5);
+  pose.k = k;
+  oval(0, 1, 11, 3, "#3a223044");
+  // Everyone bounds along on the Moon.
+  if (save.place === 4 && mode === "walk") c.translate(0, -Math.round(Math.abs(Math.sin(k * Math.PI)) * 9));
+  stamp("g" + id + slot, 0, 0, guestArea, (m) => figure(m, look, pose));
+  if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
+  // Umbrellas come down at the counter, so nobody hides the cart.
+  if (mode === "walk" && raining())
+    stamp("brolly" + id, 0, 0, [-26, -72, 52, 66], (m) => {
+      m.limb(8, -14, 0.8, 8, -60, 0.8, "#8a5a45").next().ball(3, -54, 17, 11, regulars[id][4], { floor: -52 }).ball(3, -54, 7, 11, regulars[id][5], { floor: -52 });
+      m.next();
+      for (let i = -11; i < 20; i += 7) m.ball(i, -51, 4, 2.4, regulars[id][4], { level: 2 });
+    });
   c.restore();
 }
 
-// Mochi potters about, naps, and accepts pets.
-const mochi = { x: -22, y: 215, to: -22, face: 1, mood: "sit", until: 4, hop: 0 };
-function moveCat(dt, s) {
-  mochi.hop = Math.max(0, mochi.hop - dt * 3);
-  if (mochi.mood === "walk") {
-    const d = mochi.to - mochi.x;
-    mochi.face = d > 0 ? -1 : 1;
-    mochi.x += Math.sign(d) * Math.min(Math.abs(d), dt * 17);
-    if (Math.abs(d) < 1) Object.assign(mochi, { mood: "sit", until: s + 4 + Math.random() * 8 });
-  } else if (s > mochi.until) {
-    if (Math.random() < 0.55) Object.assign(mochi, { mood: "walk", to: -34 + Math.random() * 62 });
-    else Object.assign(mochi, { mood: Math.random() < 0.6 ? "nap" : "sit", until: s + 6 + Math.random() * 12 });
+// ---- Keke
+const kekeLook = () => {
+  const [, , apron, trim] = aprons[save.apron];
+  return { hair: "#c25f32", hair2: "#f4cf86", skin: "#ffd9bd", top: "#8f845c", trim: "#756b48", pants: "#4a4458", shoes: "#c9573f", style: "keke", outfit: "henley", extra: "keke", build: 1, blush: "#ff9a90", apron, apronTrim: trim };
+};
+const kettles = ["#a9b4c4", "#7fb0c8", "#d98a5a", "#e8766a", "#8f7bd0", "#58b09a", "#f0b93a", "#f6f0ff"];
+const hatBase = hat;
+hat = function (m, x, y, t, side, look, p) {
+  if (look.extra !== "keke") return hatBase(m, x, y, t, side, look, p);
+  // A messy bun, tied in the colour of today's apron.
+  const bx = x + 2 - t * 6;
+  m.next().ball(bx, y - 14.6, 5.4, 4.2, look.hair).ball(bx, y - 14.6, 5.4, 4.2, look.hair2, { east: Math.round(bx) - 1 }).limb(bx - 3, y - 13, 1.4, bx + 3, y - 16, 1.4, look.hair).next().ball(bx, y - 11.4, 4, 1.4, look.apron);
+};
+let lastPress = -1e4,
+  lastSale = -1e4,
+  lastCheer = -1e4;
+function kettle(m, x, y, tilt, color) {
+  // Gooseneck kettle, pouring to the left as it tips.
+  const s = Math.sin(tilt), co = Math.cos(tilt),
+    at = (a, b) => [x + a * co - b * s, y + a * s + b * co];
+  const [bx, by] = at(0, 0), [n1, n2] = at(-7, 2), [n3, n4] = at(-11, -5), [n5, n6] = at(-14, -4), [h1, h2] = at(7, -3), [l1, l2] = at(0, -6);
+  m.next().limb(n1, n2, 1.4, n3, n4, 1.1, color).limb(n3, n4, 1.1, n5, n6, 1, color);
+  m.next().ball(bx, by, 7, 5.6, color, { gloss: 1, tilt }).next().ball(l1, l2, 2, 1.6, "#5a3d48");
+  m.next().limb(h1, h2, 1.2, ...at(9, 3), 1.2, "#5a3d48");
+  return at(-15, -3);
+}
+// Which pose Keke is in right now. She reacts to you before anything else.
+function kekePose(now, s) {
+  const press = (now - lastPress) / 1000,
+    sold = (now - lastSale) / 1000,
+    cheer = (now - lastCheer) / 1000;
+  if (cheer < 1.1) return ["cheer", Math.floor(cheer * 9) % 4];
+  if (pouring || press < 0.42) return ["pour", pouring ? 2 : press < 0.07 ? 1 : press < 0.26 ? 2 : 1];
+  if (sold < 0.55) return ["hand", sold < 0.12 ? 0 : 1];
+  const w = s % 17;
+  if (w > 13 && w < 15) return ["wipe", Math.floor(w * 7) % 4];
+  if (w > 6 && w < 7.6) return ["wave", Math.floor(w * 7) % 2];
+  return ["idle", Math.floor(s * 5) % 6];
+}
+function kekeModel(m, kind, f, eyes) {
+  const look = kekeLook(),
+    metalColor = kettles[Math.min(save.kettle || 0, kettles.length - 1)];
+  let pose = idlePose(f / 6);
+  if (kind === "idle") {
+    pose.handL = [-8, -13 + (f > 2 ? 1 : 0)];
+    pose.handR = [8, -13 + (f > 2 ? 1 : 0)];
+  } else if (kind === "pour") {
+    pose = { ...rest, turn: -0.45, eyes: "down", tip: -0.4, bob: f === 2 ? 1 : 0, handR: [-3, f === 2 ? -24 : -20, -0.9], handL: [-9, -13] };
+    pose.item = (n, by) => kettle(n, -12, (f === 2 ? -23 : -18) + by, f === 2 ? -0.55 : -0.12, metalColor);
+  } else if (kind === "hand") pose = { ...rest, turn: 0, mouth: "open", eyes: "happy", handL: [-9, -14], handR: f ? [13, -17, -0.5] : [9, -15] };
+  else if (kind === "wipe") pose = { ...rest, eyes: "down", turn: 0.2, handL: [-9, -13], handR: [[4, 8, 12, 8][f], -11, -0.6] };
+  else if (kind === "wave") pose = { ...rest, eyes: "happy", mouth: "open", handR: [f ? 14 : 11, -33, 0.6], handL: [-9, -13] };
+  else if (kind === "cheer") pose = { ...rest, eyes: "happy", mouth: "open", bob: [0, -3, -4, -2][f], handL: [-12, -36, 0.5], handR: [12, -36, -0.5] };
+  if (eyes && pose.eyes === "open") pose.eyes = "shut";
+  figure(m, look, pose);
+}
+function barista(x, s, floor = 180) {
+  const [kind, f] = kekePose(performance.now(), s),
+    blink = s % 4.3 < 0.14;
+  stamp(["keke", save.apron, save.kettle, kind, f, blink].join(), x, floor, [-26, -60, 52, 62], (m) => kekeModel(m, kind, f, blink));
+}
+function kekeWalk(x, y, k, way, moving, s) {
+  oval(x, y + 1, 11, 3, "#3a223044");
+  const f = Math.floor(k * 8) & 7,
+    g = Math.floor(s * 5) % 6,
+    blink = s % 4.3 < 0.14;
+  stamp(["kekewalk", save.apron, moving ? f + "/" + way : "i" + g + blink].join(), x, y, [-26, -60, 52, 62], (m) =>
+    figure(m, kekeLook(), moving ? walkPose(f / 8, way) : { ...idlePose(g / 6), eyes: blink ? "shut" : "open" }));
+}
+// Your second pair of hands: a lanky student in a cream cap.
+const helperLook = { hair: "#3b3350", skin: "#e8a878", top: "#5c9a94", trim: "#ffdf95", pants: "#4a4060", shoes: "#f4ead8", style: "short", outfit: "tee", extra: "cap", blush: "#ff9d8c", apron: "#6b4a3c", apronTrim: "#ffcb76" };
+function helper(x, s, floor) {
+  const f = Math.floor(s * 4) % 8,
+    busy = s % 9 < 5;
+  stamp(["helper", busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
+    figure(m, helperLook, busy ? { ...rest, turn: 0.3, eyes: "down", bob: f % 2, handL: [-4 + (f % 4), -15 - (f % 2)], handR: [7 - (f % 4), -14] } : { ...idlePose((f % 6) / 6), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
+}
+
+// ---- Drinks
+const shortCups = ["Espresso", "Moka", "Flat White"];
+function drinkModel(m, name) {
+  const i = Math.max(0, stations.findIndex((s) => s[1] === name)),
+    color = drinkColors[i];
+  if (name === "Cold Brew" || name === "Siphon") {
+    m.limb(2, -14, 0.8, 5, -21, 0.8, "#ff8f86");
+    m.next().slab(-6, -15, 13, 15, "#d8f0f6", { corner: 2, gloss: 1 }).next().slab(-5, -11, 11, 10, color, { corner: 1 });
+    m.dot(-3, -10, 3, 3, solid("#eafaff")).dot(1, -8, 3, 3, solid("#cfeaf4")).dot(-4, -14, 1, 11, glint);
+  } else if (shortCups.includes(name)) {
+    m.ball(0, 0, 10, 2.4, "#f6e7d0").next().ball(8, -6, 3, 3, "#fff6e6").ball(8, -6, 1.4, 1.4, "#c9a68c").next().slab(-7, -11, 14, 11, "#fff6e6", { corner: 3, round: 0.8 }).next().ball(0, -10.5, 6, 2, color);
+    m.dot(-7, -5, 14, 2, solid(color));
+  } else {
+    m.slab(-6, -15, 13, 16, "#fff6e6", { corner: 1, round: 0.8 }).next().slab(-6, -10, 13, 7, color, { corner: 0, round: 0.8 }).next().slab(-7, -17, 15, 3, "#7a4a3c", { corner: 1 });
+    m.dot(-1, -8, 3, 2, solid("#fff6e6"));
   }
 }
-function catCoat() {
-  const [, , y, w, b] = cats[save.coat];
-  return { y, w, b, p: save.coat === 1 ? "#ffd649" : pink };
+const drinkArea = [-12, -24, 25, 28];
+const drink = (name, x, y) => stamp("drink" + name, x, y, drinkArea, (m) => drinkModel(m, name));
+// A picture of any model for the menus.
+const pictures = {};
+function picture(id, area, build, cls = "pic") {
+  if (!pictures[id]) {
+    const m = new Model();
+    build(m);
+    pictures[id] = m.render(area).toDataURL();
+  }
+  return '<img alt="" class="' + cls + '" src="' + pictures[id] + '">';
 }
-function cat(x, y, s = 0, face = 1, mood = "sit") {
-  oval(x, y, 11, 2, "#00000033");
+function portrait(id, known = true) {
+  return picture("p" + id + known, [-17, -57, 34, 36], (m) => {
+    figure(m, lookOf(id), { ...rest, turn: 0.15 });
+    if (!known) for (const p of m.parts) p.color = p.kind === 3 ? 0 : "#c9a07c";
+    if (!known) m.parts = m.parts.filter((p) => p.kind !== 3);
+  }, "portrait");
+}
+function speech(x, y, name, n) {
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  stamp("bubble", 0, 0, [-18, -34, 37, 40], (m) => m.slab(-15, -31, 31, 29, "#fffaf0", { corner: 5, round: 0.2 }).limb(-5, -4, 3, -9, 3, 0.8, "#fffaf0"));
+  drink(name, 0, n > 1 ? -12 : -8);
+  if (n > 1) {
+    const label = textImage("×" + short(n), "#ffe08a");
+    c.drawImage(label, -Math.round(label.width / 2), -13);
+  }
+  c.restore();
+}
+
+// ---- Mochi potters about, washes, naps, and accepts pets.
+const mochi = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0 };
+function moveCat(dt, s) {
+  mochi.hop = Math.max(0, mochi.hop - dt * 2.4);
+  if (mochi.mood === "walk") {
+    const d = mochi.to - mochi.x,
+      go = Math.min(Math.abs(d), dt * 15);
+    mochi.face = d > 0 ? 1 : -1;
+    mochi.x += Math.sign(d) * go;
+    mochi.stride += go / 15;
+    if (Math.abs(d) < 1) Object.assign(mochi, { mood: "sit", until: s + 5 + Math.random() * 8 });
+  } else if (s > mochi.until) {
+    const roll = Math.random();
+    if (roll < 0.4) Object.assign(mochi, { mood: "walk", to: -36 + Math.random() * 30 });
+    else if (roll < 0.7) Object.assign(mochi, { mood: "wash", until: s + 4 });
+    else Object.assign(mochi, { mood: "nap", until: s + 12 + Math.random() * 14 });
+  }
+}
+function catModel(m, mood, f, happy) {
+  const [, , coat, light, shadeColor] = cats[save.coat],
+    k = (f / 8) * tau,
+    ears = (x, y) => {
+      for (const e of [-1, 1]) m.limb(x + e * 4.4, y - 4, 2.6, x + e * 5.6, y - 8.5, 0.8, coat).dot(x + e * 5 - (e > 0 ? 1 : 0), y - 6, 1, 2, solid("#ff9a99"));
+    },
+    head = (x, y, eyes) => {
+      m.next();
+      ears(x, y);
+      m.ball(x, y, 7.6, 6.2, coat).ball(x + 1.5, y + 2.6, 4.4, 2.8, light);
+      m.dot(x - 1, y - 6, 1, 3, solid(shadeColor)).dot(x + 1, y - 6, 1, 3, solid(shadeColor));
+      const eye = solid(save.coat === 1 ? "#ffd649" : "#3a2230");
+      for (const e of [-2, 4]) {
+        if (eyes) m.dot(x + e, y - 2, 2, 3, eye).dot(x + e, y - 2, 1, 1, glint);
+        else m.dot(x + e - 0.5, y, 2, 1, solid("#3a2230"));
+      }
+      m.dot(x + 1.4, y + 1, 2, 1, solid("#ff8a8f")).dot(x + 1, y + 3, 1, 1, solid("#7a4a48")).dot(x + 3, y + 3, 1, 1, solid("#7a4a48"));
+      m.dot(x - 6, y + 2, 2, 1, solid(light)).dot(x + 8, y + 2, 2, 1, solid(light));
+    };
+  if (mood === "nap") {
+    const b = Math.sin(k) * 0.5;
+    m.ball(0, -5 - b, 11, 5.8 + b, coat);
+    for (const x of [-4, 0, 4]) m.dot(x - 3, -10, 1, 3, solid(shadeColor));
+    m.next().limb(-9, -3, 2.6, 2, -1, 2.2, shadeColor);
+    m.dx = 0;
+    head(6, -5, false);
+  } else if (mood === "walk") {
+    const leg = (x, a, color) => m.limb(x, -6, 2.2, x + Math.sin(k + a) * 3.4, -1 - Math.max(0, Math.cos(k + a)) * 2.4, 1.7, color);
+    m.limb(-9, -9, 1.9, -14, -14, 1.7, coat).limb(-14, -14, 1.7, -13 + Math.sin(k) * 2, -20, 1.5, shadeColor);
+    m.next();
+    leg(5, Math.PI, shadeColor);
+    leg(-6, 0, shadeColor);
+    m.next().limb(-6, -8.5 + Math.sin(k * 2) * 0.5, 5, 5, -8.5 - Math.sin(k * 2) * 0.5, 4.8, coat).ball(0, -5.4, 7, 2, light);
+    for (const x of [-7, -3, 1]) m.dot(x, -13, 1, 3, solid(shadeColor));
+    m.next();
+    leg(6, 0, coat);
+    leg(-5, Math.PI, coat);
+    head(10, -14 + Math.round(Math.sin(k * 2) * 0.6), true);
+  } else {
+    const swish = Math.sin(k) * 3;
+    m.limb(-6, -2, 2, -13, -2.4, 1.8, coat).limb(-13, -2.4, 1.8, -15 + swish * 0.5, -8 - Math.abs(swish), 1.5, shadeColor);
+    m.next().ball(-1, -5.5, 7.4, 6.4, coat).ball(1, -10, 5, 5.4, coat).ball(3, -7, 3, 4.6, light);
+    m.dot(-6, -8, 2, 1, solid(shadeColor)).dot(-7, -6, 2, 1, solid(shadeColor));
+    m.next().ball(2, -1, 2.4, 1.8, light).ball(6, -1, 2.4, 1.8, light);
+    const washing = mood === "wash";
+    head(washing ? 3 : 2, -17 + (washing ? (f % 2 ? 1 : 0) : 0), !happy && !washing);
+    if (washing) m.next().limb(5, -8, 2, 8, -14 - (f % 2) * 2, 1.9, light);
+  }
+}
+function cat(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
+  oval(x, y + 1, 11, 2, "#3a223044");
+  const happy = mochi.hop > 0,
+    f = mood === "walk" ? Math.floor(stride * 8) & 7 : Math.floor(s * (mood === "wash" ? 6 : 3)) & 7;
   c.save();
   c.translate(Math.round(x), Math.round(y - Math.sin(mochi.hop * Math.PI) * 9));
   c.scale(face, 1);
-  const flick = Math.sin(s * 3) > 0.6 ? 1 : 0,
-    coat = catCoat();
-  if (mood === "nap") {
-    cached("nap" + save.coat, 0, Math.sin(s * 2) > 0 ? 0 : 0, [-10, -9, 22, 11], () =>
-      sprite([
-        "....ooooooo.....",
-        "..ooyyyyyyyoo...",
-        ".oyyyyyyyyyyyo..",
-        "oyoooyyyyyyyyyo.",
-        "oyyyyyoyyyyybyo.",
-        "oyowoyoyyyybyyo.",
-        ".owwwyobbbyyyo..",
-        "..ooooooooooo...",
-      ], -8, -7, coat));
-    c.scale(face, 1);
-    const k = (s * 0.6) % 1;
-    c.globalAlpha = 1 - k;
-    lettering("z", 8 * face + k * 5, -14 - k * 9, cream, ink);
-    c.globalAlpha = 1;
-  } else {
-    const leg = mood === "walk" ? Math.floor(s * 7) % 2 : 0;
-    cached("cat" + save.coat + flick + leg, 0, 0, [-9, -10, 20, 13], () => {
-      sprite([
-        "..o...o........",
-        flick ? "..oyooyo....o.." : "..oyooyo.....o.",
-        flick ? "..oyyyyo...oyo." : "..oyyyyo....oyo",
-        ".oywyywyoooooyo",
-        ".oyoyyoyoyyyyo.",
-        ".owwppwwoyyybo.",
-        "..owwwwooyyybo.",
-        "...owwwwwbbbo..",
-        "...ooooooooo...",
-      ], -7, -8, coat);
-      if (mood === "walk") for (const x of leg ? [-3, 3] : [-1, 5]) r(x, 1, 2, 1, ink);
-    });
-  }
+  stamp(["cat", save.coat, mood, f, happy].join(), 0, 0, [-20, -32, 44, 35], (m) => catModel(m, mood, f, happy));
   c.restore();
+  if (mood === "nap") {
+    const k = (s * 0.4) % 1;
+    c.globalAlpha = Math.sin(k * Math.PI);
+    lettering("z", x + face * 9 + k * 5, y - 18 - k * 10, cream, ink);
+    c.globalAlpha = 1;
+  }
 }

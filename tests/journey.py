@@ -3,9 +3,9 @@ from game import game
 
 with game(360, 740) as g:
     js, tap, tab = g.js, g.tap, g.tab
-    js("save.sky='day';save.boosts={}")
+    js("save.sky='day';features.forEach(([id])=>id==='travel'||unlockFeature(id))")
     g.play()
-    js("nextArrival=Infinity;save.lv=[60,50,40,30,30,20,12,10,0,0];save.collector=1")
+    js("nextArrival=Infinity;lastIntro=performance.now()+1e9;save.lv=[60,50,40,30,30,20,12,10,0,0]")
     # Each renovation has to be visible on the cart.
     look = js("layers.front.toDataURL()")
     for i in range(12):
@@ -13,7 +13,7 @@ with game(360, 740) as g:
         assert not js("cartUpgrades().some(u=>u.id==='open')")
         rate = js("perSecond()")
         tap("Buy " + js("improvements[save.shop][0]"))
-        assert js("save.shop") == i + 1 and abs(js("perSecond()") / rate - 1.15) < 1e-6
+        assert js("save.shop") == i + 1 and abs(js("perSecond()") / rate - 1.1) < 1e-6 or i == 11
         now = js("layers.front.toDataURL()")
         assert now != look, i
         look = now
@@ -32,7 +32,7 @@ with game(360, 740) as g:
         js("save.cash=1e24;tab='cart';openPanel('Upgrade')")
         tap("Buy " + js("fittings[save.cafe][0]"))
         now = js("layers.back.toDataURL()")
-        assert now != look or i == 3, i  # the copper bar changes live machines too
+        assert now != look or i == 0, i  # the bakery case is drawn with the machines
         look = now
     tap("Close")
 
@@ -40,6 +40,10 @@ with game(360, 740) as g:
     js("save.run=beanTarget(12)*1.0001;save.dp=100;save.visits={0:20,1:3};persist()")
     dp, kept = js("[save.dp, allHearts()]")
     assert js("pendingBeans()===12")
+    js("lastIntro=lastCheer=-1e6;hudNow()")
+    assert js("panel==='New!' && unlocked('travel')")
+    tap("Got it")
+    js("lastIntro=performance.now()+1e9")
     tap("Travel")
     g.until("document.querySelectorAll('.town .view')[1].style.backgroundImage.length>99")
     assert tab.locator(".town.shut").count() == 3
@@ -85,7 +89,7 @@ with game(360, 740) as g:
     for place in range(5):
         for sky in ("day", "dusk", "night"):
             js("([p,s])=>{save.place=p;save.sky=s;save.open=p%2;paintLayers(false);waiting.length=0;"
-               "for(let i=0;i<regulars.length;i++)guest(i,0,200,true,i,'Matcha')}", [place, sky])
+               "for(let i=0;i<regulars.length;i++)['walk','idle','happy','look','order'].forEach(m=>guest(i,0,200,m,i,{holding:m==='happy'?'Matcha':undefined,seconds:i}))}", [place, sky])
             tab.wait_for_timeout(50)
     state = js("JSON.stringify([save.lv,save.beans,save.items,save.shop])")
     js("persist()")

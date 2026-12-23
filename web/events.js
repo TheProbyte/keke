@@ -1,32 +1,29 @@
-// Things that happen to you: taps, combos, rushes, golden beans, gifts,
-// orders, daily treats and the little guide for new players.
+// Things that happen to you: taps, rushes, golden beans, orders, daily treats
+// and the little guide for new players.
 let combo = 0,
   comboAt = 0,
   golden = null,
-  nextGolden = performance.now() + 40000;
+  nextGolden = performance.now() + 60000,
+  lastIntro = -1e6;
 
 function tapCart(x, y) {
   const now = performance.now(),
     gap = now - comboAt;
   if (gap < 35) return;
+  // Only the pitch of the tap climbs; the pay is always the same.
   combo = gap < 1100 ? combo + 1 : 1;
   comboAt = lastPress = now;
   count("taps");
-  const value = tapValue() * (1 + Math.min(100, combo) / 100);
-  save.jar += value;
-  save.meter = Math.min(1, save.meter + (inRush() ? 0 : 0.011));
-  pop("+" + cash(value), x, y - 10, combo > 49 ? "#ffb0f0" : combo > 24 ? "#ffd06a" : "#ffffff");
-  ring(x, y, "#ffffff", 9 + Math.min(12, combo / 5));
-  steam(-24, 140, 1);
-  if (combo % 5 === 0) add("coin", x, y, { vx: spread(50), vy: -80, g: 260, life: 0.7 });
-  if ([25, 50, 100, 200, 300].includes(combo)) {
-    pop(combo + " COMBO!", 0, 92, "#ffe45e", 2);
-    confetti(0, 96, 24);
-    buzz(25);
-    jolt(2);
-    sfx.perfect(combo / 25);
-  }
-  sfx.tap(combo);
+  if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.008);
+  const { paid, cup } = tapBrew();
+  pop("+" + cash(paid), x, y - 10, "#ffffff");
+  ring(x, y, "#ffffff", 9);
+  if (cup) {
+    const at = inside() ? [27, 166] : [-27, 166];
+    sparks(at[0], at[1], 6);
+    steam(at[0], at[1] - 8, 2);
+    sfx.cup();
+  } else sfx.tap(combo);
   buzz(6);
 }
 function startRush() {
@@ -34,86 +31,53 @@ function startRush() {
   save.meter = 0;
   boost("rush", 3, 20 + perk("rush") * 8);
   count("rushes");
-  pop("COFFEE RUSH!", 0, 84, "#ffe45e", 2);
-  pop("EVERYTHING ×3", 0, 104, "#ffffff");
-  confetti(-40, 120, 24, 130);
-  confetti(40, 120, 24, 130);
-  jolt(5);
+  lastCheer = performance.now();
+  pop("COFFEE RUSH!", 0, 92, "#ffe45e", 2);
+  pop("All sales ×3", 0, 112, "#ffffff");
   sfx.rush();
-  buzz([20, 40, 20, 40, 60]);
+  buzz([20, 40, 20]);
   persist();
 }
 
 function beanArt(x, y) {
-  cached("golden", x, y, [-8, -8, 17, 17], () =>
-    sprite([
-      ".....ooooo.....",
-      "...ooyyyyyoo...",
-      "..oywwwyykyyo..",
-      ".oywwwyykkyyyo.",
-      ".oywwyykkyyyao.",
-      "oywwyykkyyyyaao",
-      "oywyyykkyyyyaao",
-      "oyyyyykyyyyyaao",
-      "oyyyykkyyyyaaao",
-      ".oyyykyyyyaaao.",
-      ".oyykkyyyaaaao.",
-      "..oykyyaaaaao..",
-      "...ooaaaaaoo...",
-      ".....ooooo.....",
-    ], -7, -7, { y: "#ffd23f", w: "#fff8c4", a: "#e89a24", k: "#a8621c" }));
+  stamp("golden", x, y, [-11, -11, 23, 23], (m) =>
+    m.ball(0, 0, 7.4, 9.4, "#ffc93c", { tilt: 0.6, gloss: 1 }).next().limb(3.6, -6, 1, 0, 0, 1.2, "#a8621c").limb(0, 0, 1.2, -3.6, 6, 1, "#a8621c"));
 }
 function goldenAt(now) {
-  const k = (now - golden.born) / 13000;
-  return [golden.way * (k * (W + 40) - W / 2 - 20), 112 + Math.sin(k * 17) * 24, k];
+  const k = (now - golden.born) / 15000;
+  return [golden.way * (k * (W + 40) - W / 2 - 20), 122 + Math.sin(k * 9) * 14, k];
 }
 function updateGolden(now) {
   if (golden && goldenAt(now)[2] > 1) golden = null;
-  if (golden || home || menu || now < nextGolden) return;
+  if (golden || home || menu || panel || !unlocked("golden") || now < nextGolden) return;
   golden = { born: now, way: Math.random() < 0.5 ? 1 : -1 };
-  nextGolden = now + 13000 + (65 + Math.random() * 75) * 1000 * 0.82 ** perk("luck");
+  nextGolden = now + 15000 + (170 + Math.random() * 80) * 1000 * 0.82 ** perk("luck");
   sfx.shiny();
 }
 function paintGolden(now) {
   if (!golden) return;
-  const [x, y] = goldenAt(now);
+  const [x, y] = goldenAt(now),
+    label = textImage("Tap me!", "#ffe45e");
   glow(x, y, 26, "#ffe45eaa");
-  for (let i = 0; i < 4; i++) {
-    const a = now / 420 + (i * Math.PI) / 2;
-    sparkle(x + Math.cos(a) * 15, y + Math.sin(a) * 13, "#fff6a8", 1 + (i % 2));
-  }
-  beanArt(x, y + Math.sin(now / 130));
-  if (Math.random() < 0.2) add("spark", x + spread(8), y + spread(6), { vy: 14, life: 0.6, color: "#ffe45e" });
+  beanArt(x, y + Math.sin(now / 200) * 1.5);
+  sparkle(x + Math.cos(now / 420) * 14, y + Math.sin(now / 420) * 12, "#fff6a8", 1);
+  c.drawImage(label, Math.round(x - label.width / 2), Math.round(y + 13));
 }
+// Always the same prize, so you always know what you're chasing.
+const goldenPrize = () => Math.max(100, perSecond() * 120);
 function catchGolden() {
-  const [x, y] = goldenAt(performance.now());
+  const [x, y] = goldenAt(performance.now()),
+    won = goldenPrize();
   golden = null;
   count("goldens");
-  confetti(x, y, 36, 120);
-  ring(x, y, "#ffe45e", 40);
-  jolt(4);
+  gainCash(won);
+  sparks(x, y, 12, "#ffe45e");
+  ring(x, y, "#ffe45e", 30);
+  coinStream([x, y], "#cash", 8);
+  pop("Golden bean!", 0, 92, "#ffe45e", 2);
+  pop("+" + cash(won), 0, 112, "#c9ff9a");
   sfx.fanfare();
   buzz([15, 25, 40]);
-  const roll = Math.random();
-  let title, note;
-  if (roll < 0.42) {
-    const won = Math.max(40, perSecond() * 90);
-    gainCash(won);
-    coinStream([x, y], "#cash", 22);
-    [title, note] = ["JACKPOT!", "+" + cash(won)];
-  } else if (roll < 0.72) {
-    boost("gold", 7, 13);
-    [title, note] = ["FRENZY!", "EVERYTHING ×7"];
-  } else if (roll < 0.9) {
-    save.meter = 1;
-    [title, note] = ["FULL STEAM!", "RUSH IS READY"];
-  } else {
-    save.dp += 1;
-    coinStream([x, y], "#dream", 1, "dream");
-    [title, note] = ["WISH!", "+1 DREAM POINT"];
-  }
-  pop(title, 0, 84, "#ffe45e", 2);
-  pop(note, 0, 104, "#ffffff");
   persist();
 }
 
@@ -121,74 +85,37 @@ function petCat() {
   mochi.hop = 1;
   if (mochi.mood === "nap") Object.assign(mochi, { mood: "sit", until: performance.now() / 1000 + 5 });
   count("pets");
-  hearts(mochi.x, mochi.y - 10, 4);
-  save.meter = Math.min(1, save.meter + 0.01);
+  hearts(mochi.x, mochi.y - 16, 3);
   sfx.purr();
-  buzz([8, 30, 8, 30, 8]);
+  buzz([8, 30, 8]);
 }
-const giftReady = () => stat("cups") >= save.nextGift;
-function openGift() {
-  // The next box comes after about four minutes of sales.
-  save.nextGift = stat("cups") + Math.ceil(Math.max(40, cupsPerSecond() * 240));
-  const won = Math.max(15, perSecond() * 60);
-  gainCash(won);
-  coinStream([mochi.x, mochi.y - 12], "#cash", 16);
-  confetti(mochi.x, mochi.y - 12, 30);
-  pop("MOCHI FOUND " + cash(won), 0, 150, "#ffe45e");
-  sfx.fanfare();
-  buzz([15, 30, 15]);
-  count("gifts");
-  persist();
-}
-function paintGift(s) {
-  if (!giftReady()) return;
-  const y = mochi.y - 20 + Math.round(Math.sin(s * 4) * 2);
-  glow(mochi.x, y, 20, "#fff466d9");
-  cached("gift", mochi.x, y, [-9, -9, 19, 19], () =>
-    sprite([
-      "...oo.oo...",
-      "..oyooyo...",
-      "...oyyo....",
-      "oooooooooo.",
-      "orrwyyrrro.",
-      "oooooooooo.",
-      ".orwyyrro..",
-      ".orwyyrro..",
-      ".orwyyrro..",
-      ".oooooooo..",
-    ], -8, -9, { r: "#f54b56" }, 1.7));
-  sparkle(mochi.x - 13, y + Math.cos(s * 6) * 5, cream, 2);
-  sparkle(mochi.x + 13, y + Math.sin(s * 6) * 6, cream, 2);
-}
-
 function finishOrder() {
   const prize = claimOrder();
-  if (!prize) return;
+  if (!prize) return notice("Sell " + short(save.order.goal - save.order.got) + " more cups to fill this order");
   const from = spotOf("#order");
-  coinStream(from, "#cash", 18);
+  coinStream(from, "#cash", 8);
   if (prize.dp) coinStream(from, "#dream", 1, "dream");
-  pop("+" + cash(prize.cash), from[0] + 24, from[1] + 24, "#c9ff9a", 1);
-  confetti(from[0], from[1], 24);
+  pop("Order paid! +" + cash(prize.cash), 0, 112, "#c9ff9a");
+  lastCheer = performance.now();
   sfx.fanfare();
   buzz([12, 24, 12]);
   persist();
+  hudNow();
 }
-function collectAll(quiet = false) {
-  if (!save.jar) return;
-  const big = save.jar / Math.max(1, perSecond()),
-    won = collect();
-  const n = Math.min(26, 5 + Math.floor(big));
-  if (!menu && !home && !panel) {
-    coinStream(spotOf("#collect"), "#cash", quiet ? 3 : n);
-    if (!quiet) pop("+" + cash(won), spotOf("#collect")[0], spotOf("#collect")[1] - 18, "#c9ff9a", big > 20 ? 2 : 1);
-  }
-  if (!quiet) {
-    sfx.coin();
-    buzz(big > 20 ? [10, 20, 20] : 10);
-    bump("#collect");
-    persist();
-  }
+// Features join one at a time, with a moment to settle in between.
+function introduce() {
+  if (menu || home || panel || pouring || latte || !$("#wipe").hidden) return;
+  if (performance.now() - lastIntro < 45000 || performance.now() - lastCheer < 2200) return;
+  const next = features.find(([id, when]) => !unlocked(id) && when());
+  if (!next) return;
+  lastIntro = performance.now();
+  unlockFeature(next[0]);
+  shownFeature = next;
+  openPanel("New!");
+  sfx.shiny();
+  persist();
 }
+let shownFeature = features[0];
 
 // Local calendar day, so the treat resets at midnight where you live.
 const dayKey = (offset = 0) => {
@@ -196,7 +123,7 @@ const dayKey = (offset = 0) => {
   d.setDate(d.getDate() + offset);
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 };
-const treatReady = () => stat("cups") > 60 && save.daily.day !== dayKey();
+const treatReady = () => unlocked("goals") && stat("cups") > 60 && save.daily.day !== dayKey();
 const treats = [
   ["10 min of sales", 600], ["1 Dream Point", 0, 1], ["20 min of sales", 1200], ["2 Dream Points", 0, 2],
   ["30 min of sales", 1800], ["3 Dream Points", 0, 3], ["1 hour + 5 Dream Points", 3600, 5],
@@ -209,8 +136,8 @@ function takeTreat() {
   if (seconds) gainCash(Math.max(100, perSecond() * seconds));
   save.dp += dp;
   closePanel();
-  confetti(0, 170, 50, 130);
-  if (seconds) coinStream([0, 170], "#cash", 24);
+  confetti(0, 170, 24, 110);
+  if (seconds) coinStream([0, 170], "#cash", 10);
   if (dp) coinStream([0, 170], "#dream", dp, "dream");
   pop("DAY " + n + "!", 0, 130, "#ffe45e", 2);
   sfx.fanfare();
@@ -220,11 +147,12 @@ function takeTreat() {
 // One nudge at a time, and never again once you've done it.
 function coachStep() {
   if (panel || home || menu) return null;
-  if (stat("taps") < 6 && stat("cups") < 60) return ["Tap your cart to brew!", null];
-  if (!save.life && save.jar >= 4) return ["Collect your earnings", "#collect"];
-  if (!stat("bought") && save.cash >= costOf(0)) return ["Spend it on an upgrade", "#nav-upgrade"];
-  if (!stat("perfect") && stat("bought") > 4 && stat("coached") < 3) return ["Hold, then let go in the green", "#pour"];
-  if (!stat("rushes") && save.meter >= 1) return ["Rush is ready!", "#rush"];
+  if (stat("taps") < 8) return ["Tap to brew coffee", null];
+  if (!owned(0) && save.cash >= costOf(0)) return ["Buy your first machine", "#next"];
+  if (stat("bought") < 4 && nextUp && save.cash >= nextUp.cost) return ["Buy what’s next", "#next"];
+  if (unlocked("pour") && !stat("perfect") && stat("coached") < 3) return ["Hold, then let go in the green", "#pour"];
+  if (unlocked("rush") && !stat("rushes") && save.meter >= 1 && !inRush()) return ["Rush is ready!", "#rush"];
+  if (unlocked("order") && !stat("orders") && save.order.got >= save.order.goal) return ["Tap the card to get paid", "#order"];
   return null;
 }
 let coachText = "";
@@ -238,19 +166,20 @@ function coach() {
     el.hidden = !text;
   }
   if (!step) return;
-  const [x, y] = step[1] ? toClient(...spotOf(step[1])) : toClient(0, 122),
+  const under = step[1] === "#order";
+  el.classList.toggle("under", under);
+  const [x, y] = step[1] ? toClient(...spotOf(step[1])) : toClient(0, 126),
     half = el.offsetWidth / 2 + 8;
   el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + "px";
-  el.style.top = (step[1] ? $(step[1]).getBoundingClientRect().top : y) + "px";
+  el.style.top = (step[1] ? $(step[1]).getBoundingClientRect()[under ? "bottom" : "top"] : y) + "px";
 }
 const notices = [];
 function notice(text, picture = "") {
   if (menu) return;
   notices.push([text, picture]);
-  if (notices.length > 4) notices.shift();
+  if (notices.length > 2) notices.shift();
   if (notices.length === 1 && !$("aside").classList.contains("show")) nextNotice();
 }
-const hint = (text) => notice(text);
 function nextNotice() {
   const el = $("aside"),
     next = notices.shift();

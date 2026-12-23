@@ -5,7 +5,7 @@ let pouring = null,
 const pourSpeed = 1900,
   sweet = [0.58, 0.8];
 const greenZone = () => [sweet[0] - perk("hand") * 0.03, sweet[1] + perk("hand") * 0.02];
-const pourMult = (streak) => 2 + Math.min(8, Math.max(0, streak - 1)) * 0.25;
+const pourMult = (streak) => 2 + Math.min(5, Math.max(0, streak - 1)) * 0.2;
 const pourProgress = () => (performance.now() - pouring.start) / pourSpeed;
 function startPour(id) {
   if (pouring || panel || menu || home) return;
@@ -26,25 +26,24 @@ function stopPour(id) {
     [from, to] = greenZone(),
     [x, y] = cupSpot();
   cancelPour();
-  if (progress < 0.12) return hint("Hold the button, release in the green");
+  if (progress < 0.12) return notice("Keep holding, then let go in the green");
   if (progress >= from && progress <= to) {
     save.streak++;
     count("perfect");
     save.stats.bestStreak = Math.max(stat("bestStreak"), save.streak);
     boost("pour", pourMult(save.streak), 25, 120);
-    save.meter = Math.min(1, save.meter + 0.12);
+    if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.12);
     latte = { art, at: performance.now(), good: true };
     ring(x, y, "#fff6c8", 44);
-    sparks(x, y, 12);
-    confetti(x, y, 26, 110);
+    sparks(x, y, 10);
     pop(["PERFECT!", "LOVELY!", "SILKY!", "WOW!", "FLAWLESS!"][Math.min(4, Math.floor((save.streak - 1) / 2))], x, y - 40, "#c9ff9a", 2);
-    pop(lattes[art][0] + (save.streak > 1 ? " · streak " + save.streak : ""), x, y + 37, "#ffffff");
+    pop("Sales ×" + short(pourMult(save.streak)) + " for a while", x, y + 40, "#ffffff");
     sfx.perfect(save.streak);
     buzz([12, 30, 24]);
-    jolt(2);
+    lastCheer = performance.now();
   } else if (progress <= 1) {
     save.streak = 0;
-    boost("pour", Math.max(1.5, save.boosts.pour?.until > Date.now() ? save.boosts.pour.mult : 0), 8, 120);
+    boost("pour", Math.max(1.3, save.boosts.pour?.until > Date.now() ? save.boosts.pour.mult : 0), 8, 120);
     latte = { art, at: performance.now(), fill: progress };
     pop(progress < from ? "A BIT SHORT" : "A BIT FULL", x, y - 38, "#ffe08a");
     sfx.fine();
@@ -56,7 +55,6 @@ function stopPour(id) {
     pop("SPLASH!", x, y - 38, "#ffb09a", 2);
     sfx.spill();
     buzz(40);
-    jolt(4);
   }
   persist();
 }
@@ -79,14 +77,10 @@ function paintPour() {
   c.save();
   if (latte) c.globalAlpha = Math.min(1, (1.25 - age) * 4);
   oval(x, y + 6, 37, 30, "#2b172433");
-  oval(x, y, 35 + pulse, 34 + pulse, "#5b3a3c");
-  oval(x, y, 34 + pulse, 33 + pulse, "#fff7e6");
-  oval(x, y + 1, 31, 30, "#eedcc0");
-  box(x + 23, y - 5, 14, 11, "#fffdf6", "#5b3a3c");
-  r(x + 26, y - 2, 7, 5, "#eedcc0");
-  oval(x, y, 25, 24, "#5b3a3c");
-  oval(x, y, 24, 23, "#fffdf6");
-  oval(x, y, 21, 20, "#4a261f");
+  stamp("latte cup", x, y - pulse, [-40, -40, 82, 82], (m) => {
+    m.ball(0, 0, 34, 33, "#8fc0a4", { soft: 0.8 }).next().ball(0, 1, 28, 27, "#a9d4ba", { soft: 0.5 });
+    m.next().limb(20, 0, 5, 35, 2, 4.4, "#fff6e6", { gloss: 1 }).next().ball(0, 0, 25, 24, "#fff6e6", { soft: 0.9 }).next().ball(0, 0, 21, 20, "#4a261f", { level: 3 });
+  });
   const fill = Math.min(1, progress / 0.62);
   oval(x, y, Math.round(8 + 12 * fill), Math.round(7 + 12 * fill), "#8a4b34");
   oval(x, y, Math.round(6 + 11 * fill), Math.round(5 + 11 * fill), "#b0693f");
@@ -121,12 +115,8 @@ function paintPour() {
     }
     // The jug
     const jx = x + 15, jy = y - 40;
-    line(jx - 9, jy + 7, x + Math.sin(performance.now() / 130) * 4, y - 2, "#fff8ea", 3);
-    for (let i = 0; i < 15; i++) r(jx - 9 + i * 0.5, jy - 9 + i, 20 - i * 0.2, 1, i < 2 ? "#eef4f8" : "#b9c5cf");
-    r(jx - 11, jy + 3, 6, 4, "#dfe8ee");
-    r(jx + 10, jy - 5, 5, 2, "#8795a3");
-    r(jx + 13, jy - 5, 2, 9, "#8795a3");
-    r(jx - 5, jy - 7, 2, 11, "#ffffff");
+    line(jx - 10, jy + 5, x + Math.sin(performance.now() / 130) * 3, y - 2, "#fff8ea", 3);
+    stamp("jug", jx, jy, [-16, -20, 36, 34], (m) => m.limb(11, -8, 1.6, 16, 0, 1.6, "#8a95a6").limb(16, 0, 1.6, 10, 6, 1.6, "#8a95a6").next().limb(6, -8, 8, 1, 3, 9, "#c3cdd8", { gloss: 1 }).limb(-3, -4, 5, -11, 3, 1.6, "#c3cdd8").next().ball(4, -13, 7, 2.4, "#fff8ea", { tilt: 0.4 }));
   }
   c.restore();
 }

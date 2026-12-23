@@ -79,6 +79,7 @@ const sfx = {
     voice(sfxBus, step(Math.min(14, Math.floor(combo / 3)) - 3), at, 0.16, 0.085, "triangle");
     hiss(sfxBus, at, 0.035, 0.035, "bandpass", 2400);
   },
+  cup: () => (tone(784, 0.14, 0, "triangle", 0.07), tone(1175, 0.24, 0.07, "sine", 0.06)),
   sale: () => (tone(988, 0.1, 0, "sine", 0.026), tone(1319, 0.16, 0.06, "sine", 0.026)),
   coin: (n = 0) => {
     tone(1047 * 1.06 ** Math.min(n, 14), 0.1, 0, "square", 0.018);

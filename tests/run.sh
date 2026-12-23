@@ -10,7 +10,7 @@ export GAME_URL=http://localhost:$PORT
 logs=$(mktemp -d)
 names=(play journey saves update balance)
 for name in "${names[@]}"; do
- if [ "$name" = balance ]; then node balance.js 0.5 >"$logs/$name" 2>&1 &
+ if [ "$name" = balance ]; then node balance.js >"$logs/$name" 2>&1 &
  else timeout 120 "${PYTHON:-python3}" "$name.py" >"$logs/$name" 2>&1 & fi
  jobs+=($!)
 done

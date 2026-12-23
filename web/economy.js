@@ -1,23 +1,24 @@
 // Save data and every formula. No drawing and no DOM in here, so
 // tests/balance.js can run it headless.
-const key = "origin.v2",
-  oldKey = "origin.v1";
+const key = "origin.v3",
+  oldKeys = ["origin.v2", "origin.v1"];
 function fresh() {
   return {
-    v: 2,
+    v: 3,
     cash: 0,
     run: 0,
     life: 0,
     dp: 0,
     beans: 0,
     allBeans: 0,
-    lv: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    lv: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    kettle: 0,
+    brew: 0,
     timers: Array(10).fill(0),
     recipes: [],
     shop: 0,
     staff: 0,
     rank: 0,
-    collector: 0,
     open: 0,
     cafe: 0,
     place: 0,
@@ -30,7 +31,7 @@ function fresh() {
     meter: 0,
     boosts: {},
     streak: 0,
-    order: { n: 0, goal: 8, got: 0 },
+    order: { n: 0, goal: 25, got: 0 },
     visits: {},
     items: [],
     wear: [0],
@@ -39,9 +40,8 @@ function fresh() {
     coat: 0,
     claimed: [],
     stats: {},
-    nextGift: 25,
     daily: { day: "", n: 0 },
-    seen: 0,
+    intros: [],
     sky: "auto",
     sound: true,
     music: true,
@@ -51,34 +51,20 @@ function fresh() {
 const stat = (name) => save.stats[name] || 0;
 const count = (name, n = 1) => (save.stats[name] = stat(name) + n);
 
-// v1 carts keep their machines, renovations, room and money.
-function migrate(old) {
+// Version 3 rebalanced everything, so older carts start again from the first
+// cup. What they had collected for the room and the wardrobe comes along.
+function carryOver(old) {
   const s = fresh();
-  s.cash = s.run = s.life = old.cash || 0;
-  s.dp = old.dp || 0;
-  for (const i of [0, 1, 3, 5, 6]) if (i <= old.main) s.lv[i] = 10;
-  for (const i of old.side || []) s.lv[i] = 10;
-  s.shop = old.shop ?? 10;
-  s.staff = old.staff || 0;
-  s.rank = old.rank || 0;
-  s.cafe = old.cafe || 0;
-  if ((old.mods || []).includes("Milk")) s.recipes.push(6);
-  if ((old.mods || []).includes("Ice")) s.recipes.push(4);
-  s.open = old.cafe || (s.shop >= 12 && s.rank >= 5 && s.staff >= 4) ? 1 : 0;
-  s.items = [...(old.items || [])];
-  s.sound = old.sound !== false;
-  s.stats = { cups: old.count || 0, orders: old.orders || 0, opened: s.open };
-  s.order.n = old.orders || 0;
-  s.nextGift = s.stats.cups + 25;
-  s.jar = Object.values({ ...old.tray, a: 0 }).reduce((n, x) => n + (x.cents || 0), 0) / 100 +
-    Object.values(old.receipts || {}).reduce((n, x) => n + (x.cents || 0), 0) / 100;
-  s.time = old.time || Date.now();
-  return s;
+  s.dp = Math.max(0, +old.dp || 0);
+  for (const k of ["items", "wear", "coats"]) if (Array.isArray(old[k])) s[k] = [...old[k]];
+  for (const k of ["apron", "coat"]) s[k] = +old[k] || 0;
+  for (const k of ["sound", "music", "buzz"]) s[k] = old[k] !== false;
+  return revive(JSON.stringify(s));
 }
 // Never let a damaged or hand-edited save break the game.
 function revive(text) {
   const data = JSON.parse(text);
-  if (!data || data.v !== 2 || !Array.isArray(data.lv)) throw Error("Not a save");
+  if (!data || data.v !== 3 || !Array.isArray(data.lv)) throw Error("Not a save");
   const base = fresh(),
     s = Object.assign(fresh(), data);
   for (const k of Object.keys(base)) {
@@ -89,6 +75,9 @@ function revive(text) {
   s.lv = base.lv.map((n, i) => Math.max(n, Math.floor(+s.lv[i]) || 0));
   s.timers = base.timers.map((n, i) => +s.timers[i] || 0);
   s.place = Math.min(places.length - 1, Math.max(0, Math.floor(s.place)));
+  s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
+  s.brew = Math.max(0, Math.min(tapsPerCup - 1, Math.floor(s.brew)));
+  s.intros = s.intros.filter((id) => features.some((f) => f[0] === id));
   s.shop = Math.min(improvements.length, s.shop);
   s.rank = Math.min(5, s.rank);
   s.staff = Math.min(4, s.staff);
@@ -106,6 +95,7 @@ function revive(text) {
   if (!["auto", "day", "dusk", "night"].includes(s.sky)) s.sky = "auto";
   return s;
 }
+const tapsPerCup = 5;
 function load() {
   try {
     const now = localStorage.getItem(key);
@@ -113,10 +103,11 @@ function load() {
   } catch (e) {
     localStorage.setItem(key + ".broken", localStorage.getItem(key));
   }
-  try {
-    const old = JSON.parse(localStorage.getItem(oldKey));
-    if (old) return migrate(old);
-  } catch (e) {}
+  for (const k of oldKeys)
+    try {
+      const old = JSON.parse(localStorage.getItem(k));
+      if (old) return carryOver(old);
+    } catch (e) {}
   return fresh();
 }
 let save = load();
@@ -132,13 +123,13 @@ const met = () => Object.keys(save.visits).length;
 
 function shopMult() {
   return (
-    1.15 ** save.shop * (1 + save.staff) * (1 + save.rank * 0.5) *
-    (save.open ? 3 : 1) * 1.5 ** save.cafe
+    1.1 ** save.shop * (1 + save.staff * 0.5) * (1 + save.rank * 0.25) *
+    (save.open ? 2 : 1) * 1.4 ** save.cafe
   );
 }
 function lifeMult() {
   return (
-    1.5 ** perk("blend") * (1 + save.allBeans * 0.1) * places[save.place][2] *
+    1.5 ** perk("blend") * (perk("tips") ? 1.25 : 1) * (1 + save.allBeans * 0.1) * places[save.place][2] *
     (1 + allHearts() * 0.02) * (1 + save.items.length * 0.05) *
     (1 + save.claimed.length * 0.02)
   );
@@ -147,14 +138,14 @@ const mult = () => shopMult() * lifeMult();
 function cupPrice(i) {
   return (
     stations[i][3] * (perk("mile") ? 2.2 : 2) ** milestoneCount(save.lv[i]) *
-    (save.recipes.includes(i) ? 3 : 1) * mult()
+    (save.recipes.includes(i) ? 2 : 1) * mult()
   );
 }
 const stationRate = (i) => (save.lv[i] * cupPrice(i)) / stations[i][2];
 const perSecond = () => stations.reduce((n, _, i) => n + (owned(i) ? stationRate(i) : 0), 0);
 const cupsPerSecond = () => stations.reduce((n, s, i) => n + save.lv[i] / s[2], 0);
 
-const boostKinds = ["pour", "rush", "gold"];
+const boostKinds = ["pour", "rush"];
 function boostNow(now = Date.now()) {
   return boostKinds.reduce(
     (m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
@@ -191,7 +182,7 @@ function affordable(i, cash = save.cash) {
   return Math.max(0, n && costOf(i, n) > cash ? n - 1 : n);
 }
 const visibleStation = (i) => i < 8 || save.open;
-const recipeCost = (i) => stations[i][4] * 90 * machineScale();
+const recipeCost = (i) => stations[i][4] * 40 * machineScale();
 const perkCost = (p) => Math.ceil(p[4] * p[5] ** perk(p[0]));
 
 function gainCash(n) {
@@ -201,8 +192,10 @@ function gainCash(n) {
 }
 function sellCups(n) {
   count("cups", n);
-  save.order.got = Math.min(save.order.goal, save.order.got + n);
+  if (unlocked("order")) save.order.got = Math.min(save.order.goal, save.order.got + n);
 }
+// Away from the cart, the machines run at half speed.
+const awayShare = () => 0.5 + perk("night") * 0.25;
 // Finished brews become stock for the queue. Away sales are paid straight in.
 function earn(offline = false) {
   const now = Date.now(),
@@ -210,7 +203,7 @@ function earn(offline = false) {
     seconds = (now - from) / 1000;
   save.time = now;
   if (!seconds) return 0;
-  const extra = boostOver(from, now) * (offline ? 1 + perk("night") * 0.5 : 1);
+  const extra = boostOver(from, now) * (offline ? awayShare() : 1);
   let total = 0;
   stations.forEach(([, drink, period], i) => {
     if (!owned(i)) return;
@@ -237,25 +230,44 @@ function serveOne() {
   const { n, v } = save.stock[drink];
   delete save.stock[drink];
   sellCups(n);
-  save.jar += v;
+  gainCash(v);
   return { drink, n, paid: v };
 }
+// Only earnings from time away wait in the jar.
 function collect() {
   const n = save.jar;
   save.jar = 0;
   gainCash(n);
   return n;
 }
-const tapValue = () => (1 + perSecond() * 0.12) * 2 ** perk("fingers") * boostNow();
+// A tap pays at once. Every fifth one finishes a cup, which a guest buys.
+const tapValue = () => (2 ** save.kettle * lifeMult() + perSecond() * 0.03) * 2 ** perk("fingers") * boostNow();
+function tapBrew() {
+  const paid = tapValue();
+  gainCash(paid);
+  save.brew++;
+  if (save.brew < tapsPerCup) return { paid, cup: false };
+  save.brew = 0;
+  const item = (save.stock["Black Coffee"] ??= { n: 0, v: 0 });
+  item.n++;
+  item.v += paid * 3;
+  return { paid, cup: true };
+}
 
+// The regular behind each order, always someone you've met.
+function guestFor(n) {
+  const known = Object.keys(save.visits);
+  return known.length ? +known[(n * 7) % known.length] : 0;
+}
 function orderReward() {
   const n = save.order.n;
   return {
-    name: orderNames[n % orderNames.length],
-    cash: Math.max(15 + n * 10, perSecond() * 75) * 2 ** perk("word"),
+    cash: Math.max(100, perSecond() * 60) * 2 ** perk("word"),
+    who: guestFor(n),
     dp: n % 5 === 4 ? 1 : 0,
   };
 }
+const orderSize = (n) => Math.ceil(Math.max(25, cupsPerSecond() * (210 + (n % 4) * 30)) / 5) * 5;
 function claimOrder() {
   if (save.order.got < save.order.goal) return null;
   const prize = orderReward();
@@ -263,20 +275,20 @@ function claimOrder() {
   save.dp += prize.dp;
   count("orders");
   const n = save.order.n + 1;
-  // Sized to take about a minute and a half at the current pace.
-  save.order = { n, got: 0, goal: Math.ceil(Math.max(8 + n * 3, cupsPerSecond() * (60 + (n % 5) * 15))) };
+  // Sized to take about four minutes at the current pace.
+  save.order = { n, got: 0, goal: orderSize(n) };
   return prize;
 }
 
 // Every move is to a busier town: shop prices and bean targets scale up with it.
 let townStep = 18,
-  machineStep = 2.5;
+  machineStep = 6;
 // The climb eases after the fifth town so there is always a next one.
 const easing = () => Math.min(4, save.trips) + Math.max(0, save.trips - 4) * 0.6;
 const townScale = () => townStep ** easing();
 const machineScale = () => machineStep ** easing();
 const shopPrice = (n) => n * townScale();
-const beanUnit = () => 400e9 * townScale();
+const beanUnit = () => 1.5e12 * townScale();
 const beanYield = () => 4 + save.trips * 3;
 const beansFor = (run) => Math.floor((run / beanUnit()) ** 0.36 * beanYield());
 const pendingBeans = () => (save.open ? beansFor(save.run) : 0);
@@ -292,12 +304,11 @@ function travel(place) {
   save.place = place;
   if (!save.towns.includes(place)) save.towns.push(place);
   const base = fresh();
-  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "stock", "jar", "boosts", "meter"])
+  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "stock", "jar", "boosts", "meter", "kettle", "brew"])
     save[k] = base[k];
-  save.collector = perk("tips");
   save.shop = Math.min(12, perk("blue") * 3);
-  save.lv = base.lv.map((n, i) => (i <= perk("seed") * 1.5 && perk("seed") ? 5 * perk("seed") + 5 : n));
-  save.order = { n: save.order.n, got: 0, goal: 10 };
+  save.lv = base.lv.map((n, i) => (i <= perk("seed") * 1.5 && perk("seed") ? 5 * perk("seed") + 5 : i ? 0 : 1));
+  save.order = { n: save.order.n, got: 0, goal: orderSize(0) };
   save.time = Date.now();
   return won;
 }
@@ -318,9 +329,78 @@ function measure(name) {
 const goalDone = (i) => measure(goals[i][2]) >= goals[i][3];
 const claimable = () => goals.filter((_, i) => !save.claimed.includes(i) && goalDone(i)).length;
 
+// Everything there is to buy except machine levels, cheapest first.
+function cartUpgrades() {
+  const list = [],
+    put = (id, name, desc, cost, buy, gain) => list.push({ id, name, desc, cost, buy, gain });
+  const next = kettleNames[save.kettle + 1];
+  if (next && owned(0))
+    put("kettle", next[0], "Taps pay ×2", next[1] * machineScale(), () => save.kettle++, () => tapPace() * 2 ** save.kettle * lifeMult());
+  if (!owned(0)) return list;
+  if (improvements[save.shop] && save.lv[0] >= 5) {
+    const [name, cost] = improvements[save.shop];
+    put("shop", name, "Renovation " + (save.shop + 1) + " of 12 · all sales +10%", shopPrice(cost), () => {
+      save.shop++;
+      save.stats.reno = Math.max(stat("reno"), save.shop);
+    }, () => perSecond() * 0.1);
+  }
+  if (staffCosts[save.staff] && owned(1))
+    put("staff", save.staff ? "Train your barista" : "Hire a barista", "All sales ×" + (1 + save.staff * 0.5) + " → ×" + (1.5 + save.staff * 0.5), shopPrice(staffCosts[save.staff]), () => save.staff++, () => (perSecond() * 0.5) / (1 + save.staff * 0.5));
+  if (owned(5) && save.rank < 5)
+    put("rank", "Canopy star " + (save.rank + 1), "New trim colour · all sales ×" + (1 + save.rank * 0.25) + " → ×" + (1.25 + save.rank * 0.25), shopPrice(rankCosts[save.rank]), () => save.rank++, () => (perSecond() * 0.25) / (1 + save.rank * 0.25));
+  recipes.forEach(([name, drink], i) => {
+    if (save.lv[i] >= 10 && !save.recipes.includes(i)) put("recipe" + i, name, drink + " pays ×2", recipeCost(i), () => save.recipes.push(i), () => stationRate(i));
+  });
+  if (!save.open && save.shop >= 12)
+    put("open", "Open Origin Coffee", "Move indoors! All sales ×2, two new machines and new towns", shopPrice(openCost), () => {
+      save.open = 1;
+      save.stats.opened = 1;
+    }, () => perSecond());
+  if (save.open && fittings[save.cafe])
+    put("cafe", fittings[save.cafe][0], "Shop fitting " + (save.cafe + 1) + " of 6 · all sales ×1.4", shopPrice(fittings[save.cafe][1]), () => save.cafe++, () => perSecond() * 0.4);
+  return list.sort((a, b) => a.cost - b.cost);
+}
+// How fast people tap once they settle in, for judging what is worth buying.
+const tapPace = () => 2;
+function levelGain(i, n = 1) {
+  const now = stationRate(i);
+  save.lv[i] += n;
+  const then = stationRate(i);
+  save.lv[i] -= n;
+  return then - now;
+}
+// The one purchase that pays off soonest, counting the time to save up for it.
+// The big button under the cart always offers this.
+function bestBuy() {
+  if (!owned(0)) return { id: "station0", station: 0, cost: costOf(0), gain: 1 };
+  const income = perSecond() + tapPace() * tapValue() / boostNow(),
+    options = cartUpgrades().map((u) => ({ id: u.id, cost: u.cost, gain: u.gain() }));
+  stations.forEach((_, i) => {
+    if (!visibleStation(i) || (i && !owned(i - 1))) return;
+    const lv = save.lv[i],
+      cost = costOf(i);
+    let gain = levelGain(i);
+    // Count a share of the next doubling, so nobody stalls one level short.
+    const to = nextMilestone(lv);
+    if (lv && to) gain = Math.max(gain, (levelGain(i, to - lv) / costOf(i, to - lv)) * cost);
+    options.push({ id: "station" + i, station: i, cost, gain });
+  });
+  const score = (o) => o.cost / income + o.cost / Math.max(1e-9, o.gain);
+  return options.sort((a, b) => score(a) - score(b))[0];
+}
+// Which features the player has reached. Once in, always in.
+const has = (i) => save.items.includes(i);
+const unlocked = (id) => save.intros.includes(id);
+function unlockFeature(id) {
+  save.intros.push(id);
+  // Orders start counting from here, sized to the pace you've reached.
+  if (id === "order") save.order = { n: 0, got: 0, goal: orderSize(0) };
+}
+
 const units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
 function short(n) {
-  if (n < 1000) return n < 100 && n % 1 > 0.004 ? n.toFixed(2) : String(Math.floor(n + 0.0001));
+  if (n < 10) return String(Math.floor(n * 10 + 1e-6) / 10);
+  if (n < 1e5) return String(Math.floor(n + 0.0001)).replace(/\B(?=(\d{3})+$)/g, ",");
   let e = Math.min(units.length - 1, Math.floor(Math.log10(n) / 3)),
     m = n / 1000 ** e;
   if (m >= 1000 && e < units.length - 1) (m /= 1000), e++;

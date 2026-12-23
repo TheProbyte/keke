@@ -116,5 +116,5 @@ function logo() {
     ) / devicePixelRatio,
   );
   $("#brand").innerHTML =
-    wordmark("Keke’s", unit, true) + wordmark("Origin", unit, true);
+    wordmark("Origin", unit * 1.5, true);
 }

@@ -66,7 +66,7 @@ public final class Updates {
 
     private void run(JSONObject release) {
         busy = true;
-        AlertDialog progress = dialog("Keke’s Origin", release == null
+        AlertDialog progress = dialog("Origin", release == null
                 ? "Checking GitHub for updates…" : "Downloading and verifying the update…")
                 .setCancelable(false).show();
         new Thread(() -> {
@@ -136,7 +136,7 @@ public final class Updates {
 
     private void install() {
         if (!app.getPackageManager().canRequestPackageInstalls()) {
-            dialog("Allow updates from Keke’s Origin",
+            dialog("Allow updates from Origin",
                     "In Android settings, allow installs from this app. Come back here and tap Install.")
                     .setPositiveButton("Settings", (d,i) -> {
                         if (launch(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

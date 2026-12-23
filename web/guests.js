@@ -9,15 +9,15 @@ function openShop() {
   nextArrival = 0;
   lastSale = -1e4;
 }
-// New faces turn up as you serve. Each town brings three of its own.
+// New faces turn up slowly as you serve. Each town brings three of its own.
 function guestPool() {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
     plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0),
     locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place);
   return [
-    ...plazaFolk.slice(0, 4 + Math.floor(Math.sqrt(visits / 5))),
-    ...locals.slice(0, here ? 1 + Math.floor(Math.sqrt(here / 25)) : 1),
+    ...plazaFolk.slice(0, 2 + Math.floor(Math.sqrt(visits / 5))),
+    ...locals.slice(0, here ? 1 + Math.floor(Math.sqrt(here / 40)) : 1),
   ];
 }
 function nextGuest() {
@@ -29,111 +29,101 @@ function nextGuest() {
   return (lastGuest = from[Math.floor(Math.random() * from.length)]);
 }
 const inRush = () => save.boosts.rush?.until > Date.now();
+// One guest at a time to begin with; a real line only once there's a menu.
+const lineSize = () => {
+  const kinds = save.lv.filter(Boolean).length;
+  return (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0);
+};
+const walkSpeed = () => (inRush() ? 62 : 34);
+const stepLength = 20;
 function updateGuests(t, dt) {
-  const hot = inRush(),
-    pace = dt * 1000 * (hot ? 0.17 : 0.075),
-    lanes = hot ? 4 : Math.min(3, 1 + save.lv.filter(Boolean).length),
-    ready = Object.keys(save.stock).length;
-  guestClock += dt * (hot ? 1.8 : 1);
-  if (t >= nextArrival && waiting.length < lanes) {
-    waiting.push({ id: nextGuest(), n: Math.random() * 6, x: Math.min(125, W / 2 + 14), readyAt: 0 });
-    nextArrival = t + (hot ? 260 : ready > 1 ? 950 : 1500);
+  const go = walkSpeed() * dt;
+  guestClock += dt;
+  if (t >= nextArrival && waiting.length < lineSize()) {
+    waiting.push({ id: nextGuest(), x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0 });
+    nextArrival = t + (inRush() ? 1100 : 3000);
   }
   const cafe = inside();
   waiting.forEach((person, i) => {
-    let stop = 6 + 31 * i;
+    let stop = 16 + 33 * i;
     if (cafe) {
       if (person.orderUntil && t >= person.orderUntil) person.ordered = true;
       const base = person.ordered ? pickup : register;
-      stop = Math.min(person.x, i ? Math.max(base, waiting[i - 1].x + 32) : base);
+      stop = Math.min(person.x, i ? Math.max(base, waiting[i - 1].x + 34) : base);
     }
-    person.x = Math.max(stop, person.x - pace);
+    const next = Math.max(stop, person.x - go);
+    // Steps follow the ground covered, so feet never slide.
+    person.stride += (person.x - next) / stepLength;
+    person.x = next;
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
-      if (person.x === register && !person.orderUntil) person.orderUntil = t + (hot ? 120 : 480);
-    } else if (!i && !person.walking && !person.readyAt) person.readyAt = t + (hot ? 60 : 320);
+      if (person.x === register && !person.orderUntil) person.orderUntil = t + (inRush() ? 300 : 900);
+    } else if (!i && !person.walking && !person.readyAt) person.readyAt = t + (inRush() ? 150 : 550);
   });
   const first = waiting[0];
   if (first?.readyAt && t >= first.readyAt) {
     const payment = serveOne();
     if (payment) {
       waiting.shift();
-      leaving.push({ ...first, drink: payment.drink, time: t });
+      leaving.push({ ...first, drink: payment.drink, time: t, from: first.x });
       welcomeGuest(first.id);
       sale(payment, first.x);
-      nextArrival = Math.min(nextArrival, t + 200);
     }
   }
-  while (leaving.length && t - leaving[0].time > 3000) leaving.shift();
+  for (const person of leaving) {
+    const age = t - person.time;
+    if (age < 700) continue;
+    // Every so often somebody can't wait and takes the first sip right away.
+    person.x -= go;
+    person.stride += go / stepLength;
+  }
+  while (leaving.length && leaving[0].x < -W / 2 - 24) leaving.shift();
 }
 function welcomeGuest(id) {
   const before = heartsOf(id),
     isNew = !save.visits[id];
   save.visits[id] = (save.visits[id] || 0) + 1;
   count("served" + save.place);
-  save.meter = Math.min(1, save.meter + 0.008);
+  if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.008);
   const after = heartsOf(id);
   if (after === before) return;
-  if (isNew) notice(regulars[id][0] + " is now a regular!", portrait(id));
-  else notice(regulars[id][0] + " · " + "♥".repeat(after), portrait(id));
-  if (!home && !panel) hearts(6, 205, 7);
-  sfx.shiny();
+  // Only the moments worth stopping for: a new face, or a true friend.
+  if (isNew) notice("New guest: " + regulars[id][0], portrait(id));
+  else if (after > 2) notice(regulars[id][0] + " " + "♥".repeat(after), portrait(id));
+  else return;
+  if (!home && !panel) hearts(16, 205, 3);
 }
-function sale({ paid, n }, x) {
+function sale({ paid }, x) {
   lastSale = performance.now();
-  if (home || menu) return;
-  if (panel && panel !== "Upgrade") return;
-  const at = [inside() ? pickup : x + 2, 178];
-  pop("+" + cash(paid), at[0], at[1] - 4, "#fff3a6");
+  if (home || menu || (panel && panel !== "Upgrade")) return;
+  pop("+" + cash(paid), x, guestY() - 62, "#c9ff9a");
   if (panel) return;
-  coinStream(at, "#collect", Math.min(4, 1 + Math.floor(Math.log10(n + 1) * 2)));
+  coinStream([x, guestY() - 40], "#cash", 1);
   sfx.sale();
 }
+const guestY = () => (inside() ? 256 : 252);
 function queue(t) {
-  const y = inside() ? 252 : 235;
+  const y = guestY();
   for (const person of leaving) {
     const age = t - person.time,
-      distance = Math.max(0, age - 380) * (inRush() ? 0.13 : 0.08);
-    guest(person.id, person.x - distance, y + Math.min(16, distance * 0.3), distance > 0, guestClock,
-      inside() && age < 380 ? null : person.drink, person.n);
+      far = Math.min(12, (person.from - person.x) * 0.2);
+    if (age < 700) guest(person.id, person.x, y - Math.abs(Math.sin((age / 350) * Math.PI)) * 3, "happy", 0, { seconds: guestClock, holding: person.drink });
+    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink });
   }
-  for (const person of waiting)
-    guest(person.id, person.x, inside() ? y : y + Math.min(20, person.x * 0.29), person.walking, guestClock, null, person.n);
-  const drink = Object.keys(save.stock)[0];
-  if (!drink) return;
-  const n = save.stock[drink].n;
-  if (inside()) {
-    if (waiting.some((p) => p.orderUntil && !p.ordered)) speech(Math.min(70, W / 2 - 17), 205, drink, n);
-  } else if (waiting[0]?.readyAt) speech(34, 184 + Math.sin(t / 440), drink, n);
+  [...waiting].reverse().forEach((person) => {
+    const near = person === waiting[0],
+      mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
+    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock });
+  });
+  // What the next guest would like.
+  const first = waiting[0];
+  if (first && !first.walking && (!inside() || !first.ordered))
+    speech(Math.min(W / 2 - 20, first.x + 18), y - 54, Object.keys(save.stock)[0] || "Black Coffee", 1);
 }
-// Tap someone in line to say hello. It nudges the rush meter once per visit.
+// Tap someone in line to say hello.
 function greet(x, y) {
-  const top = inside() ? 210 : 195;
-  if (y < top || y > top + 65) return false;
   const person = waiting.find((p) => Math.abs(p.x - x) < 13);
-  if (!person || person.greeted) return false;
+  if (!person || person.greeted || y < guestY() - 56 || y > guestY() + 6) return;
   person.greeted = true;
-  save.meter = Math.min(1, save.meter + 0.04);
-  hearts(person.x, top + 4, 4);
-  sfx.perfect(person.id % 5);
-  buzz(12);
-  return true;
-}
-const portraits = {};
-function portrait(id, known = true) {
-  const slot = id + (known ? "" : "?");
-  if (portraits[slot]) return portraits[slot];
-  const img = document.createElement("canvas"),
-    before = c;
-  img.width = 30;
-  img.height = 32;
-  c = img.getContext("2d");
-  c.translate(15, 43);
-  guestLook(id);
-  if (!known) {
-    c.globalCompositeOperation = "source-atop";
-    r(-20, -50, 50, 60, "#b98f74");
-  }
-  c = before;
-  return (portraits[slot] = '<img alt="" class="portrait" src="' + img.toDataURL() + '">');
+  hearts(person.x, guestY() - 56, 3);
 }

@@ -9,15 +9,13 @@ OLD = dict(cash=1234.5, dp=7, main=6, side=[2, 4], mods=["Milk"], items=[0, 2], 
 with game(init="""window.clock=1800000000000;Date.now=()=>clock;
         if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('origin.v1',%s)}""" % json.dumps(json.dumps(OLD))) as g:
     js, tap, tab = g.js, g.tap, g.tab
-    # v1 carts arrive with everything they owned.
-    assert js("save.cash===1234.5 && save.dp===7 && save.shop===5 && save.staff===2 && save.rank===1 && !save.sound")
-    assert js("save.lv.join()==='10,10,10,10,10,10,10,0,0,0' && save.recipes.includes(6) && save.items.length===2")
-    assert js("save.jar===7.5 && stat('cups')===900 && !inside()")
-    assert js("perSecond()*60") > 20
-    js("save.sky='day';persist()")
+    # The cart starts over at the new pace; what was collected comes along.
+    assert js("save.v===3 && save.cash===0 && save.dp===7 && save.shop===0 && save.items.join()==='0,2' && !save.sound")
+    assert js("save.lv.every(n=>n===0) && save.kettle===0 && !inside() && JSON.parse(localStorage.getItem('origin.v1')).cash===1234.5")
+    js("save.sky='day';save.lv[0]=10;save.lv[1]=5;save.stats.kinds=2;features.forEach(([id])=>unlockFeature(id));persist()")
 
-    # Eight hours away pays exactly the going rate, straight into the jar.
-    js("save.jar=0;save.timers.fill(0);persist();window.expected=perSecond()*28800;clock+=28800e3;wake()")
+    # Eight hours away pays half the going rate, straight into the jar.
+    js("save.jar=0;save.timers.fill(0);persist();window.expected=perSecond()*14400;clock+=28800e3;wake()")
     assert js("Math.abs(save.jar/expected-1)<.001 && away.money>0 && away.time==='8h 0m'"), js("[save.jar,expected,away,save.stock]")
     g.play()
     assert js("panel==='Welcome back'")
@@ -28,7 +26,7 @@ with game(init="""window.clock=1800000000000;Date.now=()=>clock;
     # A boost that ends while away only counts for its own seconds.
     js("save.boosts={rush:{until:clock+30000,mult:3,span:30}};save.jar=0;save.stock={};save.timers.fill(0);save.time=clock")
     js("clock+=120000;earn(true)")
-    assert js("Math.abs(save.jar/(perSecond()*120*1.5)-1)<.02"), js("[save.jar,perSecond()]")
+    assert js("Math.abs(save.jar/(perSecond()*60*1.5)-1)<.02"), js("[save.jar,perSecond()]")
     # Turning the clock back never pays or breaks anything.
     jar = js("save.jar")
     js("clock-=864e5;earn(true)")
@@ -49,7 +47,7 @@ with game(init="""window.clock=1800000000000;Date.now=()=>clock;
     assert js("""(()=>{const s=revive(JSON.stringify({...save,cash:null,lv:[5,'x',-3],place:99,claimed:[0,0,999],
         visits:{0:3,50:9},perks:{blend:'<b>'},stock:{Nope:{n:1,v:1}},order:{},apron:4}));
         return s.cash===0&&s.lv.join()==='5,0,0,0,0,0,0,0,0,0'&&s.place===4&&s.claimed.join()==='0'
-        &&!s.visits[50]&&!s.perks.blend&&!s.stock.Nope&&s.order.goal===8&&s.apron===0})()""")
+        &&!s.visits[50]&&!s.perks.blend&&!s.stock.Nope&&s.order.goal===25&&s.apron===0})()""")
     js("window.onpagehide=document.onvisibilitychange=null;persist=()=>{};localStorage.setItem(key,'{oops')")
     tab.reload()
     assert js("localStorage.getItem(key+'.broken')==='{oops' && save.dp===7")
@@ -57,7 +55,7 @@ with game(init="""window.clock=1800000000000;Date.now=()=>clock;
     # Daily treats: once a day, a missed day starts over.
     js("""(()=>{const Real=Date;window.shift=0;Date=class extends Real{constructor(...a){a.length?super(...a):super(Date.now())}};
         Date.now=()=>clock+shift*864e5})()""")
-    js("menu=false;page();save.stats.cups=100;save.time=Date.now()")
+    js("menu=false;page();unlocked('goals')||unlockFeature('goals');save.stats.cups=100;save.time=Date.now()")
     dp = js("save.dp")
     js("takeTreat();takeTreat()")
     assert js("save.daily.n===1 && !treatReady()")
