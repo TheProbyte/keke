@@ -51,7 +51,7 @@ function ring(x, y, color = "#fff6c8", size = 26) {
   add("ring", x, y, { life: 0.36, color, size });
 }
 function pop(text, x, y, color = "#fff3a6", big = 1) {
-  add("text", x + spread(big > 1 ? 0 : 4), y, { text, color, big, vy: -26 / big, drag: 1.2, life: big > 1 ? 1.5 : 0.95 });
+  add("text", x + spread(big > 1 || text.length > 9 ? 0 : 4), y, { text, color, big, vy: -26 / big, drag: 1.2, life: big > 1 ? 1.5 : 0.95 });
 }
 // Coins leap out, hang for a moment, then stream into a counter.
 function coinStream(from, to, n, art = "coin") {

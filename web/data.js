@@ -197,7 +197,7 @@ const goals = [
   ["Ooh, shiny", "Catch a golden bean", "goldens", 1, 1],
   ["Pastel town", "Finish 4 renovations", "reno", 4, 2],
   ["Drip, drip", "Sell 2,500 cups", "cups", 2500, 1],
-  ["Hot streak", "Pour 3 perfect lattes in a row", "bestStreak", 3, 2],
+  ["Hot streak", "Pour 3 good lattes in a row", "bestStreak", 3, 2],
   ["Millionaire", "Earn $1M", "life", 1e6, 2],
   ["Rapid fire", "Tap 1,000 times", "taps", 1e3, 2],
   ["Local legend", "Meet 6 regulars", "met", 6, 2],
@@ -213,7 +213,7 @@ const goals = [
   ["Latte artist", "Pour 50 perfect lattes", "perfect", 50, 2],
   ["Bon voyage", "Move to a new town", "trips", 1, 3],
   ["Ocean of coffee", "Sell 100K cups", "cups", 100e3, 2],
-  ["Untouchable", "Pour 10 perfect lattes in a row", "bestStreak", 10, 3],
+  ["Untouchable", "Pour 6 good lattes in a row", "bestStreak", 6, 3],
   ["Purr machine", "Pet Mochi 100 times", "pets", 100, 2],
   ["Trillionaire", "Earn $1T", "life", 1e12, 3],
   ["Whole menu", "Own all 10 machines", "kinds", 10, 3],
@@ -230,8 +230,8 @@ const goals = [
 // Features arrive one at a time. id, when, icon, title, how it works
 const features = [
   ["upgrade", () => stat("kinds") >= 1, "Upgrade", "Your first machine!", "It brews on its own, even while you rest. Level it up in Upgrade: level 10 and level 25 double what it earns."],
-  ["pour", () => stat("best") >= 10, "cup", "Hold to pour", "Hold the button, then let go while the ring is green. A good pour doubles all your sales for a little while."],
-  ["guests", () => met() >= 4, "Guests", "You have regulars", "Guests come back and grow fond of you. Every heart they earn adds 2% to all sales. See them in Guests."],
+  ["pour", () => stat("best") >= 10, "cup", "Hold to pour", "Hold the button, then let go on the green. That boosts sales for 25 seconds. Pour again before it ends for an even bigger boost, up to ×4, but each cup is harder. Miss, and the boost is gone and the cup needs washing."],
+  ["guests", () => met() >= 4, "Guests", "You have regulars", "Guests come back and grow fond of you. Every heart they earn adds 2% to all sales. Tap someone waiting in line to say hello: it counts as an extra visit. See them all in Guests."],
   ["goals", () => stat("kinds") >= 2, "Goals", "Goals", "Finish goals to earn purple Dream Points. Every goal also adds 2% to all sales."],
   ["order", () => stat("kinds") >= 3, "order", "Big orders", "One guest at a time asks for a big batch. Their card sits at the top left and fills as you sell cups. When it’s full, tap it to get paid."],
   ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Spend Dream Points on furniture, aprons and cats. Each piece of furniture adds 5% to all sales."],

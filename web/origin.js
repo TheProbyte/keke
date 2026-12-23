@@ -146,7 +146,7 @@ function originFrame(s, t) {
   }
   if (owned(4)) machine(4, -78, barTop + 1);
   if (save.staff) helper(43, s, barTop + 8);
-  barista(1, s, barTop + 15);
+  barista(0, s, barTop + 15);
   c.restore();
   const y = barTop + 1,
     beat = (i) => (save.timers[i] < 0.12 ? -1 : 0),

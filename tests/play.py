@@ -82,28 +82,60 @@ with game() as g:
     # Pouring with real pointer events and a controlled clock.
     box = tab.locator("#pour").bounding_box()
 
-    def pour(progress):
+    def pour(aim, ok=True):
+        """aim: how full to let go, or "green" for the middle of the green."""
         tab.mouse.move(box["x"] + 40, box["y"] + 20)
         tab.mouse.down()
         g.until("!!pouring")
-        js("k=>pouring.start=performance.now()-k*pourSpeed", progress)
+        # Hold the cup still at the wanted level so timing can't decide the test.
+        js("""aim=>{pouring.phase=0;pouring.round=[...pouring.round];pouring.round[3]=pouring.round[4]=0;pouring.round[2]=1e6;
+            const [a,b]=greenZone();pouring.start=performance.now()-(aim==='green'?(a+b)/2:aim)*1e9}""", aim)
         tab.mouse.up()
         g.until("!pouring")
 
+    # Letting go right away costs nothing.
     pour(0.05)
-    assert js("!save.boosts.pour && !stat('perfect')")
-    pour(0.7)
-    assert js("save.streak===1 && save.boosts.pour.mult===2 && Math.abs(save.boosts.pour.until-Date.now()-25000)<900")
-    pour(0.7)
-    assert js("save.streak===2 && save.boosts.pour.mult===2.2 && save.boosts.pour.span>45")
-    pour(0.3)
-    assert js("save.streak===0 && save.boosts.pour.mult===2.2 && stat('bestStreak')===2")
+    assert js("!save.boosts.pour && !stat('perfect') && !spillLeft()")
+    pour("green")
+    assert js("save.streak===1 && save.boosts.pour.mult===1.5 && Math.abs(save.boosts.pour.until-Date.now()-25000)<900")
+    js("hudNow()")
+    assert "Risk it: ×2" in tab.inner_text("#pour") and "lose ×1.5" in tab.inner_text("#pour")
+    # Each cup in a row pays more, and never stacks up more time.
+    for mult in (2, 2.5, 3, 3.5, 4, 4):
+        pour("green")
+        assert js("save.boosts.pour.mult") == mult and js("save.boosts.pour.span") == 25
+    assert js("rounds.every((r,i)=>!i||(r[0]>rounds[i-1][0]&&r[1]<rounds[i-1][1]&&r[2]<rounds[i-1][2]))")
+    # A miss takes the boost away and the cup has to be washed.
+    pour(0.2)
+    assert js("save.streak===0 && !save.boosts.pour && boostNow()===1 && stat('bestStreak')===7 && spillLeft()>=44")
+    js("hudNow()")
+    assert tab.locator("#pour").is_disabled() and "Ready in" in tab.inner_text("#pour")
+    js("startPour(1)")
+    assert js("!pouring")
+    # A clock set back can't lock the button for longer than one wash.
+    js("save.spilt=Date.now()+1e9")
+    assert js("spillLeft()===spillTime")
+    js("save.spilt=0;hudNow()")
+    # Once the boost has run out, the next cup starts from the bottom again.
+    pour("green")
+    js("save.boosts.pour.until=Date.now()-1")
+    pour("green")
+    assert js("save.streak===1 && save.boosts.pour.mult===1.5")
+    # Holding for too long spills.
     tab.mouse.down()
     g.until("!!pouring")
-    js("pouring.start-=pourSpeed*2")
+    js("pouring.start-=1e5")
     g.until("!pouring")
     tab.mouse.up()
-    assert js("latte.spilt===true")
+    assert js("latte.spilt===true && !save.boosts.pour && spillLeft()>0")
+    js("save.spilt=0;hudNow()")
+
+    # A hello is worth one visit, once per guest in line.
+    js("waiting.length=0;waiting.push({id:0,x:16,stride:0,readyAt:1e12,walking:false});nextArrival=1e12")
+    was = js("save.visits[0]||0")
+    js("greet(16,guestY()-20);greet(16,guestY()-20)")
+    assert js("save.visits[0]") == was + 1 and js("stat('hellos')===1")
+    js("waiting.length=0;nextArrival=0")
 
     # The order card says who wants what, and pays once, when it's full.
     js("['guests','goals','order'].forEach(unlockFeature);hudNow()")

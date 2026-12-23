@@ -249,6 +249,7 @@ sheets.Upgrade = (list) => {
 
 sheets.Guests = (list) => {
   list.append(node("<b>" + met() + "</b> of " + regulars.length + " regulars met · <b>" + allHearts() + "</b> hearts · all sales +" + allHearts() * 2 + "%", "empty"));
+  list.append(node("Hearts come from visits. Tap a guest in line to say hello: it counts as an extra visit.", "empty"));
   const grid = node("", "grid");
   regulars.forEach((person, id) => {
     const known = !!save.visits[id],
@@ -580,7 +581,7 @@ sheets["New!"] = (list) => {
 sheets.Statistics = (list) => {
   const rows = [
     ["Cups sold", short(stat("cups"))], ["Earned in total", cash(save.life)], ["Taps", short(stat("taps"))],
-    ["Perfect pours", short(stat("perfect"))], ["Best streak", short(stat("bestStreak"))], ["Rushes", short(stat("rushes"))],
+    ["Good pours", short(stat("perfect"))], ["Best streak", short(stat("bestStreak"))], ["Rushes", short(stat("rushes"))],
     ["Golden beans caught", short(stat("goldens"))], ["Big orders filled", short(stat("orders"))], ["Times Mochi was petted", short(stat("pets"))],
     ["Towns moved", save.trips], ["Sales multiplier", "×" + short(mult())],
   ];

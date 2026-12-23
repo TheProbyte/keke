@@ -297,7 +297,7 @@ function hudNow() {
     rush.firstChild.style.width = (hot ? (save.boosts.rush.until - now) / 1000 / save.boosts.rush.span : save.meter) * 100 + "%";
     setText(rush.lastChild, hot ? "Rush! " + Math.ceil((save.boosts.rush.until - now) / 1000) + "s" : ready ? "Start Coffee Rush: sales ×3" : "Coffee Rush " + Math.floor(save.meter * 100) + "%");
   }
-  if ($("#pour")) setText($("#pour small"), "Sales ×" + short(pourMult(save.streak + 1)));
+  showPour();
   // The order card: who wants it, how far along, and what it pays.
   const order = $("#order"),
     { goal, got, n } = save.order;

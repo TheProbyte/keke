@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.1.1 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.2.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art, sound effects and music are all generated in code. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -13,7 +13,8 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Tap** to brew. Every tap pays, and every fifth fills a cup that a guest pays extra for.
 - **Next up**, the big button, always shows the smartest thing to buy.
 - **Ten machines** brew on their own. Their earnings double at level 10, 25, 50 and every 50 after that.
-- **Hold to pour** and let go in the green to boost all sales for a while.
+- **Hold to pour** and let go in the green to boost all sales for 25 seconds. Pour again before it ends for a bigger boost, up to ×4, but every cup in a row is harder. Miss, and the boost is gone and the cup needs washing first.
+- **Regulars** grow fond of you with every visit. Tap a guest in line to say hello: it counts as an extra visit, and each heart adds 2% to all sales.
 - **Big orders** sit on a card at the top left with the guest’s face. When the card is full, tap it to get paid.
 - **Coffee Rush** and **golden beans** join later. A golden bean always pays two minutes of sales.
 - **Twelve renovations** grow the plain tent into a festival stand. Finish them to open Origin Coffee, with six more fittings inside.

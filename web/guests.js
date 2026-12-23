@@ -80,11 +80,14 @@ function updateGuests(t, dt) {
   while (leaving.length && leaving[0].x < -W / 2 - 24) leaving.shift();
 }
 function welcomeGuest(id) {
+  count("served" + save.place);
+  if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.008);
+  befriend(id);
+}
+function befriend(id) {
   const before = heartsOf(id),
     isNew = !save.visits[id];
   save.visits[id] = (save.visits[id] || 0) + 1;
-  count("served" + save.place);
-  if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.008);
   const after = heartsOf(id);
   if (after === before) return;
   // Only the moments worth stopping for: a new face, or a true friend.
@@ -107,7 +110,7 @@ function queue(t) {
   for (const person of leaving) {
     const age = t - person.time,
       far = Math.min(12, (person.from - person.x) * 0.2);
-    if (age < 700) guest(person.id, person.x, y - Math.abs(Math.sin((age / 350) * Math.PI)) * 3, "happy", 0, { seconds: guestClock, holding: person.drink });
+    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink });
     else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink });
   }
   [...waiting].reverse().forEach((person) => {
@@ -120,10 +123,20 @@ function queue(t) {
   if (first && !first.walking && (!inside() || !first.ordered))
     speech(Math.min(W / 2 - 20, first.x + 18), y - 54, Object.keys(save.stock)[0] || "Black Coffee", 1);
 }
-// Tap someone in line to say hello.
+// Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {
   const person = waiting.find((p) => Math.abs(p.x - x) < 13);
   if (!person || person.greeted || y < guestY() - 56 || y > guestY() + 6) return;
   person.greeted = true;
+  lastHello = performance.now();
   hearts(person.x, guestY() - 56, 3);
+  befriend(person.id);
+  count("hellos");
+  const n = save.visits[person.id],
+    next = heartVisits.find((v) => v > n);
+  // Say what it did: how close this friend is to the next heart.
+  const at = Math.max(-W / 2 + 40, Math.min(W / 2 - 40, person.x));
+  pop("Hi " + regulars[person.id][0] + "!", at, guestY() - 74, "#ffffff");
+  pop(next ? "Next heart " + n + "/" + next : "Best friends", at, guestY() - 63, "#ffb9c6");
+  sfx.purr();
 }

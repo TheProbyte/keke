@@ -154,20 +154,35 @@ const furnitureBox = [[-21, -46, 42, 48], [-13, -30, 27, 33], [-19, -13, 38, 17]
 const piece = (i, x, y) => stamp("piece" + i, x, y, furnitureBox[i], furnitureModels[i]);
 const piecePicture = (i) => picture("piece" + i, furnitureBox[i], furnitureModels[i]);
 
-let targetX = 0, targetY = 262, kx = 0, ky = 262, kStride = 0, kWay = 1;
-function paintRoom(s, dt) {
-  const L = W / 2,
-    dx = targetX - kx,
+let targetX = 0, targetY = 262, kx = 0, ky = 262, kStride = 0, kvx = 0, kvy = 0, kTurn = 0, kFacing = "front";
+// She picks up speed, slows as she arrives, and turns through a front or back
+// view instead of flipping.
+function strollRoom(dt) {
+  const dx = targetX - kx,
     dy = targetY - ky,
     d = Math.hypot(dx, dy),
-    moving = d > 1,
-    go = Math.min(d, dt * 46);
+    pace = d < 0.8 ? 0 : Math.min(38, 9 + d * 2.6),
+    grip = Math.min(1, dt * 8);
+  kvx += ((d ? dx / d : 0) * pace - kvx) * grip;
+  kvy += ((d ? dy / d : 0) * pace - kvy) * grip;
+  const speed = Math.hypot(kvx, kvy),
+    moving = speed > 5;
+  if (d < 0.8 && speed < 3) kvx = kvy = 0;
+  kx += kvx * dt;
+  ky += kvy * dt;
+  kStride = moving ? kStride + (speed * dt) / 22 : 0;
   if (moving) {
-    kx += (dx / d) * go;
-    ky += (dy / d) * go;
-    kStride += go / 20;
-    if (Math.abs(dx) > 2) kWay = Math.sign(dx);
-  }
+    const sideways = Math.abs(kvx) > Math.abs(kvy) * (kFacing === "side" ? 0.6 : 1);
+    kFacing = sideways ? "side" : kvy < 0 ? "back" : "front";
+  } else kFacing = "front";
+  const goal = kFacing === "side" ? Math.sign(kvx) * 0.8 : 0;
+  kTurn += (goal - kTurn) * Math.min(1, dt * 11);
+  // Mid-turn she is still partly side-on, whichever way she is heading next.
+  return { moving, turn: kTurn, facing: Math.abs(kTurn) > 0.3 ? "side" : kFacing === "side" ? "front" : kFacing };
+}
+function paintRoom(s, dt) {
+  const L = W / 2,
+    walk = strollRoom(dt);
   if (has(9)) piece(9, -69, 116);
   if (has(5))
     for (let i = 0; i <= 14; i++) {
@@ -194,7 +209,7 @@ function paintRoom(s, dt) {
   const floor = [[0, 80, 226], [4, -72, 262], [7, 68, 268], [2, 38, 296], [6, -36, 292], [8, -76, 326], [10, 74, 326]].filter(([i]) => has(i));
   for (const [i, x, y] of [...floor, [-1, kx, ky]].sort((a, b) => a[2] - b[2])) {
     if (i < 0) {
-      kekeWalk(kx, ky, kStride, kWay, moving, s);
+      kekeWalk(kx, ky, kStride, { ...walk, s });
       continue;
     }
     oval(x, y, Math.round(furnitureBox[i][2] * 0.4), 3, "#3a223040");

@@ -12,26 +12,66 @@ const looks = [
   ["braids", "coat"], ["bigbeard", "tee"], ["long", "dress"], ["short", "suit"], ["none", "suit"], ["none", "metal"],
 ];
 
-// pose: turn -1..1 (left..right), feet and hands as [x, y], bob, lean, eyes, mouth
-const rest = { turn: 0, bob: 0, squash: 0, footL: [-4, 0], footR: [4, 0], handL: [-9, -13], handR: [9, -13], eyes: "open", mouth: "smile", tip: 0 };
-function walkPose(k, way = -1, turn = 0.8) {
-  const s = Math.sin(k * tau),
-    co = Math.cos(k * tau),
-    foot = (sn, cs) => [way * sn * 5.5, -Math.max(0, cs) * 4];
+// pose: turn -1..1 (left..right), feet and hands as [x, y], bob and head for
+// breathing, tip for leaning, sway for loose hair. back shows them from behind.
+const rest = { turn: 0, bob: 0, head: 0, squash: 0, sway: 0, footL: [-4, 0, 0], footR: [4, 0, 0], handL: [-9.5, -11], handR: [9.5, -11], eyes: "open", mouth: "smile", tip: 0 };
+// A foot stays planted for half the cycle, sliding back exactly as fast as the
+// body moves on, then swings through: heel up, knee through, toe up.
+function footfall(u, reach) {
+  u -= Math.floor(u);
+  if (u < 0.5) return [reach * (1 - 4 * u), 0, 0];
+  const v = (u - 0.5) * 2,
+    ease = v * v * (3 - 2 * v);
+  return [reach * (2 * ease - 1), -Math.sin(v * Math.PI) * 3.6, v < 0.55 ? 1.4 * (1 - v) : -1.2];
+}
+function walkPose(k, way = -1, { turn = 0.8, facing = "side", reach = 5 } = {}) {
+  const l = footfall(k, reach),
+    r0 = footfall(k + 0.5, reach),
+    swing = Math.cos(k * tau),
+    bounce = -1 + Math.cos(2 * k * tau),
+    common = { ...rest, bob: bounce, sway: Math.sin(2 * k * tau) * 0.8 };
+  if (facing === "side") {
+    const hand = (side, sw) => [side * 1.6 + way * sw * 7.4, -13 - Math.max(0, sw) * 2.4 - Math.abs(sw) * 0.6];
+    return {
+      ...common,
+      turn: way * turn,
+      tip: way * 0.7,
+      sway: -way * (0.8 + Math.abs(swing) * 0.9),
+      footL: [way * l[0], l[1], l[2]],
+      footR: [way * r0[0], r0[1], r0[2]],
+      handL: hand(-1, -swing),
+      handR: hand(1, swing),
+    };
+  }
+  // Towards or away from us the feet mostly rise and fall.
+  const near = facing === "front" ? 1 : -1,
+    foot = (side, f) => [side * 3.8, (f[0] / reach) * 1.4 * near + f[1] * 0.8, 0];
   return {
-    ...rest,
-    turn: way * turn,
-    bob: -Math.abs(co) * 2,
-    tip: way * 0.5,
-    footL: foot(s, co),
-    footR: foot(-s, -co),
-    handL: [way * -s * 6 - 1, -14 - Math.abs(s)],
-    handR: [way * s * 6 + 1, -14 - Math.abs(s)],
+    ...common,
+    back: facing === "back",
+    tip: swing * 0.5,
+    footL: foot(-1, l),
+    footR: foot(1, r0),
+    handL: [-10 + Math.max(0, -swing) * 2, -11.4 - near * swing * -1.6],
+    handR: [10 - Math.max(0, swing) * 2, -11.4 - near * swing * 1.6],
   };
 }
+// Breathing: the body settles first and the head follows a beat later.
 function idlePose(k) {
-  const s = Math.sin(k * tau);
-  return { ...rest, bob: s > 0.3 ? 1 : 0, squash: s * 0.4, handL: [-9, -12.5 + s * 0.5], handR: [9, -12.5 + s * 0.5] };
+  const f = Math.floor((k - Math.floor(k)) * 8);
+  const low = f > 2 && f < 7 ? 1 : 0;
+  return { ...rest, bob: low, head: f === 3 ? -1 : f === 7 ? 1 : 0, sway: [0, 0.5, 0.5, 0, 0, -0.5, -0.5, 0][f], handL: [-9.8, -11], handR: [9.8, -11] };
+}
+// Halfway between two poses, so nobody snaps from one to the next.
+function blendPose(a, b, k) {
+  const out = { ...b };
+  for (const [name, to] of Object.entries(b)) {
+    const from = a[name];
+    if (typeof to === "number" && typeof from === "number") out[name] = from + (to - from) * k;
+    else if (Array.isArray(to) && Array.isArray(from)) out[name] = to.map((n, i) => (from[i] ?? n) + (n - (from[i] ?? n)) * k);
+    else if (k < 0.5 && from !== undefined) out[name] = from;
+  }
+  return out;
 }
 
 function figure(m, look, pose) {
@@ -39,32 +79,46 @@ function figure(m, look, pose) {
     p = { ...rest, ...pose },
     t = p.turn,
     side = t < 0 ? -1 : 1,
-    open = 1 - Math.abs(t) * 0.55;
+    open = 1 - Math.abs(t) * 0.78,
+    profile = Math.abs(t) >= 0.6;
   const by = p.bob,
     hx = p.tip * 2 + t * 1.2,
-    hy = by - 36;
+    hy = by - 36 + p.head;
   const metalBody = outfit === "metal";
   const long = ["dress", "robe"].includes(outfit),
     sleeve = outfit === "overalls" ? trim : top;
-  // Which limb is further away depends on the way they face.
-  const far = side < 0 ? 1 : -1;
+  // Turning left brings the right shoulder nearer to us, and the other way round.
+  const far = side;
   const leg = (k) => {
-    const foot = k < 0 ? p.footL : p.footR,
-      x = foot[0] + (Math.abs(t) < 0.3 ? 0 : k * open);
-    m.next().reach(k * 3.2 * open, by - 13, x, foot[1] - 3, 6, -side * 0.35, 3, 2.5, pants);
-    m.limb(x - (t ? side * 0.5 : k * 0.2), foot[1] - 1.8, 2.3, x + (t ? side * 2.2 : k * 0.8), foot[1] - 1.5, 2.2, look.shoes);
+    const [x, y, pitch = 0] = k < 0 ? p.footL : p.footR;
+    m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6, profile ? -side * 0.7 : -k * 0.12, 3, 2.5, pants);
+    if (profile) m.limb(x - side * 0.8, y - 1.8 - Math.max(0, pitch), 2.2, x + side * 2.2, y - 1.5 + Math.min(0, pitch), 2.1, look.shoes);
+    else m.limb(x - k * 0.2, y - 1.8, 2.3, x + k * 0.8, y - 1.5, 2.2, look.shoes);
   };
   const arm = (k) => {
-    const hand = k < 0 ? p.handL : p.handR;
-    m.next().reach(k * (look.build ? 8 : 6.4) * open + t, by - 22.5, hand[0], hand[1] + by, 5.6, hand.length > 2 ? hand[2] : -k * 0.75, 3, 2.5, sleeve);
-    m.ball(hand[0], hand[1] + by, 2.5, 2.4, skin);
+    const goal = k < 0 ? p.handL : p.handR,
+      len = look.build ? 6.3 : 5.9,
+      sx = k * (look.build ? 8 : 6.4) * open,
+      sy = by - 22.5;
+    // Hands never stretch further than the arm.
+    const dx = goal[0] - sx,
+      dy = goal[1] + by - sy,
+      d = Math.max(0.01, Math.hypot(dx, dy)),
+      fit = Math.min(1, (len * 2 + 0.8) / d),
+      X = sx + dx * fit,
+      Y = sy + dy * fit;
+    // Of the two ways an elbow could go, take the one a person's would: down and
+    // out when they face us, down and behind them when they are side-on.
+    const want = profile ? -side : k,
+      bend = (-dy / d) * want + (dx / d) * 0.9 >= 0 ? 1 : -1;
+    m.next().reach(sx, sy, X, Y, len, bend * 0.9, 3, 2.4, sleeve).ball(X, Y, 2.5, 2.4, skin);
   };
   // ---- behind the head
   const back = (fn) => {
     m.next();
     fn();
   };
-  if (["long", "braids"].includes(style)) back(() => m.limb(hx - t * 4, hy + 2, 12.5, hx - t * 5, hy + 16, style === "long" ? 9.5 : 7, hair));
+  if (["long", "braids"].includes(style)) back(() => m.limb(hx - t * 4, hy + 2, 12.5, hx - t * 5 + p.sway, hy + 16, style === "long" ? 9.5 : 7, hair));
   if (style === "puff") back(() => m.ball(hx - t * 6 + 3, hy - 13, 8.5, 7.5, hair));
   if (style === "buns") back(() => m.ball(hx - 10 - t, hy - 10, 5.5, 5.5, hair).ball(hx + 10 - t, hy - 10, 5.5, 5.5, hair));
   if (style === "granny" || extra === "bun") back(() => m.ball(hx - t * 7, hy - 14, 6, 5.5, hair));
@@ -72,13 +126,13 @@ function figure(m, look, pose) {
     const sway = Math.sin(p.k * tau || 0) * 2;
     back(() => m.limb(-side * 4, by - 13, 3, -side * 14, by - 20 + sway, 6, hair).ball(-side * 16, by - 24 + sway, 4, 5, "#fff6ea"));
   }
-  arm(far);
+  if (profile) arm(far);
   leg(far);
   leg(-far);
   // ---- body
   m.next();
   if (long) m.limb(0, by - 21, 6, 0, by - 11, outfit === "robe" ? 8.2 : 9, top, { floor: by - 6 }).slab(-9, by - 8, 19, 3, trim, { corner: 1 });
-  else m.limb(p.tip, by - 21, look.build ? 7.8 : 6.2, 0, by - 14, (look.build ? 8.8 : 6.8) + p.squash * 0.3, top, { floor: by - 10 });
+  else m.limb(p.tip, by - 21, (look.build ? 7.8 : 6.2) - (profile ? 0.8 : 0), 0, by - 14, (look.build ? 8.8 : 6.8) - (profile ? 0.8 : 0) + p.squash * 0.3, top, { floor: by - 10 });
   if (outfit === "overalls") m.next().slab(-5 + t * 2, by - 20, 11, 13, top, { corner: 2 }).dot(-4 + t * 2, by - 19, 2, 2, solid(trim)).dot(3 + t * 2, by - 19, 2, 2, solid(trim));
   if (outfit === "coat") {
     m.dot(t * 3, by - 24, 1, 16, ramp(top)[1]);
@@ -90,21 +144,31 @@ function figure(m, look, pose) {
   if (outfit === "dress") m.next().limb(-4 + t, by - 25.5, 2, 4 + t, by - 25.5, 2, trim);
   if (outfit === "robe") m.next().slab(-7, by - 16, 15, 4, trim).dot(t * 2, by - 25, 1, 9, solid(trim));
   if (outfit === "suit" || metalBody) m.next().slab(-4 + t * 2, by - 20, 9, 7, trim).dot(-2 + t * 2, by - 18, 2, 2, solid("#ff7f6a")).dot(2 + t * 2, by - 18, 2, 2, solid("#7dffd0"));
-  if (outfit === "henley") {
+  if (outfit === "henley" && !p.back) {
     // Waffle knit, an open collar and a row of buttons.
     for (let y = -24; y < -11; y += 2) for (let x = -7; x < 8; x += 2) m.dot(x + ((y / 2) & 1), by + y, 1, 1, ramp(top)[2]);
     m.next().limb(-5 + t * 2, by - 25, 2, t * 3, by - 21.5, 1.5, trim).limb(5 + t * 2, by - 25, 2, t * 3, by - 21.5, 1.5, trim);
     m.dot(-1 + t * 3, by - 25, 3, 2, solid(skin)).dot(t * 3, by - 23, 1, 1, solid(skin));
     m.dot(t * 3, by - 21, 1, 1, dark);
   }
-  if (look.apron) {
+  if (look.apron && p.back) {
+    // Apron strings, tied in a bow.
+    const tie = ramp(look.apron)[2];
+    m.next().dot(-8, by - 17, 17, 2, tie).dot(-3, by - 19, 2, 2, tie).dot(2, by - 19, 2, 2, tie).dot(-2, by - 15, 1, 4, tie).dot(2, by - 15, 1, 4, tie);
+  } else if (look.apron) {
     m.next().slab(-7 + t * 2, by - 19, 15, 13, look.apron, { corner: 2 });
     m.dot(-6 + t * 2, by - 23, 2, 5, ramp(look.apron)[2]).dot(5 + t * 2, by - 23, 2, 5, ramp(look.apron)[2]);
     m.dot(-3 + t * 2, by - 14, 7, 1, ramp(look.apron)[1]);
     m.dot(-1 + t * 2, by - 17, 1, 1, solid(look.apronTrim)).dot(1 + t * 2, by - 17, 1, 1, solid(look.apronTrim)).dot(-1 + t * 2, by - 16, 3, 1, solid(look.apronTrim)).dot(t * 2, by - 15, 1, 1, solid(look.apronTrim));
   }
   // ---- head
-  if (extra === "robot") {
+  if (p.back && style === "keke") {
+    // From behind, her blonde side is on our right.
+    const sw = p.sway;
+    m.next().ball(hx, hy - 0.5, 14, 13, look.hair2, { west: Math.round(hx) }).ball(hx, hy - 0.5, 14, 13, hair, { east: Math.round(hx) - 1 });
+    m.next().limb(hx - 9, hy + 6, 4.6, hx - 7 + sw, hy + 13, 2, hair).limb(hx - 3, hy + 8, 4.6, hx - 2 + sw, hy + 14, 1.8, hair);
+    m.next().limb(hx + 9, hy + 6, 4.6, hx + 7 + sw, hy + 13, 2, look.hair2).limb(hx + 3, hy + 8, 4.6, hx + 2 + sw, hy + 14, 1.8, look.hair2);
+  } else if (extra === "robot") {
     m.next().slab(hx - 12, hy - 10, 25, 20, hair, { corner: 4, round: 0.75, gloss: 1 });
     m.next().slab(hx - 9 + t * 3, hy - 6, 19, 12, "#24304c", { corner: 3 });
     const lit = solid("#7dffd0");
@@ -137,18 +201,19 @@ function figure(m, look, pose) {
       if (style === "sage") m.limb(hx + t * 4, hy + 11, 3.6, hx + t * 4, hy + 18, 1.6, hair);
     }
     if (style === "keke") {
-      kekeHair(m, hx, hy, t, side, look);
+      kekeHair(m, hx, hy, t, side, look, p.sway);
       m.next();
       kekeGlasses(m, hx + t * 5, hy + 1, t, 5 - Math.abs(t) * 0.6);
     }
     else fringe(m, hx, hy, t, side, hair, style);
   }
   hat(m, hx, hy, t, side, look, p);
-  if (style === "braids") m.next().limb(hx - 11, hy + 6, 3, hx - 11, hy + 18, 2.4, hair).limb(hx + 11, hy + 6, 3, hx + 11, hy + 18, 2.4, hair).dot(hx - 13, hy + 17, 4, 2, solid(trim)).dot(hx + 10, hy + 17, 4, 2, solid(trim));
+  if (style === "braids") m.next().limb(hx - 11, hy + 6, 3, hx - 11 + p.sway, hy + 18, 2.4, hair).limb(hx + 11, hy + 6, 3, hx + 11 + p.sway, hy + 18, 2.4, hair).dot(hx - 13, hy + 17, 4, 2, solid(trim)).dot(hx + 10, hy + 17, 4, 2, solid(trim));
   // ---- in front
-  if (p.item) p.item(m, by);
+  if (p.item) p.item(m, p, by);
+  if (!profile) arm(far);
   arm(-far);
-  if (p.after) p.after(m, by);
+  if (p.after) p.after(m, p, by);
 }
 function face(m, x, y, look, p) {
   const t = p.turn,
@@ -173,9 +238,9 @@ function face(m, x, y, look, p) {
   const mx = Math.round(x + t * 0.6),
     my = Math.round(y + (look.style === "keke" ? 6 : 5));
   if (look.style === "keke") {
-    // A small gold ring, and a proper grin.
+    // Small gold rings, and a proper grin.
     m.dot(mx - 1, my - 3, 1, 1, solid("#f2b63c")).dot(mx + 1, my - 3, 1, 1, solid("#f2b63c"));
-    {
+    if (p.mouth !== "o") {
       const w = p.mouth === "open" ? 3 : 2;
       m.dot(mx - w - 1, my - 1, 1, 1, dark).dot(mx + w + 1, my - 1, 1, 1, dark);
       m.dot(mx - w, my, w * 2 + 1, 1, solid("#ffffff")).dot(mx - w, my + 1, w * 2 + 1, 1, solid(p.mouth === "open" ? "#d9545c" : "#a8434a"));
@@ -204,7 +269,7 @@ function kekeGlasses(m, x, y, t, gap) {
   }
   m.dot(x - 1, y - 3, 3, 1, lit);
 }
-function kekeHair(m, x, y, t, side, look) {
+function kekeHair(m, x, y, t, side, look, sway = 0) {
   const f = x + t * 3.2,
     part = Math.round(f - 1),
     near = Math.abs(t) > 0.4,
@@ -213,8 +278,8 @@ function kekeHair(m, x, y, t, side, look) {
   m.next().ball(f - 6, y - 8.4, 7.4, 4.4, hair2, { tilt: -0.4, east: part }).limb(f - 3, y - 8, 2.6, f - 5, y - 4, 1, hair2).limb(f - 7, y - 7, 2.8, f - 9.5, y - 2.5, 1.1, hair2);
   m.next().ball(f + 5, y - 8.6, 8, 4.4, hair, { tilt: 0.36, west: part }).limb(f + 2, y - 8, 2.4, f + 2.5, y - 4.4, 0.9, hair).limb(f + 6, y - 8, 2.8, f + 8.5, y - 3, 1.2, hair);
   // Loose strands frame the face down to the shoulders.
-  if (!near || side > 0) m.next().limb(x - 12.4 + t * 1.5, y - 4, 2.8, x - 12 + t * 2, y + 8, 2.2, hair2).limb(x - 12 + t * 2, y + 8, 2.2, x - 9.6 + t * 2, y + 14, 0.9, hair2);
-  if (!near || side < 0) m.next().limb(x + 12.4 + t * 1.5, y - 4, 2.8, x + 12 + t * 2, y + 8, 2.2, hair).limb(x + 12 + t * 2, y + 8, 2.2, x + 9.6 + t * 2, y + 14, 0.9, hair);
+  if (!near || side > 0) m.next().limb(x - 12.4 + t * 1.5, y - 4, 2.8, x - 12 + t * 2, y + 8, 2.2, hair2).limb(x - 12 + t * 2, y + 8, 2.2, x - 9.6 + t * 2 + sway, y + 14, 0.9, hair2);
+  if (!near || side < 0) m.next().limb(x + 12.4 + t * 1.5, y - 4, 2.8, x + 12 + t * 2, y + 8, 2.2, hair).limb(x + 12 + t * 2, y + 8, 2.2, x + 9.6 + t * 2 + sway, y + 14, 0.9, hair);
 }
 function fringe(m, x, y, t, side, hair, style) {
   if (style === "none" || style === "sage") return;
@@ -313,29 +378,37 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}
   c.translate(Math.round(x), Math.round(y));
   const look = lookOf(id),
     blink = (seconds + id * 0.7) % 3.7 < 0.14;
+  // The hand on our side of them once they turn to walk.
+  const near = way < 0 ? "handR" : "handL";
   let pose, slot;
   if (mode === "walk") {
     const f = ((Math.floor(k * 8) % 8) + 8) % 8;
     pose = walkPose(f / 8, way);
-    if (holding) pose[way < 0 ? "handL" : "handR"] = [way * 8, -17, way * 0.8];
-    slot = "w" + f + way;
+    // A cup travels level in front of them, with a sip on the way.
+    const sipping = holding && k % 4 > 1.6 && k % 4 < 2.5;
+    if (holding) pose[near] = sipping ? [way * 9, -23] : [way * 9, -14.5];
+    if (sipping) pose.eyes = "shut";
+    slot = "w" + f + way + (sipping ? "s" : "");
   } else if (mode === "happy") {
-    const f = Math.min(5, Math.floor(k * 6)),
-      jump = Math.round(Math.sin((f / 5) * Math.PI) * 6);
-    pose = { ...rest, eyes: "happy", mouth: "open", bob: 0, handL: [-11, -30, 0.7], handR: [11, -30, -0.7], footL: [-4, 0], footR: [4, 0] };
+    // Dip, hop with the cup held high, land soft.
+    const f = Math.min(7, Math.floor(k * 8)),
+      jump = [0, 0, 4, 7, 7, 4, 0, 0][f],
+      dip = [1, 2, 0, 0, 0, 0, 2, 1][f],
+      up = [-22, -20, -31, -34, -34, -32, -27, -24][f];
+    pose = { ...rest, eyes: "happy", mouth: "open", bob: dip, head: f === 6 ? 1 : 0, sway: [0, 0, -1, 0, 1, 1, 0, 0][f], handL: [-13 - (f > 1 && f < 6 ? 2 : 0), up], handR: [13 + (f > 1 && f < 6 ? 1 : 0), up + 5], footL: [jump ? -5 : -4, 0], footR: [jump ? 5 : 4, 0] };
     c.translate(0, -jump);
-    slot = "h";
+    slot = "h" + f;
   } else if (mode === "order") {
     const f = Math.floor(k * 4) % 4;
-    pose = { ...idlePose(0), turn: 0.35, mouth: f % 2 ? "open" : "smile", handR: [12, -24 - (f % 2) * 2, -0.8] };
+    pose = { ...idlePose(0), turn: 0.35, mouth: f % 2 ? "open" : "smile", handR: [14, -26 - (f % 2) * 2] };
     slot = "o" + (f % 2);
   } else if (mode === "sip") {
-    pose = { ...rest, turn: -0.4, eyes: "shut", mouth: "smile", handL: [-6, -27, 0.9] };
+    pose = { ...rest, turn: -0.4, eyes: "shut", mouth: "smile", handL: [-9, -25] };
     slot = "s";
   } else {
-    const f = Math.floor(k * 6) % 6,
+    const f = Math.floor(k * 6 + id * 3) % 8,
       gaze = mode === "look" ? [-0.5, 0, 0.5][Math.floor(seconds * 0.4 + id) % 3] : 0;
-    pose = { ...idlePose(f / 6), turn: gaze };
+    pose = { ...idlePose(f / 8), turn: gaze };
     slot = "i" + f + gaze;
   }
   if (blink && pose.eyes === "open") {
@@ -345,8 +418,8 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}
   if (holding) {
     slot += holding;
     const color = drinkColors[stations.findIndex((s) => s[1] === holding)] || "#b9693e",
-      hand = way < 0 ? pose.handL : pose.handR;
-    pose.after = (m, by) => cupInHand(m, hand[0], hand[1] + by + 1, color);
+      hand = mode === "walk" ? near : "handL";
+    pose.after = (m, p, by) => cupInHand(m, p[hand][0], p[hand][1] + by + 1, color);
   }
   pose.k = k;
   oval(0, 1, 11, 3, "#3a223044");
@@ -379,67 +452,108 @@ hat = function (m, x, y, t, side, look, p) {
 };
 let lastPress = -1e4,
   lastSale = -1e4,
-  lastCheer = -1e4;
-function kettle(m, x, y, tilt, color) {
-  // Gooseneck kettle, pouring to the left as it tips.
+  lastCheer = -1e4,
+  lastHello = -1e4,
+  lastOops = -1e4;
+// Gooseneck kettle, hanging from the hand that holds it. way: where it pours.
+function kettle(m, [hx, hy], tilt, way, color) {
   const s = Math.sin(tilt), co = Math.cos(tilt),
-    at = (a, b) => [x + a * co - b * s, y + a * s + b * co];
-  const [bx, by] = at(0, 0), [n1, n2] = at(-7, 2), [n3, n4] = at(-11, -5), [n5, n6] = at(-14, -4), [h1, h2] = at(7, -3), [l1, l2] = at(0, -6);
-  m.next().limb(n1, n2, 1.4, n3, n4, 1.1, color).limb(n3, n4, 1.1, n5, n6, 1, color);
-  m.next().ball(bx, by, 7, 5.6, color, { gloss: 1, tilt }).next().ball(l1, l2, 2, 1.6, "#5a3d48");
-  m.next().limb(h1, h2, 1.2, ...at(9, 3), 1.2, "#5a3d48");
-  return at(-15, -3);
+    x = hx + way * 6.4 * co, y = hy + 6.4 * s,
+    at = (a, b) => [x + way * (a * co - b * s), y + a * s + b * co];
+  m.next().limb(...at(6, 2), 1.5, ...at(7, -10.5), 1.1, color).limb(...at(7, -10.5), 1.1, ...at(9.5, -11.5), 0.9, color);
+  m.next().ball(x, y, 6.6, 5.4, color, { gloss: 1, tilt: way * tilt }).next().ball(...at(0, -5.6), 1.9, 1.5, "#5a3d48");
+  m.next().limb(...at(-5, -3), 1.2, ...at(-7.5, -1), 1.1, "#5a3d48").limb(...at(-7.5, -1), 1.1, ...at(-5, 4), 1.1, "#5a3d48");
 }
+// The dripper stands to her right at the cart and to her left in the shop.
+const pourWay = () => (inside() ? 1 : -1);
+const tapPour = () => (pouring ? 1 : performance.now() - lastPress < 620);
 // Which pose Keke is in right now. She reacts to you before anything else.
 function kekePose(now, s) {
   const press = (now - lastPress) / 1000,
     sold = (now - lastSale) / 1000,
-    cheer = (now - lastCheer) / 1000;
-  if (cheer < 1.1) return ["cheer", Math.floor(cheer * 9) % 4];
-  if (pouring || press < 0.42) return ["pour", pouring ? 2 : press < 0.07 ? 1 : press < 0.26 ? 2 : 1];
-  if (sold < 0.55) return ["hand", sold < 0.12 ? 0 : 1];
-  const w = s % 17;
-  if (w > 13 && w < 15) return ["wipe", Math.floor(w * 7) % 4];
-  if (w > 6 && w < 7.6) return ["wave", Math.floor(w * 7) % 2];
-  return ["idle", Math.floor(s * 5) % 6];
+    cheer = (now - lastCheer) / 1000,
+    hello = (now - lastHello) / 1000;
+  if (now - lastOops < 1300 && !pouring) return ["oops", Math.floor((now - lastOops) / 160) % 2];
+  if (cheer < 1.15) return ["cheer", Math.floor(cheer * 9) % 4];
+  if (hello < 0.9 && !pouring) return ["wave", Math.floor(hello * 8) % 4];
+  if (tapPour()) return ["pour", press < 0.09 ? 2 : Math.floor(s * 6) % 2];
+  if (sold < 0.7) return ["hand", sold < 0.5 ? 0 : 1];
+  const w = s % 19;
+  if (w > 13 && w < 15.4) return ["wipe", Math.floor(w * 7) % 6];
+  if (w > 5 && w < 7) return ["glance", 0];
+  return ["idle", Math.floor(s * 5) % 8];
 }
-function kekeModel(m, kind, f, eyes) {
-  const look = kekeLook(),
-    metalColor = kettles[Math.min(save.kettle || 0, kettles.length - 1)];
-  let pose = idlePose(f / 6);
-  if (kind === "idle") {
-    pose.handL = [-8, -13 + (f > 2 ? 1 : 0)];
-    pose.handR = [8, -13 + (f > 2 ? 1 : 0)];
-  } else if (kind === "pour") {
-    pose = { ...rest, turn: -0.45, eyes: "down", tip: -0.4, bob: f === 2 ? 1 : 0, handR: [-3, f === 2 ? -24 : -20, -0.9], handL: [-9, -13] };
-    pose.item = (n, by) => kettle(n, -12, (f === 2 ? -23 : -18) + by, f === 2 ? -0.55 : -0.12, metalColor);
-  } else if (kind === "hand") pose = { ...rest, turn: 0, mouth: "open", eyes: "happy", handL: [-9, -14], handR: f ? [13, -17, -0.5] : [9, -15] };
-  else if (kind === "wipe") pose = { ...rest, eyes: "down", turn: 0.2, handL: [-9, -13], handR: [[4, 8, 12, 8][f], -11, -0.6] };
-  else if (kind === "wave") pose = { ...rest, eyes: "happy", mouth: "open", handR: [f ? 14 : 11, -33, 0.6], handL: [-9, -13] };
-  else if (kind === "cheer") pose = { ...rest, eyes: "happy", mouth: "open", bob: [0, -3, -4, -2][f], handL: [-12, -36, 0.5], handR: [12, -36, -0.5] };
+function kekeAct(kind, f) {
+  if (kind === "pour") {
+    // The arm on the dripper's side lifts the kettle; the other rests on the bar.
+    const way = pourWay(),
+      up = [-27.5, -28, -26.5][f],
+      lift = [way * 8.5, up],
+      other = [-way * 10, -15];
+    return {
+      ...rest, turn: way * 0.42, eyes: "down", tip: -way * 0.4, head: f === 2 ? 1 : 0, sway: -way * 0.5,
+      handL: way < 0 ? lift : other, handR: way < 0 ? other : lift, tilt: [0.2, 0.18, 0.3][f], kettle: 1,
+    };
+  }
+  if (kind === "hand") return { ...rest, turn: 0.25, mouth: "open", eyes: "happy", tip: 0.4, handL: [-10, -14], handR: f ? [12, -16] : [14, -20], cup: f ? 0 : 1 };
+  if (kind === "wipe") {
+    const x = [3, 7, 11, 14, 11, 7][f];
+    return { ...rest, turn: 0.15 + x * 0.015, eyes: "down", tip: x * 0.04, handL: [-10, -14], handR: [x, -17], cloth: 1 };
+  }
+  if (kind === "wave") return { ...rest, turn: 0.2, eyes: "happy", mouth: "open", head: f % 2, handL: [-10, -14], handR: [[15, 17, 18, 17][f], [-33, -32, -30, -32][f]] };
+  if (kind === "cheer") return { ...rest, eyes: "happy", mouth: "open", bob: [1, -3, -4, -2][f], sway: [0, -1, 0, 1][f], handL: [-15, [-27, -32, -34, -32][f]], handR: [15, [-27, -32, -34, -32][f]] };
+  if (kind === "oops") return { ...rest, eyes: "shut", mouth: "o", head: 1, tip: f ? 0.5 : -0.5, handL: [-12, -26], handR: [12, -26] };
+  if (kind === "glance") return { ...rest, turn: 0.4, handL: [-10, -14], handR: [10, -14] };
+  return { ...idlePose(f / 8), handL: [-10, -14], handR: [10, -14] };
+}
+function kekeModel(m, kind, f, eyes, from, k = 1) {
+  let pose = kekeAct(kind, f);
+  if (from) pose = blendPose(kekeAct(...from), pose, k);
   if (eyes && pose.eyes === "open") pose.eyes = "shut";
-  figure(m, look, pose);
+  const way = pourWay(),
+    metalColor = kettles[Math.min(save.kettle || 0, kettles.length - 1)];
+  if (pose.kettle) pose.item = (n, p, by) => {
+    const hand = way < 0 ? p.handL : p.handR;
+    kettle(n, [hand[0], hand[1] + by], p.tilt, way, metalColor);
+  };
+  if (pose.cup) pose.after = (n, p, by) => cupInHand(n, p.handR[0], p.handR[1] + by + 1, "#8a4f38");
+  if (pose.cloth) pose.after = (n, p, by) => n.next().slab(p.handR[0] - 4, p.handR[1] + by + 1, 9, 4, "#fff4e2", { corner: 1 }).dot(p.handR[0] - 3, p.handR[1] + by + 3, 7, 1, solid("#f09a8c"));
+  figure(m, kekeLook(), pose);
 }
+// Three in-between drawings carry her from one thing to the next.
+const acting = { now: ["idle", 0], from: null, at: -1e4 };
 function barista(x, s, floor = 180) {
-  const [kind, f] = kekePose(performance.now(), s),
-    blink = s % 4.3 < 0.14;
-  stamp(["keke", save.apron, save.kettle, kind, f, blink].join(), x, floor, [-26, -60, 52, 62], (m) => kekeModel(m, kind, f, blink));
+  const now = performance.now(),
+    next = kekePose(now, s);
+  if (next[0] !== acting.now[0]) Object.assign(acting, { from: acting.now, at: now });
+  acting.now = next;
+  const tween = Math.floor((now - acting.at) / 45),
+    from = tween < 3 && acting.from,
+    blink = !from && s % 4.3 < 0.14,
+    [kind, f] = next;
+  stamp(["keke", save.apron, save.kettle, inside(), kind, f, blink, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
+    kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween]));
 }
-function kekeWalk(x, y, k, way, moving, s) {
+// turn and facing come from the room, which eases her round corners.
+function kekeWalk(x, y, k, { moving, turn, facing, s }) {
   oval(x, y + 1, 11, 3, "#3a223044");
-  const f = Math.floor(k * 8) & 7,
-    g = Math.floor(s * 5) % 6,
-    blink = s % 4.3 < 0.14;
-  stamp(["kekewalk", save.apron, moving ? f + "/" + way : "i" + g + blink].join(), x, y, [-26, -60, 52, 62], (m) =>
-    figure(m, kekeLook(), moving ? walkPose(f / 8, way) : { ...idlePose(g / 6), eyes: blink ? "shut" : "open" }));
+  const f = ((Math.floor(k * 10) % 10) + 10) % 10,
+    g = Math.floor(s * 5) % 8,
+    blink = s % 4.3 < 0.14,
+    t = Math.round(turn * 5) / 5,
+    slot = moving ? [f, t, facing] : ["i", g, t, blink, facing === "back"];
+  stamp(["kekewalk", save.apron, ...slot].join(), x, y, [-26, -60, 52, 63], (m) =>
+    figure(m, kekeLook(), moving
+      ? { ...walkPose(f / 10, Math.sign(t) || 1, { turn: Math.abs(t), facing, reach: 5.5 }) }
+      : { ...idlePose(g / 8), turn: t, back: facing === "back" && !t, eyes: blink ? "shut" : "open" }));
 }
 // Your second pair of hands: a lanky student in a cream cap.
 const helperLook = { hair: "#3b3350", skin: "#e8a878", top: "#5c9a94", trim: "#ffdf95", pants: "#4a4060", shoes: "#f4ead8", style: "short", outfit: "tee", extra: "cap", blush: "#ff9d8c", apron: "#6b4a3c", apronTrim: "#ffcb76" };
 function helper(x, s, floor) {
-  const f = Math.floor(s * 4) % 8,
+  const f = Math.floor(s * 5) % 8,
     busy = s % 9 < 5;
   stamp(["helper", busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
-    figure(m, helperLook, busy ? { ...rest, turn: 0.3, eyes: "down", bob: f % 2, handL: [-4 + (f % 4), -15 - (f % 2)], handR: [7 - (f % 4), -14] } : { ...idlePose((f % 6) / 6), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
+    figure(m, helperLook, busy ? { ...rest, turn: 0.35, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
 }
 
 // ---- Drinks
@@ -492,7 +606,13 @@ function speech(x, y, name, n) {
 
 // ---- Mochi potters about, washes, naps, and accepts pets.
 const mochi = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0 };
+// Where Mochi may wander: clear of the sandwich board outside, and between the
+// PICKUP and ORDER signs indoors.
+const catRange = () => (inside() ? [-11, 11] : [-34, -4]);
 function moveCat(dt, s) {
+  const [from, to] = catRange();
+  mochi.x = Math.max(from, Math.min(to, mochi.x));
+  mochi.to = Math.max(from, Math.min(to, mochi.to));
   mochi.hop = Math.max(0, mochi.hop - dt * 2.4);
   if (mochi.mood === "walk") {
     const d = mochi.to - mochi.x,
@@ -503,7 +623,7 @@ function moveCat(dt, s) {
     if (Math.abs(d) < 1) Object.assign(mochi, { mood: "sit", until: s + 5 + Math.random() * 8 });
   } else if (s > mochi.until) {
     const roll = Math.random();
-    if (roll < 0.4) Object.assign(mochi, { mood: "walk", to: -36 + Math.random() * 30 });
+    if (roll < 0.4) Object.assign(mochi, { mood: "walk", to: from + Math.random() * (to - from) });
     else if (roll < 0.7) Object.assign(mochi, { mood: "wash", until: s + 4 });
     else Object.assign(mochi, { mood: "nap", until: s + 12 + Math.random() * 14 });
   }

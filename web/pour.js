@@ -1,15 +1,45 @@
-// Hold to pour, let go in the green. Every perfect pour draws latte art,
-// adds time and builds a streak that raises the multiplier.
+// Hold to pour, let go in the green. Each cup in a row asks for more: stop now
+// and keep the boost, or pour again for a bigger one and risk losing it all.
 let pouring = null,
   latte = null;
-const pourSpeed = 1900,
-  sweet = [0.58, 0.8];
-const greenZone = () => [sweet[0] - perk("hand") * 0.03, sweet[1] + perk("hand") * 0.02];
-const pourMult = (streak) => 2 + Math.min(5, Math.max(0, streak - 1)) * 0.2;
-const pourProgress = () => (performance.now() - pouring.start) / pourSpeed;
+// [sales multiplier, width of the green, seconds to fill, how far the green drifts, how unevenly it fills]
+const rounds = [
+  [1.5, 0.22, 1.9, 0, 0],
+  [2, 0.15, 1.75, 0, 0],
+  [2.5, 0.115, 1.6, 0, 0.05],
+  [3, 0.09, 1.5, 0.07, 0.05],
+  [3.5, 0.074, 1.4, 0.1, 0.07],
+  [4, 0.06, 1.3, 0.13, 0.08],
+];
+const boostTime = 25,
+  spillTime = 45;
+// How many good cups in a row still count: the chain ends when the boost does.
+const chain = () => (save.boosts.pour?.until > Date.now() ? save.streak : 0);
+const roundOf = (n) => rounds[Math.min(rounds.length - 1, n)];
+const pourMult = (n) => (n ? roundOf(n - 1)[0] : 1);
+const spillLeft = () => Math.max(0, Math.min(spillTime, Math.ceil((save.spilt - Date.now()) / 1000)));
+const elapsed = () => (performance.now() - pouring.start) / 1000 / pouring.round[2];
+// Milk that surges and slows, but always runs forwards and ends on time.
+const pourProgress = () => {
+  const k = elapsed();
+  return k >= 1 ? k : k + Math.sin(k * tau * 1.5 + pouring.phase) * pouring.round[4] * Math.sin(k * Math.PI);
+};
+function greenZone() {
+  const [, width, , drift] = pouring.round,
+    wide = width * (1 + perk("hand") * 0.08),
+    mid = pouring.mid + Math.sin(elapsed() * 5 + pouring.phase) * drift;
+  return [mid - wide / 2, mid + wide / 2];
+}
 function startPour(id) {
   if (pouring || panel || menu || home) return;
-  pouring = { start: performance.now(), id, art: Math.floor(stat("perfect") % lattes.length), ticked: false };
+  if (spillLeft()) return sfx.no();
+  const n = chain();
+  // The first cup is always the same. After that the green moves around.
+  pouring = {
+    start: performance.now(), id, n, round: roundOf(n), phase: Math.random() * tau,
+    mid: n ? 0.5 + Math.random() * 0.26 : 0.7,
+    art: Math.floor(stat("perfect") % lattes.length), ticked: false,
+  };
   latte = null;
   lastPress = performance.now();
   startPourSound();
@@ -22,45 +52,58 @@ function cancelPour() {
 function stopPour(id) {
   if (!pouring || (id !== undefined && pouring.id !== id)) return;
   const progress = pourProgress(),
-    art = pouring.art,
+    { art, n } = pouring,
     [from, to] = greenZone(),
     [x, y] = cupSpot();
   cancelPour();
   if (progress < 0.12) return notice("Keep holding, then let go in the green");
   if (progress >= from && progress <= to) {
-    save.streak++;
+    save.streak = n + 1;
     count("perfect");
     save.stats.bestStreak = Math.max(stat("bestStreak"), save.streak);
-    boost("pour", pourMult(save.streak), 25, 120);
-    if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.12);
+    boost("pour", pourMult(save.streak), boostTime);
+    if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.06);
     latte = { art, at: performance.now(), good: true };
     ring(x, y, "#fff6c8", 44);
     sparks(x, y, 10);
-    pop(["PERFECT!", "LOVELY!", "SILKY!", "WOW!", "FLAWLESS!"][Math.min(4, Math.floor((save.streak - 1) / 2))], x, y - 40, "#c9ff9a", 2);
-    pop("Sales ×" + short(pourMult(save.streak)) + " for a while", x, y + 40, "#ffffff");
+    pop("Sales ×" + short(pourMult(save.streak)) + "!", x, y - 40, "#c9ff9a", 2);
+    pop(["Good pour", "Two in a row", "Three in a row!", "Four in a row!", "Five in a row!"][n] || save.streak + " in a row!", x, y + 40, "#ffffff");
     sfx.perfect(save.streak);
     buzz([12, 30, 24]);
     lastCheer = performance.now();
-  } else if (progress <= 1) {
-    save.streak = 0;
-    boost("pour", Math.max(1.3, save.boosts.pour?.until > Date.now() ? save.boosts.pour.mult : 0), 8, 120);
-    latte = { art, at: performance.now(), fill: progress };
-    pop(progress < from ? "A BIT SHORT" : "A BIT FULL", x, y - 38, "#ffe08a");
-    sfx.fine();
   } else {
+    // A miss costs the boost, and the cup has to be washed before the next try.
+    const spilt = progress > 1,
+      had = chain();
     save.streak = 0;
-    latte = { art, at: performance.now(), spilt: true };
-    for (let i = 0; i < 26; i++)
+    lastOops = performance.now();
+    delete save.boosts.pour;
+    save.spilt = Date.now() + spillTime * 1000;
+    latte = { art, at: performance.now(), fill: progress, spilt };
+    if (spilt) for (let i = 0; i < 26; i++)
       add("dot", x + spread(18), y, { vx: spread(80), vy: -30 - Math.random() * 60, g: 260, life: 0.8, color: i % 2 ? "#8a4b34" : "#f3dcb8", size: 2 });
-    pop("SPLASH!", x, y - 38, "#ffb09a", 2);
+    pop(spilt ? "Spilled!" : progress < from ? "Too soon!" : "Too late!", x, y - 40, "#ffb09a", 2);
+    pop(had ? "Boost lost" : "Try again soon", x, y + 40, "#ffffff");
     sfx.spill();
     buzz(40);
   }
   persist();
+  hudNow();
 }
-const cupSpot = () => [0, Math.min(H - 60, $("footer").getBoundingClientRect().top / unit - 38)];
+// What the button offers right now.
+function showPour() {
+  const el = $("#pour");
+  if (!el) return;
+  const n = chain(),
+    wash = spillLeft();
+  el.disabled = !!wash;
+  el.classList.toggle("risky", n > 0 && !wash);
+  setText(el.querySelector("b"), wash ? "Washing up" : n ? (n >= rounds.length ? "Keep ×4" : "Risk it: ×" + pourMult(n + 1)) : "Hold to pour");
+  setText(el.querySelector("small"), wash ? "Ready in " + wash + "s" : n ? "or lose ×" + pourMult(n) : "Sales ×" + pourMult(1));
+}
+const cupSpot = () => [0, Math.min(H - 60, $("footer").getBoundingClientRect().top / unit - 47)];
 function paintPour() {
-  if (pouring && pourProgress() > 1.02) stopPour(pouring.id);
+  if (pouring && elapsed() > 1.02) stopPour(pouring.id);
   if (!pouring && !latte) return;
   let progress = pouring ? pourProgress() : 0.7,
     art = (pouring || latte).art,
@@ -69,7 +112,7 @@ function paintPour() {
     latte = null;
     return;
   }
-  if (latte && !latte.good) progress = latte.spilt ? 1 : latte.fill;
+  if (latte && !latte.good) progress = Math.min(1, latte.fill);
   const [x, y0] = cupSpot(),
     lift = latte ? Math.max(0, age - 0.95) * 90 : 0,
     pulse = latte?.good && age < 0.16 ? 1 : 0,
@@ -94,9 +137,11 @@ function paintPour() {
     }),
   );
   if (pouring) {
-    const [from, to] = greenZone();
-    for (let i = 0; i < 60; i++) {
-      const k = i / 60,
+    const [from, to] = greenZone(),
+      // A drifting green has to glide, so the ring is drawn fine enough to show it.
+      beads = 72;
+    for (let i = 0; i < beads; i++) {
+      const k = i / beads,
         a = -Math.PI / 2 + k * Math.PI * 2,
         good = k >= from && k <= to,
         on = k <= progress,

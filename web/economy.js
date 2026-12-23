@@ -31,6 +31,8 @@ function fresh() {
     meter: 0,
     boosts: {},
     streak: 0,
+    // When a spilt cup is clean again.
+    spilt: 0,
     order: { n: 0, goal: 25, got: 0 },
     visits: {},
     items: [],

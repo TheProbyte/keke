@@ -437,6 +437,23 @@ footer {
     inset 0 4px #ffebc4,
     0 4px #523036;
 }
+#pour.risky {
+  background: #ff9f8e;
+  box-shadow:
+    inset 0 -5px #c94f4a,
+    inset 0 4px #ffd6c8,
+    0 4px #523036;
+}
+#pour:disabled {
+  background: #e6d3bb;
+  box-shadow:
+    inset 0 -5px #bfa58a,
+    inset 0 4px #f6ead6,
+    0 4px #523036;
+}
+#boost span {
+  white-space: nowrap;
+}
 #pour b {
   font-size: 14px;
 }

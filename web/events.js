@@ -19,7 +19,7 @@ function tapCart(x, y) {
   pop("+" + cash(paid), x, y - 10, "#ffffff");
   ring(x, y, "#ffffff", 9);
   if (cup) {
-    const at = inside() ? [27, 166] : [-27, 166];
+    const at = inside() ? [27, 158] : [-27, 158];
     sparks(at[0], at[1], 6);
     steam(at[0], at[1] - 8, 2);
     sfx.cup();
@@ -153,8 +153,10 @@ function coachStep() {
   if (unlocked("pour") && !stat("perfect") && stat("coached") < 3) return ["Hold, then let go in the green", "#pour"];
   if (unlocked("rush") && !stat("rushes") && save.meter >= 1 && !inRush()) return ["Rush is ready!", "#rush"];
   if (unlocked("order") && !stat("orders") && save.order.got >= save.order.goal) return ["Tap the card to get paid", "#order"];
+  if (unlocked("guests") && !stat("hellos") && greetable()) return ["Tap a guest to say hello", "guest"];
   return null;
 }
+const greetable = () => waiting.find((p) => !p.walking && !p.greeted);
 let coachText = "";
 function coach() {
   const el = $("#coach"),
@@ -168,10 +170,12 @@ function coach() {
   if (!step) return;
   const under = step[1] === "#order";
   el.classList.toggle("under", under);
-  const [x, y] = step[1] ? toClient(...spotOf(step[1])) : toClient(0, 126),
+  const spot = step[1] === "guest" ? [greetable().x, guestY() - 76] : [0, 126],
+    aim = step[1] !== "guest" && step[1],
+    [x, y] = aim ? toClient(...spotOf(aim)) : toClient(...spot),
     half = el.offsetWidth / 2 + 8;
   el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + "px";
-  el.style.top = (step[1] ? $(step[1]).getBoundingClientRect()[under ? "bottom" : "top"] : y) + "px";
+  el.style.top = (aim ? $(aim).getBoundingClientRect()[under ? "bottom" : "top"] : y) + "px";
 }
 const notices = [];
 function notice(text, picture = "") {

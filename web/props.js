@@ -66,7 +66,7 @@ function machineModel(m, id) {
     for (let i = 0; i < 9; i++) m.dot(-1 + Math.cos(i * 0.7) * 5 * ((i % 3) / 2.4), -18 + Math.sin(i * 0.7) * 5, 2, 2, solid(i % 2 ? "#9a5338" : "#c98a4f"));
     m.next();
     for (let i = 0; i < 7; i++) m.slab(-10 + i * 0.7, -41 + i, 13 - i * 1.4, 1, steelTone, { corner: 0, level: i < 2 ? 4 : 3 });
-  } else if (id === "kettle") kettle(m, 2, -8, 0, kettles[Math.min(save.kettle + 1, kettles.length - 1)]);
+  } else if (id === "kettle") kettle(m, [6, -9], 0, -1, kettles[Math.min(save.kettle + 1, kettles.length - 1)]);
   else if (id === "sign") signModel(m);
   else if (id === "helper") figure(m, helperLook, { ...rest, turn: 0.2 });
 }
@@ -241,7 +241,7 @@ function paintStand() {
       for (const [a, b, p] of [[-6, 0, "#ff9a99"], [4, -4, "#fff4d8"], [7, 4, "#ff9a99"], [-1, 5, "#ffce65"]]) bloom(m, a, b, p, 0.9);
     });
   }
-  stamp("signboard", -56, 240, [-16, -37, 35, 41], signModel);
+  stamp("signboard", -71, 241, [-16, -37, 35, 41], signModel);
   if (save.shop >= 10) for (let i = 0; i < 13; i++) {
     const x = -72 + i * 12, y = 114 + Math.round(Math.abs(Math.sin(i * 0.8)) * 3), flag = ["#ffce65", "#ff9a99", "#85c8ba"][i % 3];
     for (let j = 0; j < 7; j++) r(x - 4 + j / 2, y + j, 8 - j, 1, j < 2 ? shade(flag, 4) : flag);
@@ -353,25 +353,27 @@ function tintLayer(color) {
   c.restore();
 }
 
-// Keke's own dripper: every tap fills it by a fifth.
+// Keke's own dripper: a cone sitting on a glass that every tap fills by a fifth.
 function dripStand(x, y, s) {
   const level = save.brew / tapsPerCup,
-    pouringNow = performance.now() - lastPress < 380;
-  stamp("dripstand", x, y, [-13, -28, 26, 31], (m) => {
-    m.slab(-10, -2, 20, 3, "#a8683f").next().limb(8, -2, 1, 8, -20, 1, "#d9a24e", { gloss: 1 }).next().limb(8, -20, 1, 0, -20, 1, "#d9a24e");
+    flowing = tapPour() && performance.now() - acting.at > 110;
+  stamp("dripstand", x, y, [-13, -6, 26, 9], (m) => m.slab(-9, -2, 19, 3, "#a8683f", { gloss: 1 }));
+  stamp("tapcup" + save.brew, x, y - 2, [-10, -18, 21, 19], (m) => {
+    m.slab(-5, -8, 11, 8, "#e3f3f4", { corner: 1, gloss: 1, round: 0.6 }).next().limb(6, -6, 1, 8, -4, 1, "#e3f3f4").limb(8, -4, 1, 6, -2, 1, "#e3f3f4");
+    const h = Math.round(level * 7);
+    if (h) m.next().slab(-4, -h, 9, h, "#8a4f38", { corner: 0, round: 0.6 }).dot(-4, -h, 9, 1, solid("#d9a274"));
+    m.dot(-3, -7, 1, 5, glint);
     m.next();
-    for (let i = 0; i < 7; i++) m.slab(-6 + i * 0.7, -25 + i, 12 - i * 1.4, 1, "#fff6e6", { corner: 0, level: i < 2 ? 4 : i > 4 ? 2 : 3 });
+    for (let i = 0; i < 6; i++) m.slab(-7 + i * 0.9, -15 + i, 15 - i * 1.8, 1, "#fff6e6", { corner: 0, level: i < 1 ? 5 : i < 3 ? 4 : i > 4 ? 2 : 3 });
+    m.next().slab(-6, -9, 13, 1, "#d9a24e", { corner: 0 });
   });
-  stamp("tapcup" + save.brew, x, y - 2, [-9, -14, 19, 15], (m) => {
-    m.slab(-5, -10, 11, 10, "#e3f3f4", { corner: 1, gloss: 1, round: 0.6 });
-    const h = Math.round(level * 8);
-    if (h) m.next().slab(-4, -1 - h, 9, h, "#8a4f38", { corner: 0, round: 0.6 }).dot(-4, -1 - h, 9, 1, solid("#d9a274"));
-    m.dot(-3, -9, 1, 7, glint);
-  });
-  if (pouringNow) {
-    r(x, y - 18, 1, 7, "#8a4f38");
-    if (Math.floor(s * 20) % 2) r(x, y - 13, 1, 2, "#d9a274");
-  }
+  if (!flowing) return;
+  // Water into the cone, coffee into the glass.
+  r(x, y - 21, 1, 5, "#bfe3ef");
+  r(x + (Math.floor(s * 18) % 2), y - 19, 1, 3, "#eaf9ff");
+  const top = Math.max(1, 7 - Math.round(level * 7));
+  r(x, y - 9, 1, top, "#8a4f38");
+  if (Math.floor(s * 16) % 2) r(x - 1, y - 10 + top, 3, 1, "#d9a274");
 }
 // The live part of the cart: people, machines, steam.
 const mainMachine = () => [6, 5, 3, 0].find(owned);
@@ -390,20 +392,20 @@ function machinesOn(y, s) {
     }
   };
   if (owned(4)) put(4, wide ? -58 : -44);
-  if (big !== undefined) put(big, big > 4 ? 37 : 34);
+  if (big !== undefined) put(big, 37);
   if (wide) {
     if (owned(2)) put(2, owned(4) ? -42 : -48);
-    if (owned(7)) put(7, big > 4 ? 25 : 14);
+    if (owned(7)) put(7, big > 4 ? 25 : 20);
     if (owned(1)) put(1, big === 6 ? 62 : 57);
   } else {
     if (owned(2)) put(2, -42);
-    if (owned(1)) put(1, owned(2) ? 17 : -43);
+    if (owned(1)) put(1, owned(2) ? 20 : -43);
   }
   // Steam curls off the warm machine all day.
   if (big !== undefined) for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);
-    r((big > 4 ? 36 : 36) + Math.sin(k * 7 + i) * 2, y - 32 - k * 12, 1, 3, "#ffffff");
+    r(36 + Math.sin(k * 7 + i) * 2, y - 32 - k * 12, 1, 3, "#ffffff");
     c.globalAlpha = 1;
   }
 }
@@ -412,8 +414,8 @@ function paintCart(s) {
   c.beginPath();
   c.rect(-W, 100, W * 2, barTop - 99);
   c.clip();
-  if (save.staff) helper(save.shop >= 3 ? 43 : 36, s, barTop + 6);
-  barista(-3, s, barTop + 15);
+  if (save.staff) helper(save.shop >= 3 ? 43 : 36, s, barTop - 3);
+  barista(-1, s, barTop + 15);
   c.restore();
   machinesOn(barTop + 1, s);
   dripStand(-27, barTop + 1, s);
@@ -422,7 +424,7 @@ function paintCart(s) {
 // Finished cups wait on the counter until somebody collects them.
 function readyCups() {
   const all = Object.entries(save.stock);
-  all.slice(0, 2).forEach(([name], i) => drink(name, 14 - i * 6, barTop + 3 + i));
+  all.slice(0, 2).forEach(([name], i) => drink(name, 21 - i * 6, barTop + 3 + i));
 }
 // ---- Small pictures for the upgrade list
 const bottle = (m, x, color) => m.next().slab(x - 3, -13, 7, 13, color, { gloss: 1, round: 0.9 }).next().slab(x - 1, -17, 3, 4, "#fff6e6");
