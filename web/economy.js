@@ -380,7 +380,7 @@ function cartUpgrades() {
     }, () => perSecond() * 0.1);
   }
   if (staffCosts[save.staff] && owned(1))
-    put("staff", save.staff ? "Train your barista" : "Hire a barista", "All sales ×" + (1 + save.staff * 0.5) + " → ×" + (1.5 + save.staff * 0.5), shopPrice(staffCosts[save.staff]), () => save.staff++, () => (perSecond() * 0.5) / (1 + save.staff * 0.5));
+    put("staff", ["Hire Hunter", "Hire Destiny"][save.staff] || "Train your team", "All sales ×" + (1 + save.staff * 0.5) + " → ×" + (1.5 + save.staff * 0.5), shopPrice(staffCosts[save.staff]), () => save.staff++, () => (perSecond() * 0.5) / (1 + save.staff * 0.5));
   if (owned(5) && save.rank < 5)
     put("rank", "Canopy star " + (save.rank + 1), "New trim colour · all sales ×" + (1 + save.rank * 0.25) + " → ×" + (1.25 + save.rank * 0.25), shopPrice(rankCosts[save.rank]), () => save.rank++, () => (perSecond() * 0.25) / (1 + save.rank * 0.25));
   recipes.forEach(([name, drink], i) => {

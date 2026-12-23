@@ -36,8 +36,8 @@ function machineModel(m, id) {
     m.next().slab(-3, -24, 7, 8, "#7a4531", { round: 0.9 }).dot(0, -16, 1, 4, solid("#7a4531"));
     m.next().ball(0, -7, 6, 5.6, "#cdeefa", { gloss: 1 }).next().ball(0, -5.4, 5, 3.6, "#4f2f2c");
   } else if (id === 5 || id === 6) {
-    // The Brevilles. The grand one has two groups and a gauge.
-    const w = id === 5 ? 13 : 20, body = id === 5 ? "#c9d2dc" : "#d95f4c";
+    // The little Breville, and the La Marzocco: two groups and a gauge.
+    const w = id === 5 ? 13 : 20, body = id === 5 ? "#c9d2dc" : "#8b919c";
     for (const x of [-w + 3, w - 4]) m.slab(x, -2, 3, 3, inkTone, { corner: 0 });
     m.next().slab(-w, -9, w * 2 + 1, 8, body, { corner: 1, gloss: 1 }).next().slab(-w + 2, -21, w * 2 - 3, 14, "#4c4254", { corner: 0, round: 0.3 }).next().slab(-w, -32, w * 2 + 1, 12, body, { corner: 2, gloss: 1 });
     m.next().slab(-w + 1, -35, w * 2 - 1, 4, "#e8edf2", { corner: 1, gloss: 1 });
@@ -69,11 +69,12 @@ function machineModel(m, id) {
   } else if (id === "kettle") kettle(m, [6, -9], 0, -1, kettles[Math.min(save.kettle + 1, kettles.length - 1)]);
   else if (id === "sign") signModel(m);
   else if (id === "helper") figure(m, helperLook, { ...rest, turn: 0.2 });
+  else if (id === "destiny") figure(m, destinyLook, { ...rest, turn: 0.2 });
 }
 const machineArea = [-24, -53, 48, 58];
 const machine = (id, x, y) => stamp("machine" + id + (id === "kettle" ? save.kettle : ""), x, y, machineArea, (m) => machineModel(m, id));
 // Menu pictures are cropped to whatever the model covers.
-const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32, 35, 37], 3: [-14, -34, 28, 38], 4: [-14, -48, 28, 52], 5: [-18, -38, 36, 42], 6: [-23, -43, 47, 48], 7: [-17, -26, 34, 30], 8: [-12, -41, 25, 45], 9: [-17, -53, 34, 57], kettle: [-15, -17, 29, 18], helper: [-17, -57, 34, 36], sign: [-16, -37, 35, 41] };
+const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32, 35, 37], 3: [-14, -34, 28, 38], 4: [-14, -48, 28, 52], 5: [-18, -38, 36, 42], 6: [-23, -43, 47, 48], 7: [-17, -26, 34, 30], 8: [-12, -41, 25, 45], 9: [-17, -53, 34, 57], kettle: [-15, -17, 29, 18], helper: [-17, -57, 34, 36], destiny: [-17, -57, 34, 36], sign: [-16, -37, 35, 41] };
 const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : ""), machineBox[id], (m) => machineModel(m, id));
 // The hanging sandwich board: a bent tube frame and one honey-coloured plank.
 // A little chalkboard on the pavement: a wooden A-frame with a cup drawn on it.
@@ -395,8 +396,8 @@ function dripStand(x, y, s) {
 const mainMachine = () => [6, 5, 3, 0].find(owned);
 const spots = () => ({ 1: 63, 2: -50, 4: -66, 7: 50 });
 const puffs = Array(10).fill(0);
-const kekeX = () => (save.staff ? -7 : -1);
-const bigX = () => (save.staff && save.shop >= 3 ? 43 : 37);
+const kekeX = () => (save.staff ? -12 : -1);
+const bigX = () => (save.staff ? (save.shop >= 3 ? 48 : 42) : 37);
 function machinesOn(y, s) {
   const big = mainMachine(),
     wide = save.shop >= 3,
@@ -433,7 +434,7 @@ function paintCart(s) {
   c.rect(-W, 100, W * 2, barTop - 99);
   c.clip();
   // Side by side on the same ground: Keke makes room when help arrives.
-  if (save.staff) helper(19, s, barTop + 12);
+  if (save.staff) helper(15, s, barTop + 12);
   barista(kekeX(), s, barTop + 15);
   c.restore();
   machinesOn(barTop + 1, s);
@@ -509,7 +510,7 @@ const upgradeModels = {
 };
 function upgradePicture(id) {
   if (id === "kettle") return machinePicture("kettle");
-  if (id === "staff") return machinePicture("helper");
+  if (id === "staff") return machinePicture(save.staff ? "destiny" : "helper");
   if (id.startsWith("recipe")) return drinkPicture(+id.slice(6));
   const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : id,
     area = k === "rank" ? [-9, -9, 18, 18] : [-18, -29, 37, 33];

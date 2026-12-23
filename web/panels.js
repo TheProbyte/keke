@@ -643,7 +643,7 @@ const personPicture = (id) => (id === "helper" ? picture("phelp", [-17, -57, 34,
 sheets["Real people"] = (list) => {
   list.append(node("Turn guests into people you know. It all stays on this phone. The people you name visit first, in every town.", "empty"));
   const grid = node("", "grid");
-  for (const id of ["helper", ...regulars.keys()]) grid.append(button(personPicture(id) + "<b>" + (personOf(id).name || (id === "helper" ? "Helper" : regulars[id][0])) + "</b><small>" + (isNamed(id) ? "Real person" : "Tap to change") + "</small>", () => {
+  for (const id of ["helper", ...regulars.keys()]) grid.append(button(personPicture(id) + "<b>" + (personOf(id).name || (id === "helper" ? "Hunter" : regulars[id][0])) + "</b><small>" + (isNamed(id) ? "Real person" : "Tap to change") + "</small>", () => {
     shownPerson = id;
     openPanel("Edit person");
   }, "card"));
@@ -686,12 +686,12 @@ sheets["Edit person"] = (list) => {
     who = personOf(id),
     helper = id === "helper",
     now = helper ? helperNow() : lookOf(id);
-  $("h2").textContent = who.name || (helper ? "Helper" : regulars[id][0]);
+  $("h2").textContent = who.name || (helper ? "Hunter" : regulars[id][0]);
   const face = node(personPicture(id), "hero");
   list.append(face);
   const change = (what) => {
     // The first change to a look needs a name to hang it on.
-    setPerson(id, { name: who.name || (helper ? "Helper" : regulars[id][0]), ...what });
+    setPerson(id, { name: who.name || (helper ? "Hunter" : regulars[id][0]), ...what });
     reopen();
   };
   const field = (label, k, value, hint, many) => {
@@ -704,7 +704,7 @@ sheets["Edit person"] = (list) => {
     row.append(el);
     list.append(row);
   };
-  field("Name", "name", who.name || "", helper ? "Helper" : regulars[id][0]);
+  field("Name", "name", who.name || "", helper ? "Hunter" : regulars[id][0]);
   if (!helper) {
     field("The usual", "usual", who.usual || "", "Oat milk latte, extra hot");
     field("Things they say", "says", (who.says || []).join("\n"), "One per line, up to 42 letters", true);

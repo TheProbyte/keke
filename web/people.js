@@ -1,6 +1,6 @@
-// Guests can be real people. Names, looks, sayings and birthdays live in the
-// save on this phone and nowhere else: never put real people in the code.
-const hairStyles = [["short", "Short"], ["messy", "Messy"], ["curly", "Curly"], ["long", "Long"], ["braids", "Braids"], ["puff", "Puff"], ["buns", "Two buns"], ["granny", "Bun on top"], ["beard", "Short + beard"], ["bigbeard", "Short + big beard"], ["none", "Bald"], ["sage", "Bald + long beard"]];
+// Guests can be renamed and restyled on the phone. What's typed there lives in
+// the save on that phone and nowhere else.
+const hairStyles = [["short", "Short"], ["messy", "Messy"], ["wavy", "Short + wavy"], ["mullet", "Mullet"], ["curly", "Curly"], ["curls", "Big curls"], ["medium", "Medium"], ["long", "Long"], ["waves", "Long + wavy"], ["braids", "Braids"], ["puff", "Puff"], ["buns", "Two buns"], ["granny", "Bun on top"], ["beard", "Short + beard"], ["bigbeard", "Short + big beard"], ["none", "Bald"], ["sage", "Bald + long beard"]];
 const outfits = [["tee", "Striped tee"], ["hoodie", "Hoodie"], ["coat", "Coat"], ["dress", "Dress"], ["overalls", "Overalls"]];
 const extras = [["", "Nothing"], ["cap", "Cap"], ["beanie", "Beanie"], ["sunhat", "Sun hat"], ["beret", "Beret"], ["shades", "Sunglasses"], ["phones", "Headphones"], ["flowers", "Flowers"]];
 const hairTones = ["#2b2430", "#4a2f2a", "#6e3f2c", "#94562f", "#c25f32", "#d99a4e", "#f0cd82", "#b9b3c4", "#f1eef4", "#d95878", "#4f86b8"];

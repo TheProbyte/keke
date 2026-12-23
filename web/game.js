@@ -96,6 +96,7 @@ function paint(t, dt) {
   cat(mochi.x, mochi.y, s, mochi.face, mochi.mood, mochi.stride);
   if (!menu) {
     paintDay(s, false);
+    if (save.staff > 1) destiny(...destinySpot(), s);
     queue(t);
     paintDay(s, true);
   }

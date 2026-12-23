@@ -6,11 +6,22 @@ const dark = solid("#3a2230"),
 
 // Extra looks that data.js doesn't need to know about: hair, outfit, second colour.
 const looks = [
-  ["bob", "dress"], ["short", "hoodie"], ["messy", "coat"], ["puff", "overalls"], ["short", "tee"],
-  ["long", "dress"], ["curly", "hoodie"], ["granny", "dress"], ["bob", "tee"], ["beard", "coat"],
+  ["waves", "coat"], ["none", "henley"], ["curls", "coat"], ["wavy", "hoodie"], ["medium", "tee"],
+  ["waves", "dress"], ["curly", "hoodie"], ["granny", "dress"], ["bob", "tee"], ["beard", "coat"],
   ["long", "tee"], ["beard", "coat"], ["buns", "robe"], ["short", "robe"], ["sage", "robe"],
   ["braids", "coat"], ["bigbeard", "tee"], ["long", "dress"], ["short", "suit"], ["none", "suit"], ["none", "metal"],
 ];
+
+// Keke's own people. tall: taller or shorter by this much. build: broader.
+const friendLooks = {
+  0: { tall: 3 },
+  1: { tall: -3, stubble: "#9a6d55" },
+  2: { build: true },
+  3: { beard: "#c9803f", eyes: "#4f9fe0" },
+  4: { glasses: true, rim: "#c4dde8" },
+  5: {},
+};
+const isFriend = (id) => id in friendLooks;
 
 // pose: turn -1..1 (left..right), feet and hands as [x, y], bob and head for
 // breathing, tip for leaning, sway for loose hair. back shows them from behind.
@@ -81,7 +92,8 @@ function figure(m, look, pose) {
     side = t < 0 ? -1 : 1,
     open = 1 - Math.abs(t) * 0.78,
     profile = Math.abs(t) >= 0.6;
-  const by = p.bob,
+  const tall = look.tall || 0,
+    by = p.bob - tall,
     hx = p.tip * 2 + t * 1.2,
     hy = by - 36 + p.head;
   const metalBody = outfit === "metal";
@@ -91,7 +103,7 @@ function figure(m, look, pose) {
   const far = side;
   const leg = (k) => {
     const [x, y, pitch = 0] = k < 0 ? p.footL : p.footR;
-    m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6, profile ? -side * 0.7 : -k * 0.12, 3, 2.5, pants);
+    m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6 + tall * 0.5, profile ? -side * 0.7 : -k * 0.12, 3, 2.5, pants);
     if (profile) m.limb(x - side * 0.8, y - 1.8 - Math.max(0, pitch), 2.2, x + side * 2.2, y - 1.5 + Math.min(0, pitch), 2.1, look.shoes);
     else m.limb(x - k * 0.2, y - 1.8, 2.3, x + k * 0.8, y - 1.5, 2.2, look.shoes);
   };
@@ -120,6 +132,19 @@ function figure(m, look, pose) {
     fn();
   };
   if (["long", "braids"].includes(style)) back(() => m.limb(hx - t * 4, hy + 2, 12.5, hx - t * 5 + p.sway, hy + 16, style === "long" ? 9.5 : 7, hair));
+  if (style === "mullet") back(() => m.limb(hx - t * 6, hy + 5, 10.5, hx - t * 8 + p.sway, hy + 14, 7.5, hair).ball(hx - t * 8 - 5 + p.sway, hy + 17, 3, 3.4, hair).ball(hx - t * 8 + 5 + p.sway, hy + 17, 3, 3.4, hair).ball(hx - t * 8 + p.sway, hy + 18, 3.4, 3.4, hair));
+  if (style === "curls") back(() => {
+    const bx = hx - t * 5;
+    m.limb(bx, hy, 12.5, bx, hy + 9, 10, hair);
+    for (const k of [-1, 1]) for (let i = 0; i < 5; i++) m.ball(bx + k * [12.5, 13.6, 13.4, 12, 8.4][i] + p.sway * i * 0.2, hy - 7 + i * 5, 4.1, 3.9, hair);
+  });
+  if (style === "medium") back(() => m.limb(hx - t * 4, hy, 12.6, hx - t * 4.5 + p.sway * 0.6, hy + 9, 11, hair, { floor: hy + 15 }));
+  // Long and wavy: lobes swing out and in on the way down.
+  if (style === "waves") back(() => {
+    const bx = hx - t * 5;
+    m.limb(bx, hy + 2, 12, bx + p.sway, hy + 15, 9, hair);
+    for (const k of [-1, 1]) for (let i = 0; i < 4; i++) m.ball(bx + k * [11, 9.4, 10.6, 7.6][i] + p.sway * i * 0.35, hy + 3 + i * 5.4, 4, 3.8, hair);
+  });
   if (style === "puff") back(() => m.ball(hx - t * 6 + 3, hy - 13, 8.5, 7.5, hair));
   if (style === "buns") back(() => m.ball(hx - 10 - t, hy - 10, 5.5, 5.5, hair).ball(hx + 10 - t, hy - 10, 5.5, 5.5, hair));
   if (style === "granny" || extra === "bun") back(() => m.ball(hx - t * 7, hy - 14, 6, 5.5, hair));
@@ -191,11 +216,24 @@ function figure(m, look, pose) {
     if (style === "keke") m.ball(hx + t * 1.8, hy + 4.5, 11.8 - Math.abs(t) * 0.8, 7.4, skin, { soft: 0.6 });
     if (bald && extra !== "alien") m.ball(hx, hy - 2, 12.4, 11.6, skin, { soft: 0.75 });
     // The ear on the near side.
-    if (["short", "beard", "bigbeard", "messy", "sage"].includes(style) || bald) if (extra !== "alien") {
+    if (["short", "beard", "bigbeard", "messy", "sage", "mullet", "wavy"].includes(style) || bald) if (extra !== "alien") {
       if (Math.abs(t) < 0.4) m.ball(hx - 12, hy + 2, 2, 2.6, skin).ball(hx + 12, hy + 2, 2, 2.6, skin);
       else m.ball(hx - side * 8, hy + 2, 2.2, 2.8, skin);
     }
+    if (look.stubble) {
+      // Scruff: thin enough to see skin through.
+      const tone = solid(look.stubble), cx = Math.round(hx + t * 4);
+      for (let y = 3; y < 11; y++) for (let x = -9; x < 10; x++) {
+        const edge = (x / 9.6) ** 2 + ((y - 1) / 9.6) ** 2;
+        if (edge < 1 && (edge > 0.62 || y > 7) && (x + y) & 1) m.dot(cx + x, hy + y, 1, 1, tone);
+      }
+    }
     face(m, hx + t * 5, hy + 1, look, p);
+    if (look.beard) m.next().ball(hx + t * 4, hy + 9.6, 8, 3.6, look.beard).ball(hx + t * 5 - 5.4, hy + 7.4, 2.6, 2.4, look.beard).ball(hx + t * 5 + 5.4, hy + 7.4, 2.6, 2.4, look.beard).dot(hx + t * 5.6 - 2, hy + 5, 5, 1, solid(look.beard));
+    if (look.stache) {
+      const sx = Math.round(hx + t * 5.6), sy = Math.round(hy + 6), tone = solid(look.stache);
+      m.dot(sx - 3, sy - 1, 7, 1, tone).dot(sx - 4, sy, 1, 1, tone).dot(sx + 4, sy, 1, 1, tone);
+    }
     if (style === "beard" || style === "bigbeard" || style === "sage") {
       const big = style === "bigbeard" ? 1.5 : 0;
       m.next().ball(hx + t * 4, hy + 9.5 + big, 8 + big, 4.2 + big, hair).ball(hx + t * 5 - 3, hy + 6.4, 3.4, 1.6, hair).ball(hx + t * 5 + 3, hy + 6.4, 3.4, 1.6, hair);
@@ -206,7 +244,7 @@ function figure(m, look, pose) {
       m.next();
       kekeGlasses(m, hx + t * 5, hy + 1, t, 5 - Math.abs(t) * 0.6);
     }
-    else fringe(m, hx, hy, t, side, hair, style);
+    else fringe(m, hx, hy, t, side, hair, style, look, p.sway);
   }
   hat(m, hx, hy, t, side, look, p);
   if (style === "braids") m.next().limb(hx - 11, hy + 6, 3, hx - 11 + p.sway, hy + 18, 2.4, hair).limb(hx + 11, hy + 6, 3, hx + 11 + p.sway, hy + 18, 2.4, hair).dot(hx - 13, hy + 17, 4, 2, solid(trim)).dot(hx + 10, hy + 17, 4, 2, solid(trim));
@@ -233,6 +271,7 @@ function face(m, x, y, look, p) {
     else {
       const down = p.eyes === "down" ? 1 : 0;
       m.dot(ex, ey + down, w, 4 - down, line).dot(ex, ey + down, 1, 1 + (down ? 0 : 1), glint).dot(ex + w - 1, ey + 3, 1, 1, solid("#8f5b52"));
+      if (look.eyes) m.dot(ex, ey + 2, w, 2, solid(look.eyes)).dot(ex + 1, ey + 2, 1, 1, line);
     }
     if (look.extra !== "alien") m.dot(x + k * (gap + 2.4) - 1, y + 3, thin ? 2 : 3, 2, solid(look.blush));
   }
@@ -253,7 +292,7 @@ function face(m, x, y, look, p) {
   else if (p.mouth === "o") m.dot(mx, my, 2, 2, dark);
   else m.dot(mx - 1, my, 1, 1, dark).dot(mx, my + 1, 1, 1, dark).dot(mx + 1, my, 1, 1, dark);
   if (look.glasses) for (const k of [-1, 1]) {
-    const g = Math.round(x + k * gap - 2), rim = solid("#7a5a86");
+    const g = Math.round(x + k * gap - 2), rim = solid(look.rim || "#7a5a86");
     m.dot(g, y - 3, 5, 1, rim).dot(g, y + 2, 5, 1, rim).dot(g - 1, y - 2, 1, 4, rim).dot(g + 5, y - 2, 1, 4, rim);
   }
 }
@@ -282,7 +321,7 @@ function kekeHair(m, x, y, t, side, look, sway = 0) {
   if (!near || side > 0) m.next().limb(x - 12.4 + t * 1.5, y - 4, 2.8, x - 12 + t * 2, y + 8, 2.2, hair2).limb(x - 12 + t * 2, y + 8, 2.2, x - 9.6 + t * 2 + sway, y + 14, 0.9, hair2);
   if (!near || side < 0) m.next().limb(x + 12.4 + t * 1.5, y - 4, 2.8, x + 12 + t * 2, y + 8, 2.2, hair).limb(x + 12 + t * 2, y + 8, 2.2, x + 9.6 + t * 2 + sway, y + 14, 0.9, hair);
 }
-function fringe(m, x, y, t, side, hair, style) {
+function fringe(m, x, y, t, side, hair, style, look = {}, sway = 0) {
   if (style === "none" || style === "sage") return;
   const f = x + t * 3.2;
   m.next();
@@ -295,9 +334,37 @@ function fringe(m, x, y, t, side, hair, style) {
     m.limb(x + 3, y - 11, 3, x + 8, y - 16, 1, hair);
     return;
   }
+  if (style === "curls") {
+    for (const [a, b, s] of [[-11, -4, 3.8], [-9, -9, 4.4], [-4, -11.6, 4.6], [2, -12, 4.6], [8, -10, 4.6], [11.4, -5, 3.8], [-5, -7, 3.6], [1, -8, 3.6], [6.4, -6.6, 3.4]]) m.next().ball(f + a, y + b, s, s * 0.92, hair);
+    const near = Math.abs(t) > 0.4;
+    for (const k of [-1, 1]) if (!near || side === -k) for (let i = 0; i < 3; i++) m.next().ball(x + k * [12.6, 13, 11.8][i] + t * 1.5 + sway * i * 0.2, y + 1 + i * 5, 3.3, 3.2, hair);
+    return;
+  }
+  if (style === "wavy") {
+    for (const [a, b, s] of [[-10, -6, 3.6], [-6, -9, 4.6], [0, -10.5, 4.8], [6, -9.6, 4.8], [10.5, -6, 3.8]]) m.ball(f + a, y + b, s + 0.8, s * 0.8, hair, { tilt: -0.5 });
+    m.limb(x + 1, y - 12, 2.6, x + 6, y - 15, 1.2, hair);
+    return;
+  }
   // A side-swept fringe with a parting.
   m.ball(f - 6, y - 7.5, 7, 4.8, hair, { tilt: -0.45 }).ball(f + 5.5, y - 8, 7.6, 4.6, hair, { tilt: 0.4 });
-  if (style !== "short" && style !== "beard" && style !== "bigbeard") {
+  // Business in front, party over the shoulders.
+  if (style === "mullet") for (const k of [-1, 1]) if (Math.abs(t) < 0.3 || side === -k) m.next().limb(x + k * 10.4, y + 6, 1.8, x + k * 9.6 + sway, y + 14, 2.9, hair).limb(x + k * 9.6 + sway, y + 14, 2.8, x + k * 11.6 + sway, y + 17, 1.1, hair);
+  if (style === "medium" || style === "waves") {
+    // Front locks to the shoulders, straight or in waves. One can be dyed.
+    const near = Math.abs(t) > 0.4;
+    for (const k of [-1, 1]) if (!near || side === -k) {
+      const lx = x + k * 12 + t * 1.5, tone = hair;
+      m.next();
+      if (style === "medium") m.limb(lx, y - 5, 2.6, lx - k * 0.4 + sway * 0.4, y + 11, 2.2, tone);
+      else m.limb(lx - k, y - 6, 2.4, lx + k * 0.8, y + 1, 2.6, tone).limb(lx + k * 0.8, y + 1, 2.6, lx - k * 1.4 + sway * 0.5, y + 8, 2.5, tone).limb(lx - k * 1.4 + sway * 0.5, y + 8, 2.5, lx + k * 0.6 + sway, y + 15, 1.6, tone);
+    }
+    if (look.streak && !(near && side > 0)) {
+      const at = x + 12 + t * 1.5;
+      m.next().limb(f + 5, y - 11, 0.9, f + 10.5, y - 6, 1.2, look.streak).limb(at - 0.6, y - 5, 1.2, at + 1, y + 1, 1.2, look.streak).limb(at + 1, y + 1, 1.2, at - 1.2 + sway * 0.5, y + 8, 1.1, look.streak).limb(at - 1.2 + sway * 0.5, y + 8, 1.1, at + 0.6 + sway, y + 15, 0.7, look.streak);
+    }
+    return;
+  }
+  if (style !== "short" && style !== "beard" && style !== "bigbeard" && style !== "mullet") {
     const near = Math.abs(t) > 0.4;
     if (!near || side > 0) m.limb(x - 11.5 + t * 1.5, y - 4, 2.6, x - 11 + t * 1.5, y + 7, 1.7, hair);
     if (!near || side < 0) m.limb(x + 11.5 + t * 1.5, y - 4, 2.6, x + 11 + t * 1.5, y + 7, 1.7, hair);
@@ -351,16 +418,18 @@ function lookOf(id) {
   if (id === "critic") return (lookCache[id] = { hair: "#4a3f4c", skin: "#eab88f", top: "#33303d", trim: "#e2504a", pants: "#33303d", shoes: "#2a2430", style: "beard", outfit: "coat", extra: "beret", glasses: true, blush: "#ff9d8c" });
   let [, hair, , skin, top, trim, extra] = regulars[id],
     [style, outfit] = looks[id],
-    glasses = id === 7;
+    more = friendLooks[id],
+    glasses = id === 7 || !!more?.glasses;
   // Real people bring their own look.
   const who = personOf(id);
   if (who.name) {
+    more = null;
     ({ hair = hair, skin = skin, style = style, extra = extra, outfit = outfit, glasses = false } = who);
     if (who.top) trim = who.trim || (who.top === "#f4f0ea" ? "#c9b7a8" : "#fff0d8");
     top = who.top || top;
   }
   return (lookCache[id] = {
-    hair, skin, top, trim, extra, style, outfit, glasses,
+    ...more, hair, skin, top, trim, extra, style, outfit, glasses,
     pants: outfit === "suit" ? "#d6d6e6" : outfit === "metal" ? "#8c96a8" : ["#51486e", "#5a6a94", "#6b4a56", "#4d6a66"][id % 4],
     shoes: ["#f4ead8", "#7a4a3a", "#e4705c", "#3e3a58"][id % 4],
     blush: ["#a86144", "#b87850", "#a86a44", "#8a5236", "#653a2a"].includes(skin) ? "#d9705c" : "#ff9d8c",
@@ -617,17 +686,37 @@ function kekeWalk(x, y, k, { moving, turn, facing, s }) {
       ? { ...walkPose(f / 10, Math.sign(t) || 1, { turn: Math.abs(t), facing, reach: 5.5 }) }
       : { ...idlePose(g / 8), turn: t, back: facing === "back" && !t, eyes: blink ? "shut" : "open" }));
 }
-// Your second pair of hands: a lanky student in a cream cap.
-const helperLook = { hair: "#3b3350", skin: "#e8a878", top: "#5c9a94", trim: "#ffdf95", pants: "#4a4060", shoes: "#f4ead8", style: "short", outfit: "tee", extra: "cap", blush: "#ff9d8c", apron: "#6b4a3c", apronTrim: "#ffcb76" };
+// Hunter, the first barista you hire, and Destiny, the second.
+const destinyLook = { hair: "#2b2230", skin: "#d99a6c", top: "#f4f0ea", trim: "#e7b7c4", pants: "#3f4a6b", shoes: "#f4ead8", style: "waves", outfit: "tee", extra: "", blush: "#e8806c", streak: "#ff6fae", apron: "#4f7a5c", apronTrim: "#ffcb76" };
+const helperLook = { hair: "#e3ba66", skin: "#ffd0aa", top: "#5c9a94", trim: "#ffdf95", pants: "#4a4060", shoes: "#f4ead8", style: "mullet", outfit: "tee", extra: "", glasses: true, rim: "#3b3350", stache: "#8a5524", blush: "#ff9d8c", apron: "#6b4a3c", apronTrim: "#ffcb76" };
 const helperNow = () => {
   const { hair, skin, style, extra, glasses } = personOf("helper");
-  return { ...helperLook, hair: hair || helperLook.hair, skin: skin || helperLook.skin, style: style || helperLook.style, extra: extra ?? helperLook.extra, glasses };
+  return { ...helperLook, hair: hair || helperLook.hair, skin: skin || helperLook.skin, style: style || helperLook.style, extra: extra ?? helperLook.extra, glasses: glasses ?? helperLook.glasses };
 };
 function helper(x, s, floor) {
   const f = Math.floor(s * 5) % 8,
     busy = s % 9 < 5;
   stamp(["helper", busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
-    figure(m, helperNow(), busy ? { ...rest, turn: 0.35, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
+    figure(m, helperNow(), busy ? { ...rest, turn: 0.08, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
+}
+
+// Destiny works the floor beside the pickup side, wiping down a tray.
+const destinySpot = () => (inside() ? [-73, 238] : [-46, 234]);
+function destiny(x, y, s) {
+  const f = Math.floor(s * 5) % 8,
+    busy = (s + 4) % 11 < 5,
+    way = Math.sin((f / 8) * tau) * 2.5;
+  oval(x, y, 10, 2, "#3a223044");
+  stamp(["destiny", busy, f, s % 4.3 < 0.14].join(), x, y, [-26, -60, 52, 62], (m) =>
+    figure(m, destinyLook, {
+      ...(busy ? { ...rest, turn: 0.25, eyes: "down", head: f % 4 === 1 ? 1 : 0 } : { ...idlePose(f / 8), turn: 0.2, eyes: s % 4.3 < 0.14 ? "shut" : "open" }),
+      handL: [-6, -15], handR: busy ? [5 + way, -18] : [7, -15],
+      after: (n, p, by) => {
+        n.next().slab(-11, by - 15, 23, 3, "#a8683f", { corner: 1, gloss: 1 });
+        if (busy) n.next().slab(2 + way, by - 18, 7, 3, "#fff4e2", { corner: 1 });
+        else for (const [k, color] of [[-4, "#b9693e"], [5, "#7ab459"]]) cupInHand(n, k, by - 14, color);
+      },
+    }));
 }
 
 // ---- Drinks
@@ -692,7 +781,7 @@ function speech(x, y, name, n) {
 const mochi = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0 };
 // Where Mochi may wander: clear of the sandwich board outside, and between the
 // PICKUP and ORDER signs indoors.
-const catRange = () => (inside() ? [-11, 11] : [-34, -4]);
+const catRange = () => (inside() ? [-11, 11] : [save.staff > 1 ? -20 : -34, -4]);
 function moveCat(dt, s) {
   const [from, to] = catRange();
   mochi.x = Math.max(from, Math.min(to, mochi.x));

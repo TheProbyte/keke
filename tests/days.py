@@ -69,9 +69,16 @@ with game(init=CLOCK, plain_day=False) as g:
     js("(()=>{const [x,y]=visitorSpot();tapVisitor(x,y-10)})()")
     assert got > cash and js("save.cash") == got
 
+    # Keke's own people come first in every town, and Shane only drinks espresso.
+    assert js("(()=>{save.visits={};const ok=[0,2].every(p=>{save.place=p;return guestPool().slice(0,2).join()==='0,1'});save.place=0;return ok})()")
+    assert js("theirDrink(1,'Matcha')==='Espresso' && theirDrink(3,'Matcha')==='Matcha'")
+    names = js("[0,1,2].map(n=>{save.staff=n;save.lv[1]=1;return cartUpgrades().find(u=>u.id==='staff').name})")
+    assert names == ["Hire Hunter", "Hire Destiny", "Train your team"], names
+    js("save.staff=2;paint(performance.now(),.016);save.staff=0")
+
     # ---- Real people, through the real menus
     js("go(9,16);openPanel('Real people')")
-    tap("June Tap to change")
+    tap("Meghan Tap to change")
     tab.get_by_label("Name", exact=True).fill("Tess <b>")
     tab.get_by_label("Name", exact=True).press("Tab")
     assert js("nameOf(0)") == "Tess b" and tab.inner_text("h2") == "Tess b"

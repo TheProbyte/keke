@@ -9,11 +9,14 @@ function openShop() {
   nextArrival = 0;
   lastSale = -1e4;
 }
+// Some people only ever order one thing.
+const theirDrink = (id, drink) => (id === 1 && !isNamed(1) ? "Espresso" : drink);
+const ours = (id) => isFriend(id) || isNamed(id);
 // New faces turn up slowly as you serve. Each town brings three of its own.
 function guestPool() {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
-    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 || isNamed(i)).sort((a, b) => isNamed(b) - isNamed(a) || a - b),
+    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 || isNamed(i)).sort((a, b) => ours(b) - ours(a) || a - b),
     locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place && !isNamed(i));
   return [
     ...plazaFolk.slice(0, 2 + Math.floor(Math.sqrt(visits / 5))),
@@ -71,7 +74,7 @@ function updateGuests(t, dt) {
     const payment = serveOne();
     if (payment) {
       waiting.shift();
-      const served = { ...first, drink: payment.drink, time: t, from: first.x };
+      const served = { ...first, drink: theirDrink(first.id, payment.drink), time: t, from: first.x };
       leaving.push(served);
       if (Math.random() < 0.5) speakUp(served, t);
       welcomeGuest(first.id);
@@ -131,7 +134,7 @@ function queue(t) {
   // What the next guest would like.
   const first = waiting[0];
   if (first && !first.walking && !(first.saying?.until > t) && (!inside() || !first.ordered))
-    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, Object.keys(save.stock)[0] || "Black Coffee", 1);
+    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee"), 1);
   for (const person of [...leaving, ...waiting])
     if (person.saying?.until > t) talkBubble(person.x, y - (person.brolly ? 78 : 62), person.saying.text);
 }
