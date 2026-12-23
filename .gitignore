@@ -2,3 +2,5 @@
 *.idsig
 *.p12
 *.jks
+!downloads/*.apk
+__pycache__/

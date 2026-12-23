@@ -95,7 +95,7 @@ public final class Updates {
 
     private Runnable lookup() throws Exception {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
-        fetch("update.json", data, 16384);
+        fetch("update-2.json", data, 16384);
         JSONObject info = new JSONObject(data.toString("UTF-8"));
         PackageInfo current = installed();
         if (info.getInt("versionCode") <= current.versionCode) {
@@ -113,7 +113,7 @@ public final class Updates {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (OutputStream stream = new java.security.DigestOutputStream(new FileOutputStream(tmp), digest)) {
-                fetch("Keke-Origin.apk", stream, 32 * 1024 * 1024);
+                fetch("Keke-Origin-2.apk", stream, 32 * 1024 * 1024);
             }
             StringBuilder hex = new StringBuilder();
             for (byte b : digest.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));

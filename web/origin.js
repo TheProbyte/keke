@@ -1,34 +1,19 @@
-// Origin is earned from permanent cart upgrades, including on older saves.
-const fittings = [
-  ["Bakery case", 12000],
-  ["Single-origin bean wall", 22500],
-  ["Hanging gardens", 40000],
-  ["Copper espresso bar", 65000],
-  ["Signature syrup shelf", 100000],
-  ["Golden Origin marquee", 160000],
-];
-function unfinished() {
-  return [
-    [save.shop < improvements.length, "renovations"],
-    [save.rank < 5, "cart stars"],
-    [save.staff < staffCosts.length, "staff"],
-    [
-      save.main !== 6 || ![2, 4, 7].every((i) => save.side.includes(i)),
-      "machines",
-    ],
-    [!["Milk", "Ice"].every((m) => save.mods.includes(m)), "recipes"],
-  ]
-    .filter(([needed]) => needed)
-    .map(([, name]) => name);
-}
-const inside = () => !unfinished().length;
+// Inside Origin Coffee. The street windows look onto whichever town you're in.
 const pickup = -51,
   register = 51;
+const view = document.createElement("canvas");
 function interior() {
+  view.width = W;
+  view.height = H;
+  const before = c;
+  c = view.getContext("2d");
+  c.translate(Math.floor(W / 2), 0);
+  paintTown();
+  c = before;
   const left = -Math.ceil(W / 2),
     dark = "#302937",
     brass = "#e2a666",
-    night = save.night;
+    night = phase() === "night";
   seed = 84;
   // Exposed ducts, oak soffit and steel-framed street windows.
   r(left, 0, W + 2, H, night ? "#746075" : "#dcb497");
@@ -49,14 +34,7 @@ function interior() {
     r(x, 62, 1, 19, brass);
   }
   r(left, 81, W + 2, 4, dark);
-  r(left, 85, W + 2, 70, night ? "#354168" : "#92cfde");
-  for (let i = left; i < W / 2; i += 10) {
-    const h = Math.floor(rand() * 24);
-    r(i, 123 - h, 11, 42, night ? "#30314b" : "#73a5b7");
-    for (let j = 0; j < h; j += 5)
-      r(i + 2, 126 - h + j, 3, 2, night ? sun : "#bddfe1");
-    oval(i, 135, 9, 9, night ? "#263c48" : "#50887b");
-  }
+  c.drawImage(view, 0, [78, 74, 84, 66, 70][save.place], W, 64, -Math.floor(W / 2), 85, W, 64);
   for (let x = -275; x < 300; x += 22) r(x, 85, 3, 65, dark);
   r(left, 103, W + 2, 3, dark);
   r(-55, 85, 110, 66, "#eac9ae");
@@ -179,19 +157,17 @@ function interior() {
   r(47, 141, 19, 11, "#69b5ad");
   for (let i = 0; i < 3; i++) r(49, 143 + i * 3, 8 - i, 1, cream);
   r(60, 147, 4, 3, sun);
-  box(69, 153, 8, 9, dark);
-  r(70, 154, 6, 3, "#9bd2c4");
 }
-function originFrame(t) {
-  const sec = t / 1000,
+function originFrame(sec, t) {
+  const
     steel = save.cafe >= 4 ? "#de8251" : "#94a4b2",
     black = "#312937";
   c.save();
   c.beginPath();
   c.rect(-80, 90, 160, 68);
   c.clip();
-  box(-8, 119, 17, 20, "#407c68");
-  r(-5, 126, 11, 3, "#83c798");
+  box(-8, 119, 17, 20, aprons[save.apron][2]);
+  r(-5, 126, 11, 3, aprons[save.apron][3]);
   c.translate(0, -42);
   barista(0, sec);
   c.restore();
@@ -212,7 +188,7 @@ function originFrame(t) {
     r(x + 2, 143, 8, 2, black);
     r(x, 146, 1, 8, "#b26a36");
     box(x - 4, 151, 9, 7, cream);
-    if (pouring) r(x - 3, 153, 7, 4, wood);
+    if (Math.sin(sec * 2 + x) > 0) r(x - 3, 153, 7, 4, wood);
   }
   r(-39, 158, 40, 2, steel);
   line(0, 141, 4, 154, cream, 2);
@@ -248,21 +224,47 @@ function originFrame(t) {
     line(x, 151, x + 18, 120, "#ffffff38", 3);
     line(x + 6, 151, x + 24, 120, "#ffffff40");
   }
-  if (Object.keys(save.tray).length) sprite(cup, pickup - 4, 150);
-  cat(0, 217);
-  c.save();
-  c.translate(34, 4);
-  catGift(sec);
-  c.restore();
+  if (owned(8)) siphon(-47, 160, sec);
+  if (owned(9)) roaster(78, 158, sec);
+  if (Object.keys(save.stock).length) sprite(cup, pickup - 9, 150);
   const hand = leaving[leaving.length - 1];
   if (hand) {
     const progress = (t - hand.time) / 380;
     if (progress < 1) {
       const { rows, color } = drinkArt(hand.drink);
-      sprite(rows, pickup - 6 - progress * 9, 150 + progress * 83, {
-        g: color,
-      });
+      cached("cup" + hand.drink, pickup - 6 - progress * 9, 150 + progress * 83, [0, 0, 12, 12], () => sprite(rows, 0, 0, { g: color }));
     }
   }
-  queue(t);
+}
+
+function siphon(x, y, s) {
+  // Two glass globes over a flame; the coffee climbs and falls.
+  const up = (Math.sin(s * 1.3) + 1) / 2;
+  box(x - 6, y - 2, 13, 3, "#6b4a3c");
+  r(x + 6, y - 30, 2, 29, "#c9a06a");
+  oval(x, y - 9, 5, 5, "#d8f3fa");
+  oval(x, y - 8, 4, 2 + Math.round(2 * (1 - up)), "#b0483f");
+  r(x - 1, y - 18, 3, 5, "#e9fbff");
+  box(x - 5, y - 28, 11, 11, "#d8f3fa", "#8fb3c2");
+  const h = Math.round(1 + 7 * up);
+  r(x - 4, y - 18 - h, 9, h, "#c9584a");
+  r(x - 3, y - 27, 1, 8, "#ffffff");
+  r(x - 1, y - 4 - (Math.floor(s * 9) % 2), 3, 2, "#5fb0ff");
+}
+function roaster(x, y, s) {
+  // A copper drum with a turning hopper window.
+  r(x - 2, 84, 5, 38, "#8a5a45");
+  r(x - 2, 84, 1, 38, "#d99d72");
+  box(x - 13, y - 34, 27, 30, "#c9703f", ink);
+  r(x - 12, y - 33, 25, 3, "#ffbc82");
+  r(x + 9, y - 30, 3, 24, "#93492f");
+  for (const dx of [-11, 8]) r(x + dx, y - 4, 4, 5, ink);
+  oval(x - 1, y - 17, 8, 8, ink);
+  oval(x - 1, y - 17, 7, 7, "#4d2a22");
+  for (let i = 0; i < 7; i++) {
+    const a = s * 2.4 + i * 0.9;
+    r(x - 1 + Math.cos(a) * 5, y - 17 + Math.sin(a) * 5, 2, 2, i % 2 ? "#9a5338" : "#c98a4f");
+  }
+  box(x - 7, y - 41, 14, 8, "#a5b2bd", ink);
+  r(x + 6, y - 8, 4, 3, Math.sin(s * 5) > 0 ? "#ffd649" : "#ff7f4d");
 }

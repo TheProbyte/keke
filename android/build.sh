@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 : "${TOOLS:=$ANDROID_HOME/build-tools/35.0.0}"
 : "${PLATFORM:=$ANDROID_HOME/platforms/android-35/android.jar}"
-: "${KEYSTORE:=$HOME/.keke-debug.p12}"
+: "${KEYSTORE:=$HOME/keke2-signing.p12}"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir "$out/classes"
@@ -19,8 +19,8 @@ fi
 (cd "$out"; zip -q game.apk classes.dex)
 "$TOOLS/zipalign" -f 4 "$out/game.apk" "$out/aligned.apk"
 if [ ! -e "$KEYSTORE" ]; then
- keytool -genkeypair -alias keke -keyalg RSA -keysize 2048 -validity 10000 -keystore "$KEYSTORE" -storepass android -dname "CN=Keke Local Test"
+ keytool -genkeypair -alias keke -keyalg RSA -keysize 2048 -validity 10000 -keystore "$KEYSTORE" -storepass android -dname "CN=Kekes Origin 2"
 fi
 export KS_PASS=${KS_PASS:-android}
-"$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --out Keke-Origin.apk "$out/aligned.apk"
-"$TOOLS/apksigner" verify --verbose Keke-Origin.apk
+"$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --out Keke-Origin-2.apk "$out/aligned.apk"
+"$TOOLS/apksigner" verify --verbose Keke-Origin-2.apk

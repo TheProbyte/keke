@@ -1,705 +1,461 @@
-const $ = (q) => document.querySelector(q),
-  key = "origin.v1";
-const machines = [
-  ["Drip Machine", "Black Coffee", 3, 1, 0],
-  ["French Press", "Handmade Black Coffee", 10, 5, 25, 0],
-  ["Pour-over Station", "Pour-over Coffee", 15, 8, 100],
-  ["Moka Pot", "Basic Espresso", 3, 3, 50, 1],
-  ["Cold Brew Station", "Cold Brew", 6, 3, 150],
-  ["Half-sized Breville", "Espresso Shot", 3, 5, 250, 3],
-  ["Full Breville", "Espresso Shot", 3, 7, 500, 5],
-  ["Matcha Station", "Matcha", 10, 10, 750],
-];
-const furniture = [
-  ["Plant", 1],
-  ["Lamp", 1],
-  ["Cat", 2],
-  ["Star mobile", 1],
-  ["Record player", 2],
-];
-function fresh() {
-  return {
-    cash: 0,
-    dp: 0,
-    main: 0,
-    side: [],
-    mods: [],
-    items: [],
-    timers: Array(8).fill(0),
-    time: Date.now(),
-    sound: true,
-    count: 0,
-    orders: 0,
-    served: 0,
-    rush: 0,
-    staff: 0,
-    shop: 0,
-    tray: {},
-    receipts: {},
-    cafe: 0,
-    night: false,
-    rank: 0,
-    nextGift: 10,
-  };
-}
-const previous = JSON.parse(localStorage.getItem(key));
-if (previous && previous.shop === undefined) previous.shop = 10;
-let save = Object.assign(fresh(), previous),
+// Screens, the heads-up display, input and the main loop.
+const $ = (q) => document.querySelector(q);
+let menu = true,
   home = false,
-  menu = true,
-  panel = "",
-  audio;
-const active = () => [save.main, ...save.side];
-const cash = (n) =>
-  "$" +
-  (n >= 100000
-    ? Intl.NumberFormat("en", { notation: "compact" }).format(n)
-    : n.toFixed(2));
+  away = { money: 0, cups: 0, time: "" },
+  shownCash = save.cash,
+  lastSave = 0;
+
 function persist() {
+  lastSave = performance.now();
   localStorage.setItem(key, JSON.stringify(save));
-  $("#money").innerHTML = icon("coin") + cash(save.cash);
-  $("#points").innerHTML =
-    icon("star") + save.dp + " Dream Point" + (save.dp === 1 ? "" : "s");
-  hud();
 }
-function ding() {
-  tone(520, 0.12);
+
+// ---- Painting
+const layers = { back: document.createElement("canvas"), front: document.createElement("canvas"), oldBack: null, oldFront: null, fade: 0, seen: "" };
+function resize() {
+  H = Math.min(410, Math.max(390, Math.floor((182 * innerHeight) / innerWidth)));
+  W = Math.ceil((innerWidth * H) / innerHeight);
+  // Rasterise at device resolution without the browser's fractional CSS filtering.
+  for (const canvas of [scene, fx]) {
+    canvas.width = Math.round(innerWidth * devicePixelRatio);
+    canvas.height = Math.round(innerHeight * devicePixelRatio);
+    canvas.getContext("2d").imageSmoothingEnabled = false;
+  }
+  const zoom = Math.round(scene.height / H);
+  outputWidth = scene.width;
+  outputHeight = scene.height;
+  if (zoom > 0 && scene.width / zoom >= 168 && scene.height / zoom >= 384 && scene.height / zoom <= 415) {
+    W = Math.ceil(scene.width / zoom);
+    H = Math.ceil(scene.height / zoom);
+    outputWidth = W * zoom;
+    outputHeight = H * zoom;
+  }
+  unit = outputWidth / W / devicePixelRatio;
+  for (const canvas of [frame, fxFrame]) {
+    canvas.width = W;
+    canvas.height = H;
+    const g = canvas.getContext("2d");
+    g.translate(Math.floor(W / 2), 0);
+    g.imageSmoothingEnabled = false;
+  }
+  logo();
+  paintLayers(false);
 }
-function toast(msg) {
-  let el = $("aside");
-  el.textContent = msg;
-  el.className = "";
-  void el.offsetWidth;
-  el.className = "show";
-}
-function earn(offline = false) {
-  let now = Date.now(),
-    elapsed = Math.max(0, (now - save.time) / 1000),
-    produced = 0;
-  // Only drinks finished inside the bonus window earn double, even across a reload.
-  const boostedSeconds = Math.min(
-    elapsed,
-    Math.max(0, (save.rush - save.time) / 1000),
-  );
-  save.time = now;
-  for (let i of active()) {
-    let [, drink, period, value] = machines[i];
-    const boosted = Math.floor((save.timers[i] + boostedSeconds) / period);
-    let time = save.timers[i] + elapsed,
-      n = Math.floor(time / period);
-    save.timers[i] = time % period;
-    if (!n) continue;
-    produced += n;
-    let iced = false,
-      milked = false;
-    for (let m of save.mods) {
-      if (i !== 6 && !(i === 7 && m === "Ice")) continue;
-      let milk = m === "Milk",
-        chance = milk ? 0.1 : 0.05;
-      if (offline || n > 1) value += chance * (milk ? 1 : 0.5);
-      else if (Math.random() < chance) {
-        value += milk ? 1 : 0.5;
-        if (milk) milked = true;
-        else iced = true;
+const layerKey = () => [home, phase(), save.place, menu, save.open].join();
+function paintLayers(fade) {
+  layers.oldBack = fade ? layers.back : null;
+  layers.oldFront = fade ? layers.front : null;
+  layers.fade = fade ? 0 : 1;
+  layers.seen = layerKey();
+  for (const name of ["back", "front"]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    layers[name] = canvas;
+    c = canvas.getContext("2d");
+    c.translate(Math.floor(W / 2), 0);
+    if (home) {
+      if (name === "back") {
+        room();
+        decorateRoom();
       }
+    } else if (inside() && !menu) {
+      if (name === "back") interior();
+    } else if (name === "back") paintTown();
+    else paintStand();
+  }
+  c = ctx;
+}
+function stampLayer(name, old) {
+  const left = -Math.floor(W / 2);
+  if (layers[old]) c.drawImage(layers[old], left, 0);
+  c.globalAlpha = layers.fade;
+  c.drawImage(layers[name], left, 0);
+  c.globalAlpha = 1;
+}
+function paint(t, dt) {
+  const s = t / 1000,
+    inShop = inside() && !menu && !home;
+  if (layers.seen !== layerKey()) paintLayers(true);
+  if (layers.fade < 1) {
+    layers.fade = Math.min(1, layers.fade + dt * (layers.oldBack ? 1.4 : 9));
+    if (layers.fade === 1) layers.oldBack = layers.oldFront = null;
+  }
+  c = ctx;
+  stampLayer("back", "oldBack");
+  if (home) return paintRoom(s, dt);
+  if (inShop) originFrame(s, t);
+  else {
+    townLife(s);
+    stampLayer("front", "oldFront");
+    paintCart(s);
+  }
+  moveCat(dt, s);
+  mochi.y = inShop ? 219 : 215;
+  if (!menu && mochi.y < 230) cat(mochi.x, mochi.y, s, mochi.face, mochi.mood);
+  if (!menu) {
+    paintGift(s);
+    queue(t);
+  }
+  if (!inShop) {
+    weather(s);
+    if (phase() === "night" && save.place !== 3) fireflies(s);
+  }
+  if (inRush() && !menu) paintRush(s);
+  if (!menu) paintGolden(performance.now());
+}
+const mainMachine = () => [6, 5, 3, 1, 0].find(owned);
+function paintCart(s) {
+  c.save();
+  c.beginPath();
+  c.rect(-55, 115, 110, 49);
+  c.clip();
+  c.translate(0, 2);
+  barista(0, s);
+  c.restore();
+  if (save.staff) {
+    c.save();
+    c.beginPath();
+    c.rect(-61, 120, 25, 44);
+    c.clip();
+    person(-49, 168 + Math.round(Math.sin(s * 2)), "#473442", "#486360", 0);
+    box(-58, 136, 18, 4, canopy[save.rank]);
+    r(-59, 139, 12, 2, ink);
+    for (let j = 0; j < save.staff; j++) r(-56 + j * 4, 137, 2, 2, "#ffa52b");
+    c.restore();
+  }
+  const stand = (x, id) => cached("machine" + id, x, 164, [-22, -36, 44, 40], () => machine(0, 0, id));
+  stand(-24, mainMachine());
+  for (let j = 0; j < save.rank; j++) r(-13 + j * 6, 165, 4, 2, canopy[save.rank]);
+  if (save.shop >= 4) cached("herb", 46, 164, [-7, -12, 15, 14], () => plant(0, 0));
+  if (save.shop >= 3) {
+    box(50, 154, 8, 10, "#443848");
+    r(51, 155, 6, 5, "#99c9d1");
+  }
+  if (save.shop >= 7)
+    for (const [x, i] of [[16, 2], [31, 4]]) {
+      c.save();
+      c.translate(0, owned(i) ? -10 : 0);
+      grinder(x);
+      c.restore();
     }
-    if (milked) drink = "Latte";
-    if (iced) drink = "Iced " + drink;
-    const amount =
-      (n + boosted) * value * rankBonus() * staffBonus() * shopBonus();
-    if (offline) recordPayment(drink, n, Math.round(amount * 100), true);
-    else stack(drink, n, amount);
+  if (owned(2)) stand(16, 2);
+  if (owned(4)) stand(32, 4);
+  if (owned(7)) stand(-51, 7);
+  if (save.recipes.includes(6)) {
+    box(-15, 152, 7, 12, cream);
+    r(-14, 155, 5, 4, "#78bdd9");
+    r(-14, 151, 4, 2, "#5ea6cc");
   }
-  if (produced && offline)
-    toast("You sold " + produced + " coffees while you were away!");
-  if (produced || offline) {
-    persist();
-    if (panel) updateButtons();
+  if (save.recipes.includes(4)) {
+    box(36, 155, 8, 9, "#5791ac");
+    for (let i = 0; i < 3; i++) r(36 + i * 3, 153 - (i % 2), 3, 3, "#c7f7ff");
+  }
+  for (let i = 0; i < 3; i++)
+    r(-33 + i * 4 + Math.sin(s * 4 + i), 140 - ((s * 7 + i * 3) % 9), 1, 3, "#ffffffbb");
+  const f = (performance.now() - lastSale) / 480;
+  if (f >= 0 && f < 1) {
+    const x = 5 + 13 * f,
+      y = 155 + 39 * f - 18 * Math.sin(Math.PI * f);
+    sprite(cup, Math.round(x - 4), Math.round(y - 6));
+    sparkle(x - 6, y - 5, cream, 2);
   }
 }
-const art = {
-  coin: [
-    "...oooo...",
-    "..oyyyyo..",
-    ".oywwyyyo.",
-    "oywyaayyyo",
-    "oywyayayoo",
-    "oyyyayayoo",
-    "oayyyaayao",
-    ".oayyyyao.",
-    "..oaaaao..",
-    "...oooo...",
-  ],
-  star: [
-    "....oo....",
-    "...oppo...",
-    "...oplo...",
-    ".oopwploo.",
-    "opwwpppllo",
-    ".oppppllo.",
-    "..oppllo..",
-    "..opoolo..",
-    ".ooo..ooo.",
-  ],
-  gear: [
-    "....ooo....",
-    ".oo.ogo.oo.",
-    "oggoogooggo",
-    "ogggggggggo",
-    ".oggwwwggo.",
-    "oogwooogwoo",
-    "oggwooogwgo",
-    "oogwgggwgoo",
-    ".ogwwwwwgo.",
-    "ogggggggggo",
-    "ogooggggogo",
-    ".o..ogo..o.",
-    "....ooo....",
-  ],
-  play: [
-    "oo.......",
-    "owoo.....",
-    "owwwoo...",
-    "owwwwwo..",
-    "owwwwwwoo",
-    "owwwwwo..",
-    "owwwoo...",
-    "owoo.....",
-    "oo.......",
-  ],
-  cup,
-  Cart: [
-    ".oooooooooo.",
-    ".orwwrrwwro.",
-    "owrwwrrwwrwo",
-    "owrwwrrwwrwo",
-    ".oooooooooo.",
-    ".ob......bo.",
-    ".ob...oo.bo.",
-    "oooooooooooo",
-    "oyyyyyyyyyyo",
-    ".obbbbbbbbo.",
-    ".oooooooooo.",
-    "..oo....oo..",
-  ],
-  Upgrade: [
-    ".....oo.....",
-    "....ollo....",
-    "...olwwlo...",
-    "..olwggglo..",
-    ".olwggggglo.",
-    "olgggggggggo",
-    "ooooggggoooo",
-    "...olgggo...",
-    "...olgggo...",
-    "...oggggo...",
-    "...oooooo...",
-  ],
-  Recipes: [
-    "..oooooooo..",
-    ".owwwwwwwbo.",
-    ".obbbbbbbbo.",
-    ".orrrrrrrbo.",
-    ".orrwwwrrbo.",
-    ".orwwwwwrbo.",
-    ".orrwwwrrbo.",
-    ".orrrrrrrbo.",
-    ".oooooooooo.",
-    ".owwwwwwwwo.",
-    "..oooooooo..",
-  ],
-  Home: [
-    ".....oo.....",
-    "....orro.oo.",
-    "...orrrrobo.",
-    "..orwrrrroo.",
-    ".orwrrrrrro.",
-    "orrrrrrrrrro",
-    "oowwwwwwwwoo",
-    ".owwoooowwo.",
-    ".owwobbowwo.",
-    ".owwobyowwo.",
-    ".owwobbowwo.",
-    ".oooooooooo.",
-  ],
-};
-function icon(k, custom, color) {
-  let rows = custom || art[k],
-    colors = {
-      o: ink,
-      w: cream,
-      b: wood,
-      r: "#e8724d",
-      y: "#ffd649",
-      a: "#dd8423",
-      p: "#c799f3",
-      l: k === "star" ? "#9060c7" : "#c6ea6d",
-      g: color || (k === "gear" ? "#99abba" : "#73ae55"),
-    };
-  let paths = {};
-  rows.forEach((row, y) =>
-    [...row].forEach((v, x) => {
-      if (colors[v])
-        paths[v] = (paths[v] || "") + "M" + x + " " + y + "h1v1h-1Z";
-    }),
-  );
-  return (
-    '<svg aria-hidden="true" viewBox="0 0 ' +
-    rows[0].length +
-    " " +
-    rows.length +
-    '" shape-rendering="crispEdges">' +
-    Object.entries(paths)
-      .map(([v, d]) => '<path fill="' + colors[v] + '" d="' + d + '"/>')
-      .join("") +
-    "</svg>"
-  );
+function paintRush(s) {
+  const L = W / 2;
+  c.globalAlpha = 0.1 + 0.05 * Math.sin(s * 9);
+  r(-L - 1, 0, W + 2, H, "#ffb02e");
+  c.globalAlpha = 0.75;
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4 + Math.floor(s * 14) * 0.7,
+      d = 92 + ((i * 37 + s * 260) % 60),
+      x = Math.cos(a) * d * 0.95,
+      y = 165 + Math.sin(a) * d * 1.35;
+    line(x, y, x * 1.13, 165 + (y - 165) * 1.13, i % 2 ? "#fff3a6" : "#ffffff");
+  }
+  c.globalAlpha = 1;
+  if (Math.random() < 0.3) add("dot", spread(L), -4, { vy: 60, vx: spread(20), g: 40, life: 2.4, color: party[Math.floor(Math.random() * 6)], size: 2 });
 }
-function button(text, action, cls = "") {
-  let el = document.createElement("button");
-  el.innerHTML = text;
-  el.className = cls;
-  el.onclick = action;
-  return el;
+function draw(t, dt) {
+  paint(t, dt);
+  const screen = scene.getContext("2d"),
+    zoom = outputWidth / W;
+  screen.drawImage(frame, 0, 0, outputWidth, outputHeight);
+  if (shake > 0.2) {
+    const move = () => Math.round((Math.random() - 0.5) * shake) * zoom;
+    screen.drawImage(frame, move(), move(), outputWidth, outputHeight);
+  }
+  paintFx(t);
 }
-function offered(i) {
-  const prev = machines[i][5];
-  if (prev !== undefined) return save.main === prev;
-  return (
-    i !== 0 && !save.side.includes(i) && (i !== 7 || save.mods.includes("Milk"))
-  );
-}
+
+// ---- Screens
 function page() {
   targetX = kx = 0;
   targetY = ky = 235;
   closePanel();
-  let f = $("footer");
+  document.body.className = menu ? "menu" : home ? "home" : "play";
+  const f = $("footer");
   f.replaceChildren();
-  $("#money").hidden = menu || home;
-  $("#points").hidden = menu || !home;
+  $("#brand").hidden = !menu;
   const gear = $("#gear");
-  gear.innerHTML = menu
-    ? icon("gear")
-    : home
-      ? inside()
-        ? "Back to Origin"
-        : "Back to cart"
-      : "Menu";
-  gear.setAttribute(
-    "aria-label",
-    menu
-      ? "Settings"
-      : home
-        ? inside()
-          ? "Back to Origin"
-          : "Back to cart"
-        : "Menu",
-  );
+  gear.innerHTML = home ? icon("Home") + "<span>Back</span>" : icon("gear");
+  gear.setAttribute("aria-label", home ? "Back to work" : "Settings");
   gear.onclick = () => {
     if (home) {
       home = false;
       page();
-    } else openPanel(menu ? "Settings" : "Menu");
+    } else openPanel("Settings");
   };
-  f.className = menu || home ? "" : "controls";
-  if (menu)
-    f.append(
-      button(
-        icon("play") + wordmark("Play", 3),
-        () => {
-          openShop();
-          menu = false;
-          page();
-        },
-        "action play",
-      ),
-    );
-  else if (home)
-    f.append(
-      button(
-        icon("star") + "Furnish",
-        () => openPanel("Furnishings"),
-        "action",
-      ),
-    );
-  else {
-    const info = document.createElement("div");
-    info.className = "explanation";
-    info.innerHTML =
-      '<div></div><div aria-hidden="true" class="meter"><i></i></div>';
-    const sell = pourControl();
-    let upgrade = button("Upgrade", () => openPanel("Upgrade"), "upgrade");
-    upgrade.setAttribute("aria-label", "Upgrade");
-    const tray = document.createElement("div");
-    tray.className = "tray";
-    const collect = button("Collect all", collectAll, "action sell");
-    collect.setAttribute("aria-label", "Collect all");
-    f.append(info, tray, collect, sell, upgrade);
-  }
-  if (menu) f.firstChild.setAttribute("aria-label", "Play");
-  resize();
-  hud();
-}
-let checks = [];
-function updateButtons() {
-  checks.forEach((fn) => fn());
-}
-function closePanel() {
-  panel = "";
-  $("#shade").hidden = true;
-  checks = [];
-}
-function openPanel(title) {
-  cancelPour();
-  const changed = panel !== title;
-  panel = title;
-  checks = [];
-  $("#shade").hidden = false;
-  $("h2").textContent = title === "Upgrade" ? "Upgrades" : title;
-  let list = $("article");
-  list.replaceChildren();
-  if (changed) list.scrollTop = 0;
-  function add(label, action) {
-    list.append(button(label, action));
-  }
-  function row(kind, name, desc, text, condition, action) {
-    let el = document.createElement("div");
-    el.className = "row";
-    el.innerHTML =
-      icon(kind) + "<div>" + name + "<small>" + desc + "</small></div>";
-    let b = button(text, () => {
-      earn();
-      if (condition()) {
-        const opening = !inside();
-        action();
-        celebrate(innerWidth / 2, innerHeight * 0.58);
-        resize();
-        persist();
-        if (opening && inside()) {
-          closePanel();
-          openShop();
-          toast("Welcome to Origin! Order on the right, pick up on the left.");
-          tone(880, 0.35, 0.35);
-        } else openPanel(title);
-      }
-    });
-    checks.push(() => (b.disabled = !condition()));
-    el.append(b);
-    list.append(el);
-  }
-  if (title === "Menu") {
-    add("How to play", () => openPanel("How to play"));
-    add(icon("Home") + "Home", () => {
-      home = true;
+  if (menu) {
+    const play = button(wordmark(stat("cups") ? "Open up!" : "Play", 3, true), () => {
+      openShop();
+      menu = false;
+      nextGolden = Math.max(nextGolden, performance.now() + 20000);
       page();
-    });
-
-    add(icon("gear") + "Settings", () => openPanel("Settings"));
-  } else if (title === "How to play") {
-    list.innerHTML = `<div class="guide">
-      <p><b>Customers pay automatically.</b> They take a drink and leave. Tap Collect all to move payments and tips into your cash balance, including sales made while away.</p>
-      <p><b>Hold to pour.</b> Release in green for 25 seconds of double cash. A partial pour gives 8 seconds. Overflow earns no bonus.</p>
-      <p><b>Hire a barista</b> for permanent double income, even offline. Training adds another multiplier level. Pouring by hand is always optional.</p>
-      <p><b>Upgrade</b> buys better machines. Main upgrades earn Dream Points to spend at Home.</p>
-      <p><b>Tips come automatically.</b> Every completed order earns a cash bonus. Tap the cat’s gift for a bonus.</p>
-    </div>`;
-    add(inside() ? "Back to Origin" : "Back to cart", closePanel);
-  } else if (title === "Upgrade") {
-    list.innerHTML =
-      "<small>Base sales · " +
-      cash(perMinute()) +
-      "/min · " +
-      active()
-        .map((i) => machines[i][0])
-        .join(" + ") +
-      "</small>";
-    if (inside()) {
-      list.innerHTML =
-        "<b>Origin Coffee</b><small>" +
-        cash(perMinute()) +
-        "/min · " +
-        save.cafe +
-        " of " +
-        fittings.length +
-        " upgrades</small>";
-      fittings.forEach(([name, cost], index) => {
-        const owned = index < save.cafe,
-          next = index === save.cafe;
-        row(
-          "star",
-          name,
-          owned
-            ? "Installed"
-            : next
-              ? "Permanent +25% of opening sales" +
-                gain(perMinute() / (4 + save.cafe))
-              : "Requires " + fittings[index - 1][0],
-          owned ? "Done" : "$" + cost,
-          () => next && save.cash >= cost,
-          () => {
-            save.cash -= cost;
-            save.cafe++;
-            save.dp++;
-            toast(name + " · +1 Dream Point");
-          },
-        );
-      });
-      updateButtons();
-      return;
-    }
-    list.insertAdjacentHTML(
-      "beforeend",
-      "<small>Open Origin · Finish " + unfinished().join(", ") + "</small>",
+      if (away.money > 0) openPanel("Welcome back");
+      else if (treatReady()) openPanel("Daily treat");
+    }, "action play");
+    play.setAttribute("aria-label", "Play");
+    f.append(play);
+  } else if (home) {
+    f.append(node("", "pair"));
+    f.firstChild.append(
+      button(icon("star") + "Furnish", () => openPanel("Furnish"), "action"),
+      button(icon("heart") + "Wardrobe", () => openPanel("Wardrobe"), "action rose"),
     );
-    const next = improvements[save.shop];
-    if (next) {
-      const [name, cost] = next;
-      row(
-        "Cart",
-        name,
-        "Cart improvement " +
-          (save.shop + 1) +
-          " of " +
-          improvements.length +
-          gain((perMinute() * 0.15) / shopBonus()),
-        "$" + cost,
-        () => save.cash >= cost,
-        () => {
-          save.cash -= cost;
-          save.shop++;
-        },
-      );
-    }
-    const price = staffCosts[save.staff];
-    if (price)
-      row(
-        "star",
-        save.staff ? "Train barista" : "Hire barista",
-        "Permanent " +
-          (staffBonus() + 1) +
-          "× sales, even offline" +
-          gain(perMinute() / staffBonus()),
-        "$" + price,
-        () => save.cash >= price,
-        () => {
-          save.cash -= price;
-          save.staff++;
-        },
-      );
-    else
-      list.insertAdjacentHTML(
-        "beforeend",
-        "<small>Barista · 5× automatic sales</small>",
-      );
-    machines.forEach(([name, drink, period, value, cost, prev], i) => {
-      if (!offered(i)) return;
-      const main = prev !== undefined;
-      let note = main
-        ? "Replaces " + machines[prev][0] + " · +1 Dream Point"
-        : "Adds another machine";
-      row(
-        "cup",
-        name,
-        drink +
-          " · $" +
-          value +
-          " / " +
-          period +
-          "s<br>" +
-          note +
-          gain(perMinute([i]) - (main ? perMinute([prev]) : 0)),
-        "$" + cost,
-        () => offered(i) && save.cash >= cost,
-        () => {
-          save.cash -= cost;
-          if (main) {
-            save.main = i;
-            save.dp++;
-            toast("+1 Dream Point");
-          } else save.side.push(i);
-        },
-      );
-    });
-
-    if (save.main === 6) {
-      let maxed = save.rank === 5;
-      row(
-        "star",
-        "Cart rank " + save.rank,
-        maxed
-          ? "All five stars · 3.5× sale prices"
-          : "New canopy trim · " +
-              (rankBonus() + 0.5) +
-              "× sale prices · +1 DP" +
-              gain((perMinute() * 0.5) / rankBonus()),
-        maxed ? "Max" : "$" + rankCost(),
-        () => !maxed && save.cash >= rankCost(),
-        () => {
-          save.cash -= rankCost();
-          save.rank++;
-          save.dp++;
-          toast("New canopy! +1 Dream Point");
-        },
-      );
-    }
-    list.insertAdjacentHTML("beforeend", "<b>Recipes</b>");
-    if (save.main !== 6)
-      list.insertAdjacentHTML(
-        "beforeend",
-        "<small>Unlock Full Breville for Milk and Ice.</small>",
-      );
-    else
-      for (let m of ["Milk", "Ice"]) {
-        let on = save.mods.includes(m);
-        row(
-          "Recipes",
-          m,
-          (m === "Milk"
-            ? "10% Latte · +$1 · Enables Matcha"
-            : "5% Iced Espresso or Matcha · +$0.50") +
-            (on
-              ? ""
-              : gain(perMinute(active(), [...save.mods, m]) - perMinute())),
-          on ? "Active" : "Unlock",
-          () => !on,
-          () => {
-            save.mods.push(m);
-            save.mods.sort().reverse();
-          },
-        );
-      }
-  } else if (title === "Furnishings") {
-    list.innerHTML =
-      "<small>Earn Dream Points from main upgrades and your first 50 cups.</small>";
-    furniture.forEach(([name, cost], i) => {
-      let owned = save.items.includes(i);
-      row(
-        "Home",
-        name,
-        cost + " Dream Point" + (cost === 1 ? "" : "s"),
-        owned ? "Owned" : "Buy",
-        () => !owned && save.dp >= cost,
-        () => {
-          save.items.push(i);
-          save.dp -= cost;
-        },
-      );
-    });
-  } else if (title === "Settings") {
-    list.innerHTML =
-      "<center>" +
-      save.count +
-      " cups sold · " +
-      save.dp +
-      " Dream Points</center>";
-    add("Sound " + (save.sound ? "on" : "off"), () => {
-      save.sound = !save.sound;
-      persist();
-      openPanel(title);
-    });
-    add(
-      save.orders < 2
-        ? "Moonlight · " + save.orders + "/2 orders"
-        : save.night
-          ? "Switch to sunset"
-          : "Switch to moonlight",
-      () => {
-        if (save.orders < 2)
-          return toast("Complete 2 orders to unlock moonlight");
-        save.night = !save.night;
-        persist();
-        resize();
-        openPanel(title);
-      },
-    );
-    if (!menu)
-      add("Title screen", () => {
-        menu = true;
-        home = false;
-        page();
-      });
-    if (window.KekeUpdates) {
-      add("Check for updates", () => {
-        persist();
-        window.KekeUpdates.check();
-      });
-    }
-    add("Reset progress", () => openPanel("Reset progress?"));
-    let dev = button("Secret Dev Settings", () => openPanel("Dev settings"));
-    dev.style.cssText =
-      "font:700 12px Round;opacity:.65;border:0;box-shadow:none";
-    list.append(dev);
-  } else if (title === "Dev settings") {
-    for (let [k, n] of [
-      ["cash", 100],
-      ["dp", 5],
-    ])
-      add("+" + n + (k === "dp" ? " DP" : " Cash"), () => {
-        save[k] += n;
-        persist();
-        toast(cash(save.cash) + " · " + save.dp + " DP");
-      });
   } else {
-    add("Cancel", closePanel);
-    add("Erase all progress", () => {
-      save = fresh();
-      persist();
-      menu = true;
-      home = false;
-      page();
-      toast("Progress reset");
-    });
+    const rush = button('<i></i><span></span>', startRush, "rush");
+    rush.id = "rush";
+    rush.setAttribute("aria-label", "Coffee Rush");
+    const money = button(icon("coin") + "<span><b>Collect</b><small></small></span>", () => collectAll(), "action");
+    money.id = "collect";
+    money.setAttribute("aria-label", "Collect all");
+    const row = node("", "actions");
+    row.append(money, pourControl());
+    const nav = document.createElement("nav");
+    for (const [name, title] of [["Upgrade", "Upgrade"], ["Guests", "Guests"], ["Goals", "Goals"], ["Home", ""], ["Travel", "Travel"]]) {
+      const b = button(icon(name) + "<span>" + name + "</span><i hidden></i>", () => {
+        if (!title) {
+          home = true;
+          page();
+        } else if (panel === title) closePanel();
+        else openPanel(title);
+      });
+      b.id = "nav-" + name.toLowerCase();
+      b.dataset.panel = title;
+      b.setAttribute("aria-label", name);
+      nav.append(b);
+    }
+    f.append(rush, row, nav);
   }
-  updateButtons();
+  resize();
+  hudNow();
 }
+
+// ---- HUD, refreshed ten times a second
+function badge(id, n) {
+  const el = $(id + " > i");
+  if (!el) return;
+  el.hidden = !n;
+  setText(el, String(n));
+}
+function hudNow() {
+  setText($("#dream span"), String(save.dp));
+  $("#beans").hidden = !save.allBeans;
+  setText($("#beans span"), String(save.beans));
+  coach();
+  if (menu || home) return;
+  const now = Date.now(),
+    lift = boostNow(now),
+    idle = stat("taps") > 5 || stat("cups") > 5;
+  setText($("#cash small"), cash(perSecond() * 60 * lift) + "/min");
+  $("#cash").classList.toggle("hot", lift > 1);
+  const collectButton = $("#collect");
+  collectButton.disabled = !save.jar;
+  setText(collectButton.querySelector("small"), cash(save.jar));
+  collectButton.classList.toggle("full", save.jar > perSecond() * 20 && !save.collector);
+  // Rush bar
+  const rush = $("#rush"),
+    hot = save.boosts.rush?.until > now,
+    ready = save.meter >= 1 && !hot;
+  rush.classList.toggle("ready", ready);
+  rush.classList.toggle("hot", !!hot);
+  rush.disabled = !ready;
+  rush.firstChild.style.width = (hot ? (save.boosts.rush.until - now) / 1000 / save.boosts.rush.span : save.meter) * 100 + "%";
+  setText(rush.lastChild, hot ? "RUSH! " + Math.ceil((save.boosts.rush.until - now) / 1000) + "s" : ready ? "Start Coffee Rush ×3" : "Coffee Rush " + Math.floor(save.meter * 100) + "%");
+  const pourBoost = save.boosts.pour?.until > now ? save.boosts.pour : null;
+  setText($("#pour small"), pourBoost ? "×" + pourBoost.mult + " for " + Math.ceil((pourBoost.until - now) / 1000) + "s" : "Up to ×" + pourMult(save.streak + 1) + " cash");
+  $("#pour").classList.toggle("hot", !!pourBoost);
+  // Boost chips
+  const gold = save.boosts.gold?.until > now;
+  $("#frenzy").hidden = !gold;
+  if (gold) setText($("#frenzy span"), "×7 " + Math.ceil((save.boosts.gold.until - now) / 1000) + "s");
+  $("#combo").hidden = combo < 5 || performance.now() - comboAt > 1100;
+  setText($("#combo span"), combo + " combo");
+  // Order ticket
+  const order = $("#order"),
+    { goal, got } = save.order,
+    prize = orderReward(),
+    done = got >= goal;
+  order.hidden = !idle;
+  order.classList.toggle("done", done);
+  setText(order.querySelector("b"), done ? "Ready!" : prize.name);
+  setText(order.querySelector("small"), "+" + cash(prize.cash) + (prize.dp ? " ★" : ""));
+  order.querySelector(".bar i").style.width = Math.min(100, (got / goal) * 100) + "%";
+  setText(order.querySelector(".bar span"), short(got) + "/" + short(goal));
+  badge("#nav-goals", claimable() + (treatReady() ? 1 : 0));
+  const upgrades = cartUpgrades().filter((u) => u.cost <= save.cash).length,
+    fresh = stations.findIndex((_, i) => i && visibleStation(i) && !owned(i));
+  badge("#nav-upgrade", upgrades + (fresh > 0 && owned(fresh - 1) && costOf(fresh) <= save.cash ? 1 : 0));
+  badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some((p) => perk(p[0]) < p[3] && perkCost(p) <= save.beans) ? "!" : 0);
+  badge("#nav-home", furniture.some(([, cost], i) => !has(i) && cost <= save.dp) ? "!" : 0);
+}
+function rollCash(dt) {
+  const gap = save.cash - shownCash;
+  shownCash = Math.abs(gap) < Math.max(0.01, save.cash * 0.0005) ? save.cash : shownCash + gap * Math.min(1, dt * 9);
+  setText($("#cash b"), cash(shownCash));
+}
+
+// ---- Input
+scene.onpointerdown = (e) => {
+  if (menu || (panel && panel !== "Upgrade")) return;
+  startAudio();
+  const [x, y] = toScene(e.clientX, e.clientY);
+  if (home) {
+    if (has(2) && Math.hypot(x - 36, y - 258) < 18) {
+      hearts(36, 250, 5);
+      count("pets");
+      sfx.purr();
+      return buzz([8, 30, 8]);
+    }
+    targetX = Math.max(-W / 2 + 12, Math.min(W / 2 - 12, x));
+    targetY = Math.max(215, Math.min(H - 70, y));
+    return;
+  }
+  if (golden) {
+    const [gx, gy] = goldenAt(performance.now());
+    if (Math.hypot(x - gx, y - gy) < 24) return catchGolden();
+  }
+  const near = Math.abs(x - mochi.x) < 16;
+  if (giftReady() && near && Math.abs(y - (mochi.y - 16)) < 24) return openGift();
+  if (near && y > mochi.y - 16 && y < mochi.y + 8) return petCat();
+  if (greet(x, y)) return;
+  tapCart(x, y);
+};
 $("#close").onclick = closePanel;
 $("#shade").onclick = (e) => {
   if (e.target === $("#shade")) closePanel();
 };
-let start;
+$("#order").onclick = finishOrder;
+$("#dream").onclick = () => !menu && openPanel(home ? "Furnish" : "Goals");
+$("#beans").onclick = () => !menu && openPanel("Travel");
+let grab;
 $("#handle").onpointerdown = (e) => {
-  start = e.clientY;
+  grab = e.clientY;
   e.target.setPointerCapture(e.pointerId);
 };
 $("#handle").onpointerup = (e) => {
-  if (e.clientY - start > 40) closePanel();
+  if (e.clientY - grab > 40) closePanel();
 };
-document.addEventListener(
-  "click",
-  (e) => {
-    if (window.AudioContext) {
-      audio ??= new AudioContext();
-      if (audio.state === "suspended") audio.resume();
-      if (!e.target.closest(".boost")) ding();
-    }
-  },
-  true,
-);
-window.onresize = resize;
+document.addEventListener("click", (e) => {
+  startAudio();
+  if (e.target.closest("nav, #gear, article > button, .play, #close")) sfx.click();
+}, true);
+// Ignore the on-screen keyboard; it only appears over the save code box.
+window.onresize = () => {
+  if (document.activeElement?.tagName !== "TEXTAREA") resize();
+};
 window.onkeydown = (e) => {
   if (e.key === "Escape") closePanel();
 };
+// Android's back button. Returns false when the app should close.
+function goBack() {
+  if (panel) closePanel();
+  else if (home) {
+    home = false;
+    page();
+  } else if (!menu) {
+    menu = true;
+    page();
+  } else return false;
+  return true;
+}
+// The Android shell reports how much of the screen its cutout covers.
+function setInsets(top, bottom) {
+  document.documentElement.style.setProperty("--top", top + "px");
+  document.documentElement.style.setProperty("--bottom", bottom + "px");
+}
+
+// ---- Coming and going
 function sleep() {
   cancelPour();
   earn();
   persist();
+  stopAudio();
 }
-document.onvisibilitychange = () => (document.hidden ? sleep() : earn(true));
-window.onpagehide = sleep;
-window.onpageshow = () => earn(true);
-let last = 0;
-function loop(t) {
-  if (!document.hidden && t - last > 40) {
-    earn();
-    if (!menu) updateGuests(t);
-    draw(t);
-    if (pouring || save.rush > Date.now() - 200 || $(".hot")) pourDisplay();
-    last = t;
+function duration(seconds) {
+  const h = Math.floor(seconds / 3600),
+    m = Math.floor((seconds % 3600) / 60);
+  return h >= 48 ? Math.floor(h / 24) + " days" : h ? h + "h " + m + "m" : Math.max(1, m) + " min";
+}
+function wake() {
+  const seconds = (Date.now() - save.time) / 1000,
+    cups = stat("cups");
+  if (seconds < 20) return;
+  const money = earn(true);
+  if (seconds > 90 && money > 0) {
+    away = { money: away.money + money, cups: away.cups + stat("cups") - cups, time: duration(seconds) };
+    if (!menu && !home) openPanel("Welcome back");
   }
-  requestAnimationFrame(loop);
+  persist();
 }
-document.fonts.load("bold 16px Round").then(() => {
-  earn(true);
-  page();
+document.onvisibilitychange = () => {
+  if (document.hidden) sleep();
+  else rouse();
+};
+// Called by the Android shell as well, in case visibility events go missing.
+function rouse() {
+  if (audio) startAudio();
+  wake();
+}
+window.onpagehide = sleep;
+window.onpageshow = wake;
+
+let last = 0,
+  lastHud = 0,
+  lastTill = 0;
+function loop(t) {
   requestAnimationFrame(loop);
-});
+  if (document.hidden || t - last < 14) return;
+  const dt = Math.min(0.1, (t - last) / 1000);
+  last = t;
+  moveBits(dt);
+  if (!menu) {
+    updateGuests(t, dt);
+    updateGolden(performance.now());
+    rollCash(dt);
+  }
+  if (t - lastHud > 100) {
+    lastHud = t;
+    // A frozen app that skipped its sleep call still counts as time away.
+    if (Date.now() - save.time > 90000) wake();
+    else earn();
+    if (save.collector && t - lastTill > 6000 && panel !== "Welcome back") {
+      lastTill = t;
+      collectAll(true);
+    }
+    hudNow();
+    updatePanel();
+    if (performance.now() - lastSave > 4000) persist();
+  }
+  draw(t, dt);
+}
+$("#cash").insertAdjacentHTML("afterbegin", icon("coin"));
+$("#dream").insertAdjacentHTML("afterbegin", icon("star"));
+$("#beans").insertAdjacentHTML("afterbegin", icon("bean"));
+$("#frenzy").insertAdjacentHTML("afterbegin", icon("bean"));
+$("#combo").insertAdjacentHTML("afterbegin", icon("bolt"));
+wake();
+page();
+requestAnimationFrame(loop);

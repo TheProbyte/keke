@@ -13,7 +13,7 @@ import java.io.FileNotFoundException;
 
 /** Only exposes one cached APK, read-only, via a temporary URI grant. */
 public final class UpdateFile extends ContentProvider {
-    static final Uri URI = Uri.parse("content://com.theprobyte.keke.update/Keke-Origin.apk");
+    static final Uri URI = Uri.parse("content://com.theprobyte.keke2.update/Keke-Origin.apk");
     static final String TYPE = "application/vnd.android.package-archive";
 
     static File apk(Context context) {

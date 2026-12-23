@@ -1,7 +1,9 @@
-// The plaza uses a fixed pixel grid with its origin at the cart's center.
-const frame = document.createElement("canvas"),
-  ctx = frame.getContext("2d"),
-  bg = document.createElement("canvas");
+// Pixel primitives, cached sprites, machines and icons. The scene uses a fixed
+// pixel grid with its origin at the cart's centre.
+const scene = document.querySelector("#scene"),
+  fx = document.querySelector("#fx"),
+  frame = document.createElement("canvas"),
+  ctx = frame.getContext("2d");
 let outputWidth, outputHeight;
 let c = ctx,
   W,
@@ -66,6 +68,23 @@ const cup = [
   "..owwo...",
   ".oooooo..",
 ];
+// Paint something once, then stamp it. "area" is [left, top, width, height].
+const stamps = new Map();
+function cached(id, x, y, [left, top, w, h], paint) {
+  let img = stamps.get(id);
+  if (!img) {
+    img = document.createElement("canvas");
+    img.width = w;
+    img.height = h;
+    const before = c;
+    c = img.getContext("2d");
+    c.translate(-left, -top);
+    paint();
+    c = before;
+    stamps.set(id, img);
+  }
+  c.drawImage(img, Math.round(x) + left, Math.round(y) + top);
+}
 function plant(x, y) {
   sprite(
     [
@@ -108,7 +127,7 @@ function leaves(x, y, w, h, pal) {
 }
 const green = ["#376259", "#53855a", "#8eb951", "#ccdb69"],
   blossom = ["#ae5060", "#e47783", "#ffacac", "#ffd0bd"];
-function person(x, y, hair, shirt, step, keke = false) {
+function person(x, y, hair, shirt, step, keke = false, cap = "#80af66") {
   oval(x, y, 11, 3, "#b97d63");
   c.save();
   c.translate(Math.round(x), Math.round(y) - 32 - (step ? 1 : 0));
@@ -153,7 +172,7 @@ function person(x, y, hair, shirt, step, keke = false) {
   if (keke) {
     oval(-5, -2, 5, 5, ink);
     oval(-5, -2, 4, 4, hair);
-    box(-9, 1, 19, 4, "#80af66");
+    box(-9, 1, 19, 4, cap);
     r(5, 2, 3, 2, cream);
   }
   c.restore();
@@ -205,245 +224,293 @@ function machine(x, y, id) {
   }
   c.restore();
 }
-function room() {
-  seed = 86;
-  r(-W, 0, W * 2, H, "#ffdcaf");
-  for (let x = -W; x < W; x += 8) r(x, 0, 2, 189, "#ffd1a4");
-  for (let y = 190; y < H; y += 12)
-    for (let x = -W + (((y / 12) | 0) % 2) * 25; x < W; x += 50)
-      box(x, y, 51, 13, "#e49960", "#c8774b");
-  r(-W, 182, W * 2, 9, wood);
-  box(-38, 68, 76, 86, "#75cde0", wood);
-  cloud(-15, 94, 6);
-  leaves(6, 138, 24, 9, blossom);
-  r(-2, 69, 4, 85, cream);
-  r(-37, 107, 74, 4, cream);
-  for (let x of [-44, 32]) box(x, 67, 13, 91, "#91b984");
-  box(-48, 64, 96, 6, wood);
-  box(-43, 152, 86, 6, wood);
-  box(-75, 165, 82, 43, wood);
-  box(-73, 168, 78, 32, cream);
-  box(-71, 170, 21, 17, "#fffafa");
-  box(-49, 168, 54, 32, pink);
-  for (let x = -44; x < 3; x += 10) r(x, 170, 3, 28, "#ffbfb0");
-  box(25, 165, 46, 42, wood);
-  for (let y of [167, 186]) {
-    box(27, y, 42, 18, "#e99954");
-    r(45, y + 6, 6, 3, sun);
-  }
-  oval(0, 232, 66, 22, "#af5c52");
-  oval(0, 232, 63, 20, cream);
-  oval(0, 232, 59, 18, "#ea876b");
-  lettering("Keke’s room", 0, 48, ink, cream);
+const heart = [
+  ".rr.rr.",
+  "rrrrrrr",
+  "rrrrrrr",
+  ".rrrrr.",
+  "..rrr..",
+  "...r...",
+];
+function sparkle(x, y, col, n = 2) {
+  r(x - n + 1, y, n * 2 - 1, 1, col);
+  r(x, y - n, 1, n * 2 + 1, col);
+  r(x, y, 1, 1, cream);
 }
-function resize() {
-  H = Math.min(
-    410,
-    Math.max(390, Math.floor((182 * innerHeight) / innerWidth)),
-  );
-  W = Math.ceil((innerWidth * H) / innerHeight);
-  // Rasterize at device resolution without the browser's fractional CSS image filtering.
-  scene.width = Math.round(innerWidth * devicePixelRatio);
-  scene.height = Math.round(innerHeight * devicePixelRatio);
-  scene.getContext("2d").imageSmoothingEnabled = false;
-  const zoom = Math.round(scene.height / H);
-  outputWidth = scene.width;
-  outputHeight = scene.height;
-  if (
-    zoom > 0 &&
-    scene.width / zoom >= 168 &&
-    scene.height / zoom >= 384 &&
-    scene.height / zoom <= 415
-  ) {
-    W = Math.ceil(scene.width / zoom);
-    H = Math.ceil(scene.height / zoom);
-    outputWidth = W * zoom;
-    outputHeight = H * zoom;
-  }
-  logo();
-  for (let canvas of [frame, bg]) {
-    canvas.width = W;
-    canvas.height = H;
-    canvas.getContext("2d").translate(Math.floor(W / 2), 0);
-  }
-  c = bg.getContext("2d");
-  if (home) {
-    room();
-    decorateRoom();
-  } else {
-    if (inside() && !menu) interior();
-    else scenery();
-  }
-  c = ctx;
+function glow(x, y, size, col) {
+  cached("glow" + size + col, x, y, [-size, -size, size * 2, size * 2], () => shine(0, 0, size, col));
 }
-let targetX = 0,
-  targetY = 235,
-  kx = 0,
-  ky = 235;
-scene.onpointerdown = (e) => {
-  if (menu || panel) return;
-  let x = (e.clientX / innerWidth - 0.5) * W;
-  if (
-    !home &&
-    save.count >= save.nextGift &&
-    Math.abs(x + (inside() ? 0 : 34)) < 16 &&
-    Math.abs((e.clientY * H) / innerHeight - 205) < 20
-  ) {
-    gift();
-    return;
+function shine(x, y, size, col) {
+  let g = c.createRadialGradient(x, y, 0, x, y, size);
+  g.addColorStop(0, col);
+  g.addColorStop(1, col.slice(0, 7) + "00");
+  r(x - size, y - size, size * 2, size * 2, g);
+}
+function flower(x, y, p) {
+  r(x - 2, y - 1, 5, 3, p);
+  r(x - 1, y - 2, 3, 5, p);
+  r(x, y, 1, 1, "#ffb34c");
+}
+function garland(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    let u = x + rand() * 16 - 8,
+      v = y + rand() * 9 - 5;
+    oval(u, v, 2, 2, pick(["#28554b", "#398364", "#7cb858", "#a9cc6a"]));
+    if (i % 4 === 0) flower(u, v, pick(["#fff7d2", "#ff7670", "#ffbcb3"]));
   }
-  let y = (e.clientY * H) / innerHeight;
-  if (home) {
-    targetX = Math.max(-W / 2 + 12, Math.min(W / 2 - 12, x));
-    targetY = Math.max(
-      215,
-      Math.min(($("footer").offsetTop * H) / innerHeight - 4, y),
+}
+function fireflies(t) {
+  for (let i = 0; i < 32; i++) {
+    let x = Math.floor(
+      Math.cos(i * 22 + t * 0.35) * 13 + ((i * 113) % W) - W / 2,
     );
+    let y = Math.floor(((i * 117) % H) + Math.sin(t + i) * 6);
+    if (Math.sin(i * 41 + t * 2) > 0.32) {
+      glow(x, y, 5, "#ffdf574f");
+      sparkle(x, y, "#fff898", i % 4 === 0 ? 2 : 0);
+    }
   }
+}
+const art = {
+  coin: [
+    "...oooo...",
+    "..oyyyyo..",
+    ".oywwyyyo.",
+    "oywyaayyyo",
+    "oywyayayoo",
+    "oyyyayayoo",
+    "oayyyaayao",
+    ".oayyyyao.",
+    "..oaaaao..",
+    "...oooo...",
+  ],
+  star: [
+    "....oo....",
+    "...oppo...",
+    "...oplo...",
+    ".oopwploo.",
+    "opwwpppllo",
+    ".oppppllo.",
+    "..oppllo..",
+    "..opoolo..",
+    ".ooo..ooo.",
+  ],
+  gear: [
+    "....ooo....",
+    ".oo.ogo.oo.",
+    "oggoogooggo",
+    "ogggggggggo",
+    ".oggwwwggo.",
+    "oogwooogwoo",
+    "oggwooogwgo",
+    "oogwgggwgoo",
+    ".ogwwwwwgo.",
+    "ogggggggggo",
+    "ogooggggogo",
+    ".o..ogo..o.",
+    "....ooo....",
+  ],
+  play: [
+    "oo.......",
+    "owoo.....",
+    "owwwoo...",
+    "owwwwwo..",
+    "owwwwwwoo",
+    "owwwwwo..",
+    "owwwoo...",
+    "owoo.....",
+    "oo.......",
+  ],
+  cup,
+  bean: [
+    "...oooo...",
+    ".oobbbboo.",
+    ".obwbbkbo.",
+    "obwbbkbbbo",
+    "obbbkkbbbo",
+    "obbkkbbbbo",
+    "obbkbbbbbo",
+    ".obkbbbbo.",
+    ".oobbbboo.",
+    "...oooo...",
+  ],
+  heart: [
+    "..ooo.ooo..",
+    ".orrrorrro.",
+    "orwwrrrrrro",
+    "orwrrrrrrro",
+    "orrrrrrrrro",
+    ".orrrrrrro.",
+    "..orrrrro..",
+    "...orrro...",
+    "....oro....",
+    ".....o.....",
+  ],
+  bolt: [
+    "....oooo.",
+    "...oyyo..",
+    "..oywyo..",
+    ".oywyoo..",
+    "oyyyyyyo.",
+    "ooooyyo..",
+    "..oyyo...",
+    "..oyo....",
+    ".oyo.....",
+    ".oo......",
+  ],
+  Guests: [
+    "...oooooo...",
+    "..orrrrrro..",
+    ".orrwrrrrro.",
+    ".orrrrrrrro.",
+    ".oraaaaaaro.",
+    ".oaoaaaaoao.",
+    ".oaoaaaaoao.",
+    ".oaaaooaaao.",
+    "..oaaaaaao..",
+    ".oogggggooo.",
+    "ogglggggggo.",
+    "ooooooooooo.",
+  ],
+  Goals: [
+    "oo..oooo..oo",
+    "oyooywwyooyo",
+    "oyooywyyooyo",
+    ".oyoyyyyoyo.",
+    "..ooyyyyoo..",
+    "....oyyo....",
+    ".....oo.....",
+    "....oyyo....",
+    "...oooooo...",
+    "...obbbbo...",
+    "...oooooo...",
+  ],
+  Travel: [
+    "...oooooo...",
+    "..ollwwggo..",
+    ".oggwwwwggo.",
+    ".owwwwggwwo.",
+    "ogwwwgggggwo",
+    "oggwwgggggwo",
+    "ogggwwgggwwo",
+    "oggwwwwggwwo",
+    ".ogwwwwgwwo.",
+    ".owwgggwwwo.",
+    "..owggggwo..",
+    "...oooooo...",
+  ],
+  lock: [
+    "..oooo..",
+    ".oggggo.",
+    ".ogoogo.",
+    ".ogoogo.",
+    "oooooooo",
+    "oyyyyyyo",
+    "oyyooyyo",
+    "oyyooyyo",
+    "oyyyyyyo",
+    "oooooooo",
+  ],
+  check: [
+    "........oo",
+    ".......ogo",
+    "oo....ogo.",
+    "ogo..ogo..",
+    ".ogoogo...",
+    "..oggo....",
+    "...oo.....",
+  ],
+  note: [
+    "...ooooo",
+    "...oppoo",
+    "...oo.oo",
+    "...o...o",
+    ".ooo.ooo",
+    "opopopoo",
+    ".oo..oo.",
+  ],
+  Upgrade: [
+    ".....oo.....",
+    "....ollo....",
+    "...olwwlo...",
+    "..olwggglo..",
+    ".olwggggglo.",
+    "olgggggggggo",
+    "ooooggggoooo",
+    "...olgggo...",
+    "...olgggo...",
+    "...oggggo...",
+    "...oooooo...",
+  ],
+  Recipes: [
+    "..oooooooo..",
+    ".owwwwwwwbo.",
+    ".obbbbbbbbo.",
+    ".orrrrrrrbo.",
+    ".orrwwwrrbo.",
+    ".orwwwwwrbo.",
+    ".orrwwwrrbo.",
+    ".orrrrrrrbo.",
+    ".oooooooooo.",
+    ".owwwwwwwwo.",
+    "..oooooooo..",
+  ],
+  Home: [
+    ".....oo.....",
+    "....orro.oo.",
+    "...orrrrobo.",
+    "..orwrrrroo.",
+    ".orwrrrrrro.",
+    "orrrrrrrrrro",
+    "oowwwwwwwwoo",
+    ".owwoooowwo.",
+    ".owwobbowwo.",
+    ".owwobyowwo.",
+    ".owwobbowwo.",
+    ".oooooooooo.",
+  ],
 };
-function cat(x, y) {
-  oval(x, y, 11, 2, "#a9654c");
-  sprite(
-    [
-      "..o...o........",
-      "..oyooyo.....o.",
-      "..oyyyyo....oyo",
-      ".oywyywyoooooyo",
-      ".oyoyyoyoyyyyo.",
-      ".owwppwwoyyybo.",
-      "..owwwwooyyybo.",
-      "...owwwwwbbbo..",
-      "...ooooooooo...",
-    ],
-    x - 7,
-    y - 8,
+const tints = {
+  star: { l: "#9060c7" },
+  gear: { g: "#99abba" },
+  lock: { g: "#c3b8bd" },
+  bean: { w: "#ffe9a6", b: "#e0a132" },
+  note: { p: "#e88fb4" },
+  Travel: { w: "#8fd3f0", l: "#ffffff" },
+  Guests: { r: "#8a4338", w: "#c97a55", a: "#ffc691" },
+};
+function icon(k, custom, color) {
+  let rows = custom || art[k],
+    colors = {
+      o: ink,
+      w: cream,
+      b: wood,
+      r: "#e8724d",
+      y: "#ffd649",
+      a: "#dd8423",
+      p: "#c799f3",
+      l: "#c6ea6d",
+      g: "#73ae55",
+      k: "#4d2a22",
+      ...tints[k],
+      ...(color && { g: color }),
+    };
+  let paths = {};
+  rows.forEach((row, y) =>
+    [...row].forEach((v, x) => {
+      if (colors[v])
+        paths[v] = (paths[v] || "") + "M" + x + " " + y + "h1v1h-1Z";
+    }),
   );
-}
-function draw(t) {
-  paint(t);
-  scene.getContext("2d").drawImage(frame, 0, 0, outputWidth, outputHeight);
-}
-function paint(t) {
-  let moving = Math.abs(kx - targetX) > 1 || Math.abs(ky - targetY) > 1;
-  kx += Math.sign(targetX - kx) * Math.min(1.35, Math.abs(targetX - kx));
-  ky += Math.sign(targetY - ky) * Math.min(1.35, Math.abs(targetY - ky));
-  let step = moving ? Math.sign(Math.sin(t * 0.012)) : 0;
-  c.drawImage(bg, -Math.floor(W / 2), 0);
-  if (home) {
-    if (save.items.includes(0)) {
-      c.save();
-      c.translate(38, 165);
-      c.scale(2, 2);
-      plant(0, 0);
-      c.restore();
-    }
-    if (save.items.includes(1)) {
-      box(54, 144, 3, 21, wood);
-      box(48, 141, 15, 10, sun);
-    }
-    if (save.items.includes(2)) cat(38, 225);
-    person(kx, ky, "#633538", "#7da361", step, true);
-    return;
-  }
-  if (inside() && !menu) return originFrame(t);
-  let seconds = t / 1000;
-  for (let i = 0; i < 6; i++) {
-    let a = seconds + i * 54;
-    r(
-      Math.sin(a * 0.6) * 13 + ((i * 137 + seconds * 6) % W) - W / 2,
-      (a * 11) % 265,
-      2,
-      2,
-      "#f9db79",
-    );
-  }
-  cat(-34, 214);
-  catGift(seconds);
-  if (save.night) fireflies(seconds);
-
-  c.save();
-  c.beginPath();
-  c.rect(-55, 115, 110, 49);
-  c.clip();
-  c.translate(0, 2);
-  barista(0, seconds);
-  c.restore();
-  if (save.staff) {
-    c.save();
-    c.beginPath();
-    c.rect(-61, 120, 25, 44);
-    c.clip();
-    person(
-      -49,
-      168 + Math.round(Math.sin(seconds * 2)),
-      "#473442",
-      "#486360",
-      0,
-    );
-    box(-58, 136, 18, 4, canopy[save.rank]);
-    r(-59, 139, 12, 2, ink);
-    c.restore();
-  }
-  machine(-24, 164, save.main);
-  if (save.rank) {
-    for (let j = 0; j < save.rank; j++)
-      r(-13 + j * 6, 165, 4, 2, canopy[save.rank]);
-  }
-  if (save.shop >= 4) plant(46, 164);
-  if (save.shop >= 3) {
-    box(50, 154, 8, 10, "#443848");
-    r(51, 155, 6, 5, "#99c9d1");
-  }
-  if (save.shop >= 7) {
-    for (let [x, i] of [
-      [16, 2],
-      [31, 4],
-    ]) {
-      c.save();
-      c.translate(0, save.side.includes(i) ? -10 : 0);
-      grinder(x);
-      c.restore();
-    }
-  }
-  if (save.side.includes(2)) machine(16, 164, 2);
-  if (save.side.includes(4)) machine(32, 164, 4);
-  if (save.side.includes(7)) machine(-51, 164, 7);
-  if (save.mods.includes("Milk")) {
-    box(-15, 152, 7, 12, cream);
-    r(-14, 155, 5, 4, "#78bdd9");
-    r(-14, 151, 4, 2, "#5ea6cc");
-  }
-  if (save.mods.includes("Ice")) {
-    box(36, 155, 8, 9, "#5791ac");
-    for (let i = 0; i < 3; i++) r(36 + i * 3, 153 - (i % 2), 3, 3, "#c7f7ff");
-  }
-  if (save.staff)
-    for (let j = 0; j < save.staff; j++) r(-56 + j * 4, 137, 2, 2, "#ffa52b");
-  for (let i = 0; i < 3; i++)
-    r(
-      -33 + i * 4 + Math.sin(seconds * 4 + i),
-      140 - ((seconds * 7 + i * 3) % 9),
-      1,
-      3,
-      "#ffffffbb",
-    );
-  if (pouring) {
-    // Pour from the chrome spout while the player holds the control.
-    const fill = Math.min(1, (performance.now() - pouring.start) / 2000);
-    box(-9, 155, 11, 9, "#fff2d6");
-    r(-8, 163 - Math.floor(7 * fill), 9, Math.floor(7 * fill), "#9a5338");
-    r(-5, 149, 2, 13 - Math.floor(7 * fill), "#713825");
-    box(-11, 146, 8, 5, "#c6cacf");
-  }
-  handoff();
-  queue(t);
-}
-
-function handoff() {
-  const f = (performance.now() - lastSale) / 480;
-  if (f < 0 || f >= 1) return;
-  const x = Math.round(5 + 13 * f),
-    y = Math.round(155 + 39 * f - 18 * Math.sin(Math.PI * f));
-  sprite(cup, x - 4, y - 6);
-  sparkle(x - 6, y - 5, cream, 2);
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 ' +
+    rows[0].length +
+    " " +
+    rows.length +
+    '" shape-rendering="crispEdges">' +
+    Object.entries(paths)
+      .map(([v, d]) => '<path fill="' + colors[v] + '" d="' + d + '"/>')
+      .join("") +
+    "</svg>"
+  );
 }

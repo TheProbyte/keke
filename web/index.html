@@ -3,34 +3,56 @@
   <meta charset="utf-8" />
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1, user-scalable=no"
+    content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover"
   />
   <title>Keke’s Origin</title>
   <link rel="stylesheet" href="style.css" />
   <canvas id="scene"></canvas>
   <div id="brand" role="img" aria-label="Keke’s Origin" hidden></div>
   <header>
-    <div id="money" class="counter" hidden></div>
-    <div id="points" class="counter" hidden></div>
+    <div id="cash" class="counter"><b>$0</b><small></small></div>
+    <button id="dream" class="counter" aria-label="Dream Points"><span>0</span></button>
+    <button id="beans" class="counter" aria-label="Golden Beans" hidden><span>0</span></button>
     <button id="gear" aria-label="Settings"></button>
   </header>
+  <div id="side">
+    <button id="order" aria-label="Order" hidden>
+      <b></b>
+      <div class="bar"><i></i><span></span></div>
+      <small></small>
+    </button>
+    <div id="chips">
+      <div id="frenzy" class="chip" hidden><span></span></div>
+      <div id="combo" class="chip" hidden><span></span></div>
+    </div>
+  </div>
+  <div id="coach" hidden></div>
   <footer></footer>
   <div id="shade" hidden>
     <section>
       <div id="handle"></div>
       <button id="close" aria-label="Close">×</button>
       <h2></h2>
+      <div id="tools"></div>
       <article></article>
     </section>
   </div>
   <aside></aside>
+  <canvas id="fx"></canvas>
+  <div id="wipe" hidden></div>
   <script src="lettering.js"></script>
+  <script src="data.js"></script>
+  <script src="economy.js"></script>
   <script src="art.js"></script>
-  <script src="festival.js"></script>
-  <script src="plaza.js"></script>
-  <script src="pour.js"></script>
-  <script src="tray.js"></script>
-  <script src="guests.js"></script>
+  <script src="cast.js"></script>
+  <script src="places.js"></script>
+  <script src="room.js"></script>
   <script src="origin.js"></script>
+  <script src="sound.js"></script>
+  <script src="juice.js"></script>
+  <script src="guests.js"></script>
+  <script src="pour.js"></script>
+  <script src="events.js"></script>
+  <script src="panels.js"></script>
   <script src="game.js"></script>
 </html>
