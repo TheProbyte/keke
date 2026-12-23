@@ -76,13 +76,22 @@ const machine = (id, x, y) => stamp("machine" + id + (id === "kettle" ? save.ket
 const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32, 35, 37], 3: [-14, -34, 28, 38], 4: [-14, -48, 28, 52], 5: [-18, -38, 36, 42], 6: [-23, -43, 47, 48], 7: [-17, -26, 34, 30], 8: [-12, -41, 25, 45], 9: [-17, -53, 34, 57], kettle: [-15, -17, 29, 18], helper: [-17, -57, 34, 36], sign: [-16, -37, 35, 41] };
 const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : ""), machineBox[id], (m) => machineModel(m, id));
 // The hanging sandwich board: a bent tube frame and one honey-coloured plank.
+// A little chalkboard on the pavement: a wooden A-frame with a cup drawn on it.
+const chalkOpen = ["111 111 111 101", "101 101 100 111", "101 111 110 111", "101 100 100 101", "111 100 111 101"];
 function signModel(m) {
-  const tube = "#9fb0a8";
-  m.limb(-2, -34, 1, -11, 0, 1, tube).limb(7, -34, 1, 13, -2, 1, tube).next().limb(-3, -34, 1.2, 8, -34, 1.2, tube);
-  m.next().slab(-7, -31, 17, 24, "#eba845", { round: 0.35, corner: 0 }).dot(-6, -30, 15, 1, solid("#ffd98a"));
-  m.dot(-3, -24, 8, 6, solid("#5a3d30")).dot(5, -23, 2, 1, solid("#5a3d30")).dot(6, -22, 1, 2, solid("#5a3d30")).dot(5, -20, 2, 1, solid("#5a3d30")).dot(-2, -23, 6, 1, solid("#f3dcb8")).dot(-2, -28, 1, 2, solid("#5a3d30")).dot(1, -28, 1, 2, solid("#5a3d30"));
-  m.dot(-4, -14, 11, 1, solid("#5a3d30")).dot(-2, -12, 7, 1, solid("#5a3d30"));
-  m.next().limb(-3, -34, 1, -13, 2, 1, tube).limb(8, -34, 1, 16, 2, 1, tube);
+  const wood = "#b87a4a", chalk = solid("#fff4dc"), pink = solid("#ffb3a0");
+  // The back leg, then the board.
+  m.limb(8, -30, 1.3, 15, -1, 1.3, "#7d4f37").next();
+  m.limb(-10, -5, 1.4, -11, 1, 1.4, wood).limb(10, -5, 1.4, 11, 1, 1.4, wood);
+  m.next().slab(-12, -33, 25, 30, wood, { corner: 2, round: 0.3 });
+  m.next().slab(-10, -31, 21, 26, "#3d4a48", { corner: 1, round: 0, level: 2 });
+  // Steam, cup, saucer
+  m.dot(-3, -29, 1, 2, chalk).dot(-2, -27, 1, 1, chalk).dot(1, -29, 1, 2, chalk).dot(2, -27, 1, 1, chalk);
+  m.dot(-5, -25, 10, 2, chalk).dot(-5, -23, 10, 2, chalk).dot(-4, -21, 8, 1, chalk).dot(-3, -20, 6, 1, chalk);
+  m.dot(5, -24, 2, 1, chalk).dot(7, -23, 1, 1, chalk).dot(5, -22, 2, 1, chalk).dot(-1, -23, 1, 1, pink).dot(1, -23, 1, 1, pink).dot(-1, -22, 3, 1, pink).dot(0, -21, 1, 1, pink);
+  m.dot(-7, -18, 14, 1, chalk);
+  chalkOpen.forEach((row, y) => [...row].forEach((bit, x) => bit === "1" && m.dot(-7 + x, -14 + y, 1, 1, chalk)));
+  m.dot(-7, -7, 15, 1, pink);
 }
 // ---- Surfaces
 // Boards with grain, a lit top edge and a shadow under each.
@@ -379,6 +388,8 @@ function dripStand(x, y, s) {
 const mainMachine = () => [6, 5, 3, 0].find(owned);
 const spots = () => ({ 1: 63, 2: -50, 4: -66, 7: 50 });
 const puffs = Array(10).fill(0);
+const kekeX = () => (save.staff ? -7 : -1);
+const bigX = () => (save.staff && save.shop >= 3 ? 43 : 37);
 function machinesOn(y, s) {
   const big = mainMachine(),
     wide = save.shop >= 3,
@@ -392,20 +403,20 @@ function machinesOn(y, s) {
     }
   };
   if (owned(4)) put(4, wide ? -58 : -44);
-  if (big !== undefined) put(big, 37);
+  if (big !== undefined) put(big, bigX());
   if (wide) {
     if (owned(2)) put(2, owned(4) ? -42 : -48);
-    if (owned(7)) put(7, big > 4 ? 25 : 20);
-    if (owned(1)) put(1, big === 6 ? 62 : 57);
+    if (owned(7)) put(7, save.staff ? 36 : big > 4 ? 25 : 20);
+    if (owned(1)) put(1, big === 6 || save.staff ? 63 : 57);
   } else {
     if (owned(2)) put(2, -42);
-    if (owned(1)) put(1, owned(2) ? 20 : -43);
+    if (owned(1)) put(1, owned(2) ? (save.staff ? 51 : 20) : -43);
   }
   // Steam curls off the warm machine all day.
   if (big !== undefined) for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);
-    r(36 + Math.sin(k * 7 + i) * 2, y - 32 - k * 12, 1, 3, "#ffffff");
+    r(bigX() - 1 + Math.sin(k * 7 + i) * 2, y - 32 - k * 12, 1, 3, "#ffffff");
     c.globalAlpha = 1;
   }
 }
@@ -414,17 +425,18 @@ function paintCart(s) {
   c.beginPath();
   c.rect(-W, 100, W * 2, barTop - 99);
   c.clip();
-  if (save.staff) helper(save.shop >= 3 ? 43 : 36, s, barTop - 3);
-  barista(-1, s, barTop + 15);
+  // Side by side on the same ground: Keke makes room when help arrives.
+  if (save.staff) helper(19, s, barTop + 12);
+  barista(kekeX(), s, barTop + 15);
   c.restore();
   machinesOn(barTop + 1, s);
-  dripStand(-27, barTop + 1, s);
+  dripStand(kekeX() - 26, barTop + 1, s);
   readyCups(s);
 }
 // Finished cups wait on the counter until somebody collects them.
 function readyCups() {
   const all = Object.entries(save.stock);
-  all.slice(0, 2).forEach(([name], i) => drink(name, 21 - i * 6, barTop + 3 + i));
+  all.slice(0, 2).forEach(([name], i) => cup(name, kekeX() + 17 + i * 9, barTop + 4));
 }
 // ---- Small pictures for the upgrade list
 const bottle = (m, x, color) => m.next().slab(x - 3, -13, 7, 13, color, { gloss: 1, round: 0.9 }).next().slab(x - 1, -17, 3, 4, "#fff6e6");

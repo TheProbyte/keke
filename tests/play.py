@@ -151,6 +151,16 @@ with game() as g:
     tap("Big order")
     assert js("save.order.n") == n + 1
 
+    # Umbrellas open in the rain, and stay up once the coffee is in hand.
+    assert js("""(()=>{const real=Date.now,base=Math.floor(real()/430000)*430000;let ok;
+        Date.now=()=>base+400000;save.stock={'Black Coffee':{n:1,v:1}};
+        waiting.length=leaving.length=0;waiting.push({id:0,x:16,stride:0,readyAt:0,brolly:0});nextArrival=1e12;
+        const t=performance.now();for(let i=1;i<40;i++)updateGuests(t+i*50,.05);
+        ok=raining()&&leaving.length===1&&brollyStage(leaving[0])===3;window.why=[raining(),waiting.length,leaving.length,leaving[0]?.brolly];
+        Date.now=()=>base;for(let i=1;i<10;i++)updateGuests(t+2000,.05);
+        ok=ok&&leaving.every(p=>brollyStage(p)===0);
+        Date.now=real;waiting.length=leaving.length=0;nextArrival=0;return ok})()""")
+
     # Rush only starts when full, then triples everything.
     js("['rush','golden'].forEach(unlockFeature);save.meter=.5;save.boosts={};startRush()")
     assert js("boostNow()===1")

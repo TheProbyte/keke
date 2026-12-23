@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "2.2.0",
-  "sha256": "0622fcfe5c41f2e84f1a48369338a83aa97f0ebfb68ffa127a6cd1f8a6f6cb80",
-  "notes": "Smoother animations, a riskier Hold to pour, and hellos that earn hearts"
+  "versionCode": 15,
+  "versionName": "2.2.1",
+  "sha256": "37476a8603b08fa0c8a4637ed7c12f8cad839aa0bd73f18d8cfe1337e3143248",
+  "notes": "Umbrellas held properly, smaller cups on the counter, a new sign"
 }

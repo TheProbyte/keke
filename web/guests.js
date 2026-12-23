@@ -34,15 +34,19 @@ const lineSize = () => {
   const kinds = save.lv.filter(Boolean).length;
   return (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0);
 };
+// Umbrellas go up when the rain starts and come down when it stops.
+const brollyStage = (person) => Math.ceil(person.brolly * 3);
 const walkSpeed = () => (inRush() ? 62 : 34);
 const stepLength = 20;
 function updateGuests(t, dt) {
   const go = walkSpeed() * dt;
   guestClock += dt;
   if (t >= nextArrival && waiting.length < lineSize()) {
-    waiting.push({ id: nextGuest(), x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0 });
+    waiting.push({ id: nextGuest(), x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
     nextArrival = t + (inRush() ? 1100 : 3000);
   }
+  for (const person of [...waiting, ...leaving])
+    person.brolly = Math.max(0, Math.min(1, (person.brolly || 0) + (raining() ? dt : -dt) * 4));
   const cafe = inside();
   waiting.forEach((person, i) => {
     let stop = 16 + 33 * i;
@@ -110,18 +114,18 @@ function queue(t) {
   for (const person of leaving) {
     const age = t - person.time,
       far = Math.min(12, (person.from - person.x) * 0.2);
-    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink });
-    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink });
+    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
+    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
   }
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
       mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock });
+    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock, brolly: brollyStage(person) });
   });
   // What the next guest would like.
   const first = waiting[0];
   if (first && !first.walking && (!inside() || !first.ordered))
-    speech(Math.min(W / 2 - 20, first.x + 18), y - 54, Object.keys(save.stock)[0] || "Black Coffee", 1);
+    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, Object.keys(save.stock)[0] || "Black Coffee", 1);
 }
 // Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {

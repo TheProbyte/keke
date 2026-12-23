@@ -113,6 +113,7 @@ function figure(m, look, pose) {
       bend = (-dy / d) * want + (dx / d) * 0.9 >= 0 ? 1 : -1;
     m.next().reach(sx, sy, X, Y, len, bend * 0.9, 3, 2.4, sleeve).ball(X, Y, 2.5, 2.4, skin);
   };
+  if (p.behind) p.behind(m, p, by);
   // ---- behind the head
   const back = (fn) => {
     m.next();
@@ -372,8 +373,46 @@ function visor(x, y) {
 function cupInHand(m, x, y, color, lift = 0) {
   m.next().slab(x - 3, y - 9 - lift, 7, 9, "#fff6e6", { corner: 1 }).dot(x - 3, y - 6 - lift, 7, 3, solid(color)).next().slab(x - 4, y - 10 - lift, 9, 2, "#7a4a3c", { corner: 1 });
 }
+// An umbrella on a tilted shaft that runs from the hand, behind the head, to the
+// middle of the canopy. stage: 1 still furled, 2 opening, 3 open.
+const canopyMid = [-4, -55];
+function brollyShaft(m, [hx, hy], stage, color) {
+  const [cx, cy] = canopyMid;
+  // A crook below the hand, then the shaft.
+  m.limb(hx + 0.6, hy + 5, 0.9, hx + 2.6, hy + 6.5, 0.9, "#8a5a3c").limb(hx, hy, 0.9, hx + 0.6, hy + 5, 0.9, "#8a5a3c");
+  m.next().limb(hx, hy, 0.7, cx, cy - (stage === 3 ? 6 : 0), 0.7, "#c3a27e");
+  if (stage === 1) m.next().limb(hx + 1, hy - 8, 3, cx, cy, 1.2, color);
+  m.next();
+}
+function brollyTop(m, stage, color, trim) {
+  if (stage < 2) return;
+  const [cx, cy] = canopyMid,
+    wide = stage === 3 ? 19 : 11,
+    tall = stage === 3 ? 15 : 18,
+    ribs = [-1, -0.8, -0.31, 0.31, 0.8, 1].map((k) => k * wide),
+    lean = (x) => cy - x * 0.08;
+  // The far side of the cloth, seen under the rim.
+  m.next();
+  for (let x = 2 - wide; x < wide - 1; x++) m.slab(cx + x, lean(x) - 4, 1, 4, color, { corner: 0, round: 0, level: 1 });
+  m.next();
+  for (let x = -wide; x <= wide; x++) {
+    let panel = ribs.findIndex((edge) => x < edge) - 1;
+    if (panel < 0) panel = 4;
+    const along = (x - ribs[panel]) / (ribs[panel + 1] - ribs[panel]),
+      foot = lean(x) - Math.sin(Math.max(0, Math.min(1, along)) * Math.PI) * 2.6,
+      head = lean(x) - tall * Math.sqrt(Math.max(0, 1 - (x / (wide + 0.8)) ** 2)),
+      cloth = panel % 2 ? trim : color,
+      side = x < -wide * 0.55 ? 3 : x < wide * 0.25 ? 4 : x < wide * 0.7 ? 3 : 2;
+    m.slab(cx + x, head, 1, Math.max(1, foot - head), cloth, { corner: 0, round: 0, level: side });
+    // Light along the crown, shade along the hem, a stitched rib between panels.
+    if (Math.abs(x) < wide * 0.6) m.slab(cx + x, head, 1, 1, cloth, { corner: 0, round: 0, level: 5 });
+    m.slab(cx + x, foot - 1, 1, 1, cloth, { corner: 0, round: 0, level: Math.max(1, side - 1) });
+    if (along < 1 / (ribs[panel + 1] - ribs[panel]) && Math.abs(x) < wide) m.slab(cx + x, head + 1, 1, Math.max(1, foot - head - 1), cloth, { corner: 0, round: 0, level: side - 1 });
+  }
+  m.next().limb(cx, lean(0) - tall, 0.8, cx, lean(0) - tall - 3, 0.6, "#c3a27e");
+}
 // mode: walk, idle, look, order, happy, sip
-function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}) {
+function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0 } = {}) {
   c.save();
   c.translate(Math.round(x), Math.round(y));
   const look = lookOf(id),
@@ -386,7 +425,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}
     pose = walkPose(f / 8, way);
     // A cup travels level in front of them, with a sip on the way.
     const sipping = holding && k % 4 > 1.6 && k % 4 < 2.5;
-    if (holding) pose[near] = sipping ? [way * 9, -23] : [way * 9, -14.5];
+    if (holding) pose[near] = sipping ? [way * 9, -23] : [way * (brolly ? 6 : 9), brolly ? -12.5 : -14.5];
     if (sipping) pose.eyes = "shut";
     slot = "w" + f + way + (sipping ? "s" : "");
   } else if (mode === "happy") {
@@ -395,7 +434,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}
       jump = [0, 0, 4, 7, 7, 4, 0, 0][f],
       dip = [1, 2, 0, 0, 0, 0, 2, 1][f],
       up = [-22, -20, -31, -34, -34, -32, -27, -24][f];
-    pose = { ...rest, eyes: "happy", mouth: "open", bob: dip, head: f === 6 ? 1 : 0, sway: [0, 0, -1, 0, 1, 1, 0, 0][f], handL: [-13 - (f > 1 && f < 6 ? 2 : 0), up], handR: [13 + (f > 1 && f < 6 ? 1 : 0), up + 5], footL: [jump ? -5 : -4, 0], footR: [jump ? 5 : 4, 0] };
+    pose = { ...rest, eyes: "happy", mouth: "open", bob: dip, head: f === 6 ? 1 : 0, sway: [0, 0, -1, 0, 1, 1, 0, 0][f], handL: [-13 - (f > 1 && f < 6 ? 1 : 0), up + 5], handR: [13 + (f > 1 && f < 6 ? 2 : 0), up], footL: [jump ? -5 : -4, 0], footR: [jump ? 5 : 4, 0] };
     c.translate(0, -jump);
     slot = "h" + f;
   } else if (mode === "order") {
@@ -418,22 +457,32 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0 } = {}
   if (holding) {
     slot += holding;
     const color = drinkColors[stations.findIndex((s) => s[1] === holding)] || "#b9693e",
-      hand = mode === "walk" ? near : "handL";
+      hand = mode === "walk" ? near : "handR";
     pose.after = (m, p, by) => cupInHand(m, p[hand][0], p[hand][1] + by + 1, color);
+  }
+  // One hand for the umbrella, wherever they are and whatever else they carry.
+  if (brolly) {
+    slot += "u" + brolly;
+    pose.handL = [-13, -19 - (pose.bob || 0) * 0.5];
+    const drinkToo = pose.after;
+    pose.behind = (m, p, by) => brollyShaft(m, [p.handL[0], p.handL[1] + by], brolly, regulars[id][4]);
+    pose.after = (m, p, by) => {
+      drinkToo?.(m, p, by);
+      brollyTop(m, brolly, regulars[id][4], regulars[id][5]);
+    };
   }
   pose.k = k;
   oval(0, 1, 11, 3, "#3a223044");
   // Everyone bounds along on the Moon.
   if (save.place === 4 && mode === "walk") c.translate(0, -Math.round(Math.abs(Math.sin(k * Math.PI)) * 9));
-  stamp("g" + id + slot, 0, 0, guestArea, (m) => figure(m, look, pose));
+  stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
-  // Umbrellas come down at the counter, so nobody hides the cart.
-  if (mode === "walk" && raining())
-    stamp("brolly" + id, 0, 0, [-26, -72, 52, 66], (m) => {
-      m.limb(8, -14, 0.8, 8, -60, 0.8, "#8a5a45").next().ball(3, -54, 17, 11, regulars[id][4], { floor: -52 }).ball(3, -54, 7, 11, regulars[id][5], { floor: -52 });
-      m.next();
-      for (let i = -11; i < 20; i += 7) m.ball(i, -51, 4, 2.4, regulars[id][4], { level: 2 });
-    });
+  // Drops bouncing off the top.
+  if (brolly === 3) for (let i = 0; i < 3; i++) {
+    const q = (seconds * 2.3 + i / 3 + id * 0.17) % 1,
+      sx = -4 + Math.sin(i * 2.4 + Math.floor(seconds * 2.3 + i / 3) * 1.7) * 13;
+    r(sx, -71 + Math.abs(sx + 4) * 0.4 - Math.sin(q * Math.PI) * 4, 1, 1, "#e6f5ff");
+  }
   c.restore();
 }
 
@@ -574,6 +623,16 @@ function drinkModel(m, name) {
   }
 }
 const drinkArea = [-12, -24, 25, 28];
+// The same drinks at the size people carry them, for the counter.
+function cupModel(m, name) {
+  const color = drinkColors[Math.max(0, stations.findIndex((s) => s[1] === name))];
+  if (name === "Cold Brew" || name === "Siphon")
+    m.limb(1, -8, 0.6, 2, -12, 0.6, "#ff8f86").next().slab(-3, -9, 7, 9, "#d8f0f6", { corner: 1 }).dot(-2, -6, 5, 5, solid(color)).dot(-1, -5, 1, 1, solid("#eafaff")).dot(1, -3, 1, 1, solid("#cfeaf4"));
+  else if (shortCups.includes(name))
+    m.ball(0, 0, 5, 1.2, "#f6e7d0").next().limb(4, -5, 0.8, 4, -2, 0.8, "#fff6e6").next().slab(-3, -6, 7, 6, "#fff6e6", { corner: 1 }).dot(-2, -6, 5, 1, solid(color));
+  else cupInHand(m, 0, 1, color);
+}
+const cup = (name, x, y) => stamp("cup" + name, x, y, [-8, -16, 17, 20], (m) => cupModel(m, name));
 const drink = (name, x, y) => stamp("drink" + name, x, y, drinkArea, (m) => drinkModel(m, name));
 // A picture of any model for the menus.
 const pictures = {};

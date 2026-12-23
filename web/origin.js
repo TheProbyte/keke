@@ -145,7 +145,7 @@ function originFrame(s, t) {
     }
   }
   if (owned(4)) machine(4, -78, barTop + 1);
-  if (save.staff) helper(43, s, barTop + 8);
+  if (save.staff) helper(33, s, barTop + 12);
   barista(0, s, barTop + 15);
   c.restore();
   const y = barTop + 1,
@@ -162,13 +162,13 @@ function originFrame(s, t) {
   if (owned(big)) machine(big, -33, y + beat(big));
   dripStand(27, y, s);
   // Card reader
-  stamp("till", 66, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
-  if (owned(8)) machine(8, 49, y + beat(8));
+  stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
+  if (owned(8)) machine(8, 53, y + beat(8));
   for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);
     r(-34 + i * 8 + Math.sin(k * 7 + i) * 2, y - 38 - k * 12, 1, 3, "#ffffff");
     c.globalAlpha = 1;
   }
-  Object.keys(save.stock).slice(0, 2).forEach((name, i) => drink(name, pickup - 6 + i * 13, y + 2));
+  Object.keys(save.stock).slice(0, 2).forEach((name, i) => cup(name, pickup - 5 + i * 10, y + 3));
 }

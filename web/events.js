@@ -19,7 +19,7 @@ function tapCart(x, y) {
   pop("+" + cash(paid), x, y - 10, "#ffffff");
   ring(x, y, "#ffffff", 9);
   if (cup) {
-    const at = inside() ? [27, 158] : [-27, 158];
+    const at = inside() ? [27, 158] : [kekeX() - 26, 158];
     sparks(at[0], at[1], 6);
     steam(at[0], at[1] - 8, 2);
     sfx.cup();
