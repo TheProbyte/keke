@@ -13,11 +13,12 @@ function openShop() {
 const theirDrink = (id, drink) => (id === 1 && !isNamed(1) ? "Espresso" : drink);
 const ours = (id) => isFriend(id) || isNamed(id);
 // New faces turn up slowly as you serve. Each town brings three of its own.
-function guestPool() {
+function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
     plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 || isNamed(i)).sort((a, b) => ours(b) - ours(a) || a - b),
     locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place && !isNamed(i));
+  if (everyone) return [...plazaFolk, ...locals];
   return [
     ...plazaFolk.slice(0, 2 + Math.floor(Math.sqrt(visits / 5))),
     ...locals.slice(0, here ? 1 + Math.floor(Math.sqrt(here / 40)) : 1),
@@ -28,9 +29,13 @@ function nextGuest() {
   if (special !== null) return special;
   const pool = guestPool(),
     busy = [...waiting, ...leaving].map((p) => p.id),
-    free = pool.filter((id) => id !== lastGuest && !busy.includes(id)),
+    away = (id) => id !== lastGuest && !busy.includes(id),
+    free = pool.filter(away),
     unmet = free.filter((id) => !save.visits[id]);
-  const from = unmet.length && Math.random() < 0.5 ? unmet : free.length ? free : pool;
+  // Nobody is ever on screen twice. If all the usual faces are here already, the
+  // next new one comes early; if truly everyone is, the line waits a moment.
+  const from = unmet.length && Math.random() < 0.5 ? unmet : free.length ? free : guestPool(true).filter(away).slice(0, 1);
+  if (!from.length) return null;
   return (lastGuest = from[Math.floor(Math.random() * from.length)]);
 }
 const inRush = () => save.boosts.rush?.until > Date.now();
@@ -47,7 +52,8 @@ function updateGuests(t, dt) {
   const go = walkSpeed() * dt;
   guestClock += dt;
   if (t >= nextArrival && waiting.length < lineSize()) {
-    waiting.push({ id: nextGuest(), x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
+    const id = nextGuest();
+    if (id !== null) waiting.push({ id, x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
     nextArrival = t + (inRush() ? 1100 : 3000);
   }
   for (const person of [...waiting, ...leaving])

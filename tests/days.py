@@ -71,6 +71,16 @@ with game(init=CLOCK, plain_day=False) as g:
 
     # Keke's own people come first in every town, and Shane only drinks espresso.
     assert js("(()=>{save.visits={};const ok=[0,2].every(p=>{save.place=p;return guestPool().slice(0,2).join()==='0,1'});save.place=0;return ok})()")
+    # Nobody is on screen twice or arrives twice in a row, however new or busy the place is.
+    twice = js("""(()=>{const bad=[];let t=1e7;for(const [place,open,rush] of [[0,0,0],[0,0,1],[0,1,1],[2,0,1],[4,1,0]]){
+        save.visits={};save.place=place;save.open=open;save.lv=rush?Array(10).fill(9):[1,0,0,0,0,0,0,0,0,0];save.boosts=rush?{rush:{until:at+1e9}}:{};
+        openShop();nextArrival=0;let before,last,came=0;
+        for(let i=0;i<9000;i++){t+=50;save.stock={'Black Coffee':{n:1,v:1}};updateGuests(t,.05);
+          const all=[...waiting,...leaving],ids=all.map(p=>p.id);if(new Set(ids).size<ids.length)bad.push(ids.join());
+          const now=waiting.at(-1);if(now&&now!==before&&!now.seen){now.seen=1;came++;if(now.id===last)bad.push('row '+last);last=now.id}before=now}
+        if(came<60)bad.push('slow '+place+open+rush+' '+came)}
+        save.place=save.open=0;save.boosts={};openShop();return bad.slice(0,5)})()""")
+    assert twice == [], twice
     assert js("theirDrink(1,'Matcha')==='Espresso' && theirDrink(3,'Matcha')==='Matcha'")
     names = js("[0,1,2].map(n=>{save.staff=n;save.lv[1]=1;return cartUpgrades().find(u=>u.id==='staff').name})")
     assert names == ["Hire Hunter", "Hire Destiny", "Train your team"], names
