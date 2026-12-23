@@ -71,7 +71,7 @@ public class Cart extends Activity {
         game.getSettings().setBlockNetworkLoads(true);
         // Keep the layout stable when the phone uses a large system font.
         game.getSettings().setTextZoom(100);
-        game.addJavascriptInterface(new Updates(this), "KekeUpdates");
+        game.addJavascriptInterface(new Updates(this, game), "KekeUpdates");
         setContentView(game);
         game.loadUrl("file:///android_asset/index.html");
     }

@@ -110,6 +110,32 @@ function draw(t, dt) {
   paintFx(t);
 }
 
+// ---- Updates. The Android shell looks for one and calls updateReady; the player
+// decides when to download it.
+let newVersion = "",
+  lastPeek = -1e9;
+function peekForUpdate() {
+  if (performance.now() - lastPeek < 6 * 3600e3) return;
+  lastPeek = performance.now();
+  window.KekeUpdates?.peek?.();
+}
+function updateReady(version) {
+  newVersion = version;
+  showUpdate();
+  if (panel === "Settings") reopen();
+}
+function getUpdate() {
+  persist();
+  window.KekeUpdates.check();
+}
+function showUpdate() {
+  $("#gear").classList.toggle("news", !!newVersion && !home);
+  if (!newVersion || !menu || $("#update")) return;
+  const b = button(icon("Upgrade") + "<span>Update ready</span>", getUpdate);
+  b.id = "update";
+  $("footer").append(b);
+}
+
 // ---- Screens
 function page() {
   targetX = kx = 0;
@@ -147,6 +173,7 @@ function page() {
       button(icon("heart") + "Wardrobe", () => openPanel("Wardrobe"), "action rose"),
     );
   } else dock();
+  showUpdate();
   resize();
   hudNow();
 }
@@ -399,6 +426,7 @@ document.onvisibilitychange = () => {
 function rouse() {
   if (audio) startAudio();
   wake();
+  peekForUpdate();
 }
 window.onpagehide = sleep;
 window.onpageshow = wake;
@@ -433,4 +461,5 @@ $("#beans").insertAdjacentHTML("afterbegin", icon("bean"));
 $("#boost").insertAdjacentHTML("afterbegin", icon("bolt"));
 wake();
 page();
+peekForUpdate();
 requestAnimationFrame(loop);

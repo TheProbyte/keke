@@ -533,10 +533,8 @@ sheets.Settings = (list) => {
     home = false;
     page();
   }));
-  if (window.KekeUpdates) list.append(button("Check for updates", () => {
-    persist();
-    window.KekeUpdates.check();
-  }));
+  if (newVersion) list.prepend(button("Update to " + newVersion, getUpdate, "action"));
+  else if (window.KekeUpdates) list.append(button("Check for updates", getUpdate));
   list.append(button("Statistics", () => openPanel("Statistics")));
   list.append(button("Reset progress", () => openPanel("Reset progress?"), "quiet"));
   list.append(button("Secret Dev Settings", () => openPanel("Dev settings"), "secret"));

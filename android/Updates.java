@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -23,9 +24,13 @@ import org.json.JSONObject;
 public final class Updates {
     private static final String ROOT = "https://raw.githubusercontent.com/TheProbyte/keke/main/downloads/";
     private final Activity app;
+    private final WebView game;
     private boolean busy;
 
-    Updates(Activity app) { this.app = app; }
+    Updates(Activity app, WebView game) {
+        this.app = app;
+        this.game = game;
+    }
 
     // WebView can only request a check. All decisions about network and installation
     // stay native, with a fixed origin and explicit confirmation.
@@ -33,6 +38,23 @@ public final class Updates {
         app.runOnUiThread(() -> {
             if (!busy && alive()) run(null);
         });
+    }
+
+    // A quiet look when the game opens. It only tells the page that something newer
+    // exists; downloading and installing still start with a tap. Offline means silence.
+    @JavascriptInterface public void peek() {
+        new Thread(() -> {
+            try {
+                JSONObject info = latest();
+                if (info.getInt("versionCode") <= installed().versionCode) return;
+                String call = "window.updateReady&&updateReady(" + JSONObject.quote(info.getString("versionName")) + ")";
+                app.runOnUiThread(() -> {
+                    if (alive()) game.evaluateJavascript(call, null);
+                });
+            } catch (Exception offline) {
+                // Try again next time.
+            }
+        }, "KekeUpdatePeek").start();
     }
 
     private boolean alive() { return !app.isFinishing() && !app.isDestroyed(); }
@@ -93,10 +115,14 @@ public final class Updates {
         return app.getPackageManager().getPackageInfo(app.getPackageName(), PackageManager.GET_SIGNATURES);
     }
 
-    private Runnable lookup() throws Exception {
+    private static JSONObject latest() throws Exception {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         fetch("update-2.json", data, 16384);
-        JSONObject info = new JSONObject(data.toString("UTF-8"));
+        return new JSONObject(data.toString("UTF-8"));
+    }
+
+    private Runnable lookup() throws Exception {
+        JSONObject info = latest();
         PackageInfo current = installed();
         if (info.getInt("versionCode") <= current.versionCode) {
             return () -> dialog("You’re up to date", "Installed version " + current.versionName)

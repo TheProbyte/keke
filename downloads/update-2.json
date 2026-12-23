@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "2.1.0",
-  "sha256": "b65db884b464117047dc5472f13a33b52bcef33ff472f43428946759ff0fbf97",
-  "notes": "A calmer game that grows on you: starts as the white pop-up tent with one guest at a time, much slower money, one new thing at a time, and all-new art. Keke has a new look. Your cart starts fresh; Dream Points, home and outfits stay."
+  "versionCode": 13,
+  "versionName": "2.1.1",
+  "sha256": "8e999734603d1a4ee8ab20cf0752c5446f55234038f96fec81713aa2ba5b8486",
+  "notes": "The game now tells you when an update is ready: look for the button on the title screen, or the red dot on the gear."
 }

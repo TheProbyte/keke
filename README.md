@@ -1,8 +1,8 @@
 # Origin
 
-[Download the Android v2.1.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.1.1 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
-A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art, sound effects and music are all generated in code. The updater connects to GitHub only when you ask it to.
+A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art, sound effects and music are all generated in code. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
 <img src="downloads/v2-start.png" width="250" alt="The white pop-up tent on the first day"> <img src="downloads/v2-harbor.png" width="250" alt="A decorated stand at Harbor Pier at sunset"> <img src="downloads/v2-shop.png" width="250" alt="Inside Origin Coffee">
 
