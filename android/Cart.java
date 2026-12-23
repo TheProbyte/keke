@@ -4,14 +4,19 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class Cart extends Activity {
     private WebView game;
     private int top;
+    private long lastLoss = -60000;
+    private boolean paused;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -21,6 +26,10 @@ public class Cart extends Activity {
             window.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(window);
         }
+        open();
+    }
+
+    private void open() {
         game = new WebView(this);
         game.setBackgroundColor(Color.rgb(130, 212, 245));
         game.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -30,6 +39,23 @@ public class Cart extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 sendInsets();
+            }
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // Android may kill the page to free memory. Start it again from the save,
+                // on return if hidden. Give up if it is lost twice within a minute.
+                ((ViewGroup) view.getParent()).removeView(view);
+                view.destroy();
+                game = null;
+                if (paused) return true;
+                long now = SystemClock.elapsedRealtime();
+                boolean again = now - lastLoss < 60000;
+                lastLoss = now;
+                if (again) finish();
+                else {
+                    open();
+                    hideBars();
+                }
+                return true;
             }
         });
         game.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -51,33 +77,48 @@ public class Cart extends Activity {
     }
 
     private void sendInsets() {
+        if (game == null) return;
         // The extra space at the bottom keeps taps away from the home gesture.
         float density = getResources().getDisplayMetrics().density;
         game.evaluateJavascript("window.setInsets&&setInsets(" + Math.round(top / density) + ",10)", null);
     }
 
-    @SuppressWarnings("deprecation")
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) game.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        if (focused && game != null) hideBars();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideBars() {
+        game.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
     @Override protected void onPause() {
-        game.evaluateJavascript("window.sleep&&sleep()", null);
-        game.onPause();
+        paused = true;
+        if (game != null) {
+            game.evaluateJavascript("window.sleep&&sleep()", null);
+            game.onPause();
+        }
         super.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        paused = false;
+        if (game == null) {
+            open();
+            hideBars();
+            return;
+        }
         game.onResume();
         game.evaluateJavascript("window.rouse&&rouse()", null);
     }
 
     @Override public void onBackPressed() {
+        if (game == null) return;
         game.evaluateJavascript("window.goBack?goBack():false", handled -> {
             if (!"true".equals(handled)) moveTaskToBack(true);
         });

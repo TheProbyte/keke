@@ -1,0 +1,6 @@
+<resources>
+ <color name="sky">#82D4F5</color>
+ <style name="Sky" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+  <item name="android:windowBackground">@color/sky</item>
+ </style>
+</resources>

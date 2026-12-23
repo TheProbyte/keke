@@ -1,6 +1,6 @@
 # Keke’s Origin
 
-[Download the Android v2.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.0.1 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about a tiny coffee cart that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art, sound effects and music are all generated in code. The updater connects to GitHub only when you ask it to.
 
