@@ -14,7 +14,7 @@ function machineSpot(i) {
     const spot = { 9: [79, 1, 30], 4: [-60, 1, 26], 5: [-32, 1, 24], 6: [-32, 1, 24], 8: [56, 1, 20], 1: [-27, -46, 18], 3: [0, -46, 18], 7: [27, -46, 14] }[i];
     return spot && (i !== 5 || !owned(6)) && [spot[0], barTop + spot[1], spot[2]];
   }
-  if (i === mainMachine()) return [bigX(), barTop + 1, 24];
+  if (i === mainMachine()) return [bigX(), barBase, 24];
   return racked().includes(String(i)) && [rack[i][0], barTop + 1 - rack[i][1], 20 * rack[i][2] + 6];
 }
 // Something just got better: it hops where it stands, and glints.
@@ -24,7 +24,7 @@ function upgraded(id) {
     glint = (x, y, wide = 12) => [[-1, -0.6], [0.9, -1], [0.2, 0.3], [-0.7, 0.5]].forEach(([a, b], k) => add("spark", x + a * wide, y + b * 9, { life: 0.55, wait: k * 0.09, color: "#fff3b0" }));
   if (Number.isInteger(n)) {
     nudge("m" + n);
-    const spot = machineSpot(n) || [kekeX() - 26, barTop + 1, 18];
+    const spot = machineSpot(n) || [kekeX() - 26, barBase, 18];
     if (!machineSpot(n)) nudge("drip");
     glint(spot[0], spot[1] - spot[2] * 0.6);
     return steam(spot[0], spot[1] - spot[2] - 4, 2);
@@ -38,10 +38,11 @@ function upgraded(id) {
 
 // ---- The tip jar. Every tap tosses a coin in; a full jar pours into the total.
 const jar = { coins: 0, sent: 0 };
-const jarSpot = () => (inside() ? [-13, barTop + 4] : [kekeX() - 13, barTop + 4]);
+const jarSpot = () => (inside() ? [-13, barFront] : [kekeX() - 13, barFront]);
 function tipJar() {
   const [x, y] = jarSpot(),
     level = Math.min(7, Math.ceil((jar.coins / 24) * 7));
+  setDown(x, y, 9);
   stamp("jar" + level + "/" + (jar.coins % 2), x, y + hopOf("jar", 2), [-7, -15, 15, 18], (m) => {
     m.slab(-4, -10, 9, 10, "#d6eef0", { corner: 2, gloss: 1, round: 0.6 }).next().slab(-3, -12, 7, 2, "#f3fbfb", { corner: 0 });
     for (let j = 0; j < level; j++) m.dot(-3, -2 - j, 7, 1, solid(j % 2 ? "#ffcf4a" : "#e9a52c"));
@@ -186,7 +187,91 @@ function touchStreet(x, y, say) {
 function gleam(x, y, w, h) {
   add("gleam", x, y, { life: 0.5, w, h });
 }
+// ---- A tap lands like a drop of coffee: it splashes, crema closes over it, and a
+// little latte picture floats up. Five taps, five pictures, and then the cup is full.
+const tapArt = [
+  [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
+  ["...#...", "..###..", "#######", ".#####.", ".##.##.", ".#...#."],
+  [".#.#.#.", ".#.#.#.", "...#...", "..###..", ".#####.", "..#.#.."],
+  ["..##...", ".####..", "##.###.", "###.##.", ".####..", "..##..."],
+  ["..###..", ".#####.", "#######", "...#...", "..###..", "..###.."],
+];
+let bloomAt = -1e9;
+function tapSplash(x, y, full) {
+  const now = performance.now(),
+    fast = tapRate() > 6;
+  for (let i = 0; i < (fast ? 3 : full ? 9 : 6); i++) {
+    const a = -Math.PI * (0.08 + Math.random() * 0.84);
+    add("fleck", x + Math.cos(a) * 5, y + Math.sin(a) * 3, { vx: Math.cos(a) * (30 + Math.random() * 34), vy: Math.sin(a) * (44 + Math.random() * 40), g: 250, life: 0.36 + Math.random() * 0.2, size: 1 + (i & 1), color: ["#6b3d2c", "#a8683f", "#f0c98c", "#fff4dc"][i % 4] });
+  }
+  if (now - bloomAt < 95) return;
+  bloomAt = now;
+  add("bloom", x, y, { life: full ? 0.85 : 0.6, size: full ? 17 : 12, art: (save.brew + tapsPerCup - 1) % tapsPerCup, full });
+}
+function paintBloom(b, x, y) {
+  const k = b.age / b.life,
+    ease = 1 - (1 - Math.min(1, k * 1.9)) ** 3,
+    R = b.size * ease,
+    rows = tapArt[b.art],
+    // Two rings of crema run outwards, thinning as they go.
+    ringOf = (R, wide, color, alpha) => {
+      if (R < 1 || alpha <= 0) return;
+      c.globalAlpha = alpha;
+      const flat = R * 0.62;
+      for (let j = -Math.floor(flat); j <= flat; j++) {
+        const o = R * Math.sqrt(Math.max(0, 1 - (j / flat) ** 2)),
+          i = Math.sqrt(Math.max(0, (R - wide) ** 2 * (1 - (j / Math.max(0.1, flat - wide * 0.62)) ** 2))) || 0;
+        r(x - o, y + j, Math.max(1, o - i), 1, color);
+        r(x + i, y + j, Math.max(1, o - i), 1, color);
+      }
+    };
+  if (k < 0.4) {
+    c.globalAlpha = 1 - k * 2.5;
+    oval(x, y, Math.round(R * 0.7), Math.round(R * 0.44), "#7a4531");
+  }
+  ringOf(R * 1.25, 2.4 * (1 - k), b.full ? "#ffd257" : "#8a5238", (1 - k) * 1.1);
+  ringOf(R * 0.86, 2 * (1 - k), "#f6d9a6", (1 - k) * 1.2);
+  // The picture floats up out of it, with an outline so it reads on any ground.
+  c.globalAlpha = Math.min(1, (1 - k) * 3);
+  const up = Math.round(ease * 9 + k * 6),
+    big = k < 0.16 ? 1 : 0,
+    at = (i, j) => rows[j]?.[i] === "#";
+  for (let j = -1; j <= rows.length; j++) for (let i = -1; i <= 7; i++) {
+    if (big && (j < 1 || j > 4 || i < 1 || i > 5)) continue;
+    if (at(i, j)) r(x - 3 + i, y - 3 + j - up, 1, 1, b.full ? (j > 3 ? "#ffc94a" : "#ffe693") : j > 3 ? "#f0d3a4" : "#fff8ea");
+    else if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) r(x - 3 + i, y - 3 + j - up, 1, 1, "#6b3a2c");
+  }
+  c.globalAlpha = 1;
+}
+// A finished cup is flicked over to where the ready ones wait.
+let flight = 0;
+const inTheAir = (name) => name === "Black Coffee" && performance.now() < flight && (save.stock[name]?.n || 0) < 2;
+function serveCup() {
+  const from = inside() ? [20, barBase - 2] : [kekeX() - 26, barBase - 2],
+    to = [inside() ? pickup - 5 : kekeX() + 17, barFront];
+  flight = performance.now() + 520;
+  add("serve", ...from, { life: 0.52, from, to });
+  setTimeout(() => nudge("cups"), 510);
+}
+function paintServe(b) {
+  const k = b.age / b.life,
+    x = b.from[0] + (b.to[0] - b.from[0]) * k,
+    y = b.from[1] + (b.to[1] - b.from[1]) * k - Math.sin(k * Math.PI) * 48;
+  c.save();
+  c.translate(snap(x) - b.x, snap(y) - 6 - b.y);
+  c.rotate((b.to[0] > b.from[0] ? 1 : -1) * (1 - (1 - k) ** 2) * Math.PI * 2);
+  cup("Black Coffee", 0, 6);
+  c.restore();
+  for (let i = 1; i < 5; i++) {
+    const q = Math.max(0, k - i * 0.06);
+    c.globalAlpha = 0.5 * (1 - i / 5);
+    r(b.from[0] + (b.to[0] - b.from[0]) * q - b.x, b.from[1] + (b.to[1] - b.from[1]) * q - Math.sin(q * Math.PI) * 48 - 8 - b.y, 2, 2, "#fff4dc");
+  }
+  c.globalAlpha = 1;
+}
 function paintTouchBit(b, x, y, left) {
+  if (b.kind === "bloom") return paintBloom(b, x, y), true;
+  if (b.kind === "serve") return paintServe(b), true;
   if (b.kind === "penny") {
     const w = [3, 2, 1, 2][Math.floor(b.age * 18) & 3];
     stamp("penny" + w, x, y, [-5, -5, 11, 11], (m) => m.ball(0, 0, w + 0.3, 3.3, "#ffc93c", { gloss: 1 }));

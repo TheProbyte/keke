@@ -1,6 +1,6 @@
 // Effects from real recordings, haptics, and a handful of calm songs. If a phone
 // can’t open the song files, a small band of samples plays instead.
-let audio, master, sfxBus, musicBus, noiseBuffer, room8;
+let audio, master, sfxBus, musicBus, noiseBuffer, room8, roomSize, airBus;
 function startAudio() {
   if (!window.AudioContext) return;
   if (!audio) {
@@ -25,6 +25,22 @@ function startAudio() {
     back.gain.value = 0.32;
     room8.connect(back).connect(room8);
     room8.connect(musicBus);
+    // A small room around every effect, so nothing sounds stuck to the speaker.
+    const walls = audio.createConvolver(),
+      long = Math.floor(audio.sampleRate * 0.7),
+      echo = audio.createBuffer(2, long, audio.sampleRate);
+    for (let side = 0; side < 2; side++) {
+      const wave = echo.getChannelData(side);
+      let soft = 0;
+      for (let i = 0; i < long; i++) wave[i] = soft += ((Math.random() * 2 - 1) * (1 - i / long) ** 3.2 - soft) * 0.42;
+    }
+    walls.buffer = echo;
+    roomSize = audio.createGain();
+    roomSize.gain.value = 0.1;
+    sfxBus.connect(walls).connect(roomSize).connect(master);
+    airBus = audio.createGain();
+    airBus.connect(master);
+    airBus.connect(walls);
     unpackSounds();
   }
   if (audio.state === "suspended") audio.resume();
@@ -183,8 +199,17 @@ function mallet(note, volume, delay = 0) {
   voice(sfxBus, hz(note) * 3.98, at, 0.06, volume * 0.07, "sine", 0.006);
 }
 // The tune her taps play, one note at a time. It waits wherever she stops.
-const tapTune = [0, 2, 3, 4, 3, 2, 1, 2, 0, 2, 4, 5, 4, 3, 2, 3, 1, 3, 4, 6, 5, 4, 3, 4, 2, 3, 2, 1, 0, 1, -1, 0];
-let tapNote = 0;
+// Six short phrases that fit together in any order, so it never becomes one loop.
+const tapPhrases = [[0, 2, 3, 4, 3, 2, 1, 2], [0, 2, 4, 5, 4, 3, 2, 3], [1, 3, 4, 6, 5, 4, 3, 4], [2, 3, 2, 1, 0, 1, -1, 0], [5, 4, 2, 3, 4, 2, 1, 0], [-1, 1, 2, 4, 3, 1, 2, 0]];
+let tapNote = 0,
+  phraseNow = 0;
+function nextTapNote() {
+  if (tapNote === 8) {
+    tapNote = 0;
+    phraseNow = (phraseNow + 1 + Math.floor(Math.random() * (tapPhrases.length - 1))) % tapPhrases.length;
+  }
+  return step(tapPhrases[phraseNow][tapNote++]);
+}
 // A thumb piano note: every reward in the game is played on it.
 function pluck(note, volume = 0.3, delay = 0, bus = sfxBus) {
   const at = audio.currentTime + delay;
@@ -210,7 +235,7 @@ const sfx = {
   tap(combo) {
     const kind = tapSounds[save.tapSound][0],
       quick = Math.max(0, 1 - tapRate() / 7);
-    if (kind === "tune") every("tap", quick > 0.45 ? 100 : 185) && mallet(step(tapTune[tapNote++ % tapTune.length]), 0.03 + 0.045 * quick);
+    if (kind === "tune") every("tap", quick > 0.45 ? 100 : 185) && mallet(nextTapNote(), 0.03 + 0.045 * quick);
     else if (kind === "drip") every("tap", 120) && take("drip", 0.12 + 0.3 * quick, { rate: 0.86 + (combo % 5) * 0.06 });
     else if (kind === "pop") every("tap", 90) && play("pop", 0.1 + 0.16 * quick, { rate: 0.7 + Math.random() * 0.25, low: 1800 });
     else if (kind === "key") every("tap", 70) && take("key", 0.24 + 0.2 * quick, { low: 2000 });
@@ -249,6 +274,8 @@ const sfx = {
     if (every("cup", 1500)) take("cup", 0.26, { low: 3800 });
     if (every("cupnote", 5000)) pluck(step(5 + Math.floor(Math.random() * 4)), 0.16, 0.04);
   },
+  // The pour has reached the green: one soft note, so you can hear when to let go.
+  green: () => (mallet(step(5), 0.07), mallet(step(7), 0.05, 0.07)),
   sale: () => every("sale", 9000) && take("cup", 0.14, { low: 3800 }),
   coin: (n = 0) => every("coin", 110) && take("coin", 0.7, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
   buy(n = 0) {
@@ -338,6 +365,8 @@ function tapRate(hit = 0) {
 // running while she taps fast.
 const air = {};
 function playAir() {
+  if (roomSize) roomSize.gain.setTargetAtTime(menu ? 0.1 : home ? 0.2 : inside() ? 0.26 : 0.08, audio.currentTime, 0.5);
+  nature();
   const wet = !menu && !home && !save.open && raining();
   for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", save.tapSound === 4 && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
     const want = canPlay() ? level : 0;
@@ -350,6 +379,62 @@ function playAir() {
       air[name] = null;
     }
   }
+}
+// Now and then, far off and very soft: birds by day, crickets at night, waves at
+// the pier, wind over the snow. Never a loop, always with quiet in between.
+let natureAt = 0;
+function nature() {
+  const now = performance.now();
+  if (!canPlay() || !save.outdoors || home || document.hidden) return;
+  if (!natureAt) natureAt = now + 4000;
+  if (now < natureAt) return;
+  const at = audio.currentTime + 0.05,
+    far = menu || !inside() ? 1 : 0.35,
+    place = audio.createStereoPanner?.() || audio.createGain(),
+    out = audio.createGain(),
+    wait = (from, to) => (natureAt = now + 1000 * (from + Math.random() * (to - from)));
+  if (place.pan) place.pan.value = Math.random() * 1.4 - 0.7;
+  out.gain.value = far;
+  out.connect(place).connect(airBus);
+  setTimeout(() => place.disconnect(), 9000);
+  const swell = (length, volume, low, high) => {
+    const wash = audio.createBufferSource(), shape = audio.createBiquadFilter(), level = audio.createGain();
+    wash.buffer = noiseBuffer;
+    wash.loop = true;
+    shape.type = "lowpass";
+    shape.frequency.setValueAtTime(low, at);
+    shape.frequency.linearRampToValueAtTime(high, at + length * 0.4);
+    shape.frequency.linearRampToValueAtTime(low, at + length);
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.linearRampToValueAtTime(volume, at + length * 0.42);
+    level.gain.linearRampToValueAtTime(0.0001, at + length);
+    wash.connect(shape).connect(level).connect(out);
+    wash.start(at, Math.random() * 0.5);
+    wash.stop(at + length + 0.05);
+  };
+  if (save.place === 4) {
+    // The Moon: a slow glassy chord
+    [0, 2, 4].forEach((n, i) => voice(out, hz(step(n + 5)), at + i * 0.5, 4, 0.01, "sine", 1.2));
+    return void wait(16, 30);
+  }
+  if (save.place === 1 && Math.random() < 0.75) return swell(6.5, 0.05, 220, 900), void wait(9, 16);
+  if (save.place === 3) return swell(5.5, 0.028, 300, 1100), void wait(12, 24);
+  if (raining()) return void wait(8, 12);
+  if (phase() === "night") {
+    // One cricket: a few short trills
+    const tone = 3900 + Math.random() * 500;
+    for (let j = 0; j < 2 + Math.random() * 2; j++) for (let i = 0; i < 4; i++) voice(out, tone, at + j * 0.62 + i * 0.045, 0.035, 0.0065, "sine", 0.008);
+    return void wait(7, 15);
+  }
+  // A bird: two to five notes, each with its own little bend
+  const base = 2300 + Math.random() * 1300,
+    kind = Math.floor(Math.random() * 3);
+  for (let i = 0, when = at; i < 2 + kind + Math.random() * 2; i++) {
+    const f = base * [1, 1.18, 0.92, 1.26, 1.05, 1.18][(i + kind) % 6], long = kind === 2 ? 0.07 : 0.13;
+    voice(out, f, when, long, 0.011, "sine", 0.02, f * (kind === 1 ? 1.24 : i % 2 ? 0.86 : 1.12));
+    when += long + 0.05 + Math.random() * 0.07;
+  }
+  wait(8, 20);
 }
 function buzz(pattern) {
   if (save.buzz && navigator.vibrate) navigator.vibrate(pattern);

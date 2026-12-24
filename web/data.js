@@ -140,7 +140,7 @@ const regulars = [
     ["Hunter’s wife. Gets a wave from behind the counter.", "Says the coffee tastes better when Hunter makes it.", "Hunter says it’s the same coffee."]],
   ["Shane", "#6b4a38", "#8a6550", "#f4be95", "#4d5f7d", "#c9d6e6", "", 5, 0,
     ["The pastor. Orders shots of espresso. Only shots.", "Asked if the shots come in a bigger cup.", "They do now."]],
-  ["Darla", "#eec673", "#ffe6a0", "#ffd6b8", "#d95878", "#ffe3ea", "", 0, 0,
+  ["Darla", "#e5c27c", "#f8e2ac", "#ffd6b8", "#d95878", "#ffe3ea", "", 0, 0,
     ["Keke’s mom.", "Tells everyone in line that’s her daughter.", "Your number one fan. Always was."]],
   ["Kade", "#dfb35c", "#f7da8c", "#ffd0aa", "#3f5a6e", "#f1e4c8", "", 2, 0,
     ["Keke’s husband. Here for the coffee, mostly.", "Always finds a reason to stop by.", "Still thinks the barista is cute."]],

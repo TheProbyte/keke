@@ -220,6 +220,8 @@ with game(init=CLOCK, plain_day=False) as g:
     js("""openShop();save.flowers={day:0,kind:0};save.visits[3]=5;guestClock=99;window.keptDay=today;nextArrival=1e12;
         waiting.push({id:3,x:17,stride:0,readyAt:0,brolly:0,flowers:2});window.T=performance.now();for(let i=0;i<9;i++)updateGuests(T+=50,.05)""")
     assert js("waiting[0].saying.text===noteToday() || flowerLines.includes(waiting[0].saying.text)")
+    # Not before she has a second machine: the first unlock gets the counter to itself.
+    assert js("(()=>{save.stats.kinds=1;const early=flowersDue();save.stats.kinds=2;return early})()") is False
     assert js("!flowersOut() && flowersDue()")
     js("save.stock={Latte:{n:1,v:1}};for(let i=0;i<150;i++)updateGuests(T+=50,.05)")
     assert js("flowersOut() && !flowersDue() && save.flowers.kind===1 && specialGuest()!==3")

@@ -104,15 +104,16 @@ function interior() {
     r(x, barTop + 5, 1, 29, shade("#c98350", 4));
     r(x + 5, barTop + 5, 1, 29, shade("#c98350", 1));
   }
-  r(-85, barTop + 5, 171, 2, "#3a22303a");
+  for (let i = 0; i < 5; i++) r(-85, barTop + 9 + i, 171, 1, "#3a2230" + ["66", "50", "38", "22", "10"][i]);
   r(-85, barTop + 31, 171, 3, shade("#a8683f", 1));
-  box(-89, barTop - 1, 179, 7, "#f1e6d6", shade("#a8683f", 0));
-  r(-88, barTop, 177, 2, "#fffaf0");
-  for (let i = 0; i < 26; i++) r(-86 + rand() * 172, barTop + 2 + rand() * 2, 3 + rand() * 4, 1, "#dccdbb");
-  if (save.cafe >= 4) {
-    r(-88, barTop + 4, 177, 1, "#ffc48a");
-    r(-88, barTop + 5, 177, 2, "#d07a48");
-  }
+  box(-89, barTop - 1, 179, 11, "#d9c8b4", shade("#a8683f", 0));
+  // Pale stone, polished, with a few long veins
+  ["#d8c9b8", "#e6dacb", "#efe5d8", "#f3eadf", "#f6eee4", "#faf4eb"].forEach((tone, i) => r(-88, barTop + i, 177, 1, tone));
+  for (let i = 0; i < 26; i++) r(-86 + rand() * 172, barTop + 1 + rand() * 4, 3 + rand() * 4, 1, "#d6c6b3");
+  for (const [x0, way] of [[-70, 1], [-18, -1], [30, 1], [62, 1]]) for (let j = 0; j < 6; j++) r(x0 + way * j * 3, barTop + j, 3, 1, "#c4b09a70");
+  r(-88, barTop + 6, 177, 1, save.cafe >= 4 ? "#ffd9a8" : "#fffdf8");
+  r(-88, barTop + 7, 177, 1, save.cafe >= 4 ? "#e39a5c" : "#d3c2ad");
+  r(-88, barTop + 8, 177, 1, save.cafe >= 4 ? "#b9653a" : "#b8a48e");
   for (const [x, label] of [[pickup, "PICKUP"], [register, "ORDER"]]) {
     dropShadow(x - 21, barTop + 12, 43, 14);
     box(x - 21, barTop + 12, 43, 14, "#3b3644", "#e2b36a");
@@ -147,19 +148,20 @@ function hanging(x, y, len) {
 function originFrame(s, t) {
   c.save();
   c.beginPath();
-  c.rect(-W, 60, W * 2, barTop - 59);
+  c.rect(-W, 60, W * 2, barTop - 60);
   c.clip();
-  if (owned(9)) {
-    machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
-  }
-  if (owned(4)) machineLive(4, -60, barTop + 1 + hopOf("m4"), 0.74, s);
+  if (owned(9)) machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
   if (save.staff) helper(36, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
   kadeWorks(s, barTop + 12);
   barista(0, s, barTop + 15);
   c.restore();
-  const y = barTop + 1,
+  const y = barBase,
     beat = (i) => (save.timers[i] < 0.12 ? -1 : 0) + hopOf("m" + i),
     big = owned(6) ? 6 : 5;
+  setDown(0, barTop + 1, 18);
+  if (save.staff) setDown(36, barTop + 1, 15);
+  if (owned(4)) setDown(-60, y, 16), machineLive(4, -60, y + hopOf("m4"), 0.74, s);
+  if (save.cafe >= 1) setDown(-77, y, 22);
   if (save.cafe >= 1) stamp("pastries", -77, y, [-13, -27, 27, 30], (m) => {
     m.slab(-11, -23, 23, 24, "#dcecf0", { corner: 2, gloss: 1, round: 0.4 });
     for (const k of [-13, -3]) {
@@ -168,13 +170,14 @@ function originFrame(s, t) {
     }
     m.dot(-9, -21, 1, 18, glint);
   });
-  if (owned(big)) machineLive(big, -32, y + beat(big), 0.84, s);
-  dripStand(20, y + hopOf("drip", 2), s);
+  if (owned(big)) setDown(-32, y, 31), machineLive(big, -32, y + beat(big), 0.84, s);
+  dripStand(20, y, s);
   tipJar();
   vase();
   // Card reader
+  setDown(69, y, 13);
   stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
-  if (owned(8)) machineLive(8, 56, y + beat(8), 0.72, s);
+  if (owned(8)) setDown(56, y, 12), machineLive(8, 56, y + beat(8), 0.72, s);
   for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);
@@ -182,7 +185,9 @@ function originFrame(s, t) {
     c.globalAlpha = 1;
   }
   Object.keys(save.stock).slice(0, 2).forEach((name, i) => {
-    cup(name, pickup - 5 + i * 10, y + 3 + hopOf("cups", 2));
+    if (inTheAir(name)) return;
+    setDown(pickup - 5 + i * 10, barFront, 7);
+    cup(name, pickup - 5 + i * 10, barFront + hopOf("cups", 2));
     if (hot(name)) wisp(pickup - 5 + i * 10, y - 14, s);
   });
 }

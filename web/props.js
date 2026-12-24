@@ -174,6 +174,17 @@ function dropShadow(x, y, w, h, far = 2) {
 // ---- The stand. It starts as the white pop-up tent on the plaza, and every
 // renovation makes it a little more of a festival.
 const barTop = 172;
+// The counter has a top you can see: things stand on it at barBase, at the back,
+// or barFront, nearer to us. Each presses a soft shadow into the wood.
+const barBase = barTop + 3,
+  barFront = barTop + 5;
+function setDown(x, y, w) {
+  const left = Math.round(x - w / 2);
+  r(left, y - 1, w + 2, 1, "#3a182270");
+  r(left + 1, y, w + 3, 1, "#3a182258");
+  r(left + 4, y + 1, w + 1, 1, "#3a182226");
+}
+const footprint = [20, 17, 27, 18, 22, 37, 37, 20, 17, 20];
 const barHalf = () => (save.shop >= 3 ? 67 : 53);
 const tentHalf = 74;
 function queueRail(s, brass) {
@@ -269,12 +280,20 @@ function paintStand() {
     veneer(x + 1, barTop + 6, 50, 28);
   }
   // Under the edge of the counter
-  for (let i = 0; i < 7; i++) r(-half + 1, barTop + 5 + i, half * 2 - 1, 1, "#2a1626" + ["70", "5c", "46", "34", "24", "16", "0a"][i]);
+  for (let i = 0; i < 7; i++) r(-half + 1, barTop + 9 + i, half * 2 - 1, 1, "#2a1626" + ["70", "5c", "46", "34", "24", "16", "0a"][i]);
   const top = "#a55a38";
-  box(-half - 2, barTop - 1, half * 2 + 5, 7, top, ink);
-  r(-half - 1, barTop, half * 2 + 3, 2, "#f3ad69");
-  r(-half - 1, barTop + 4, half * 2 + 3, 1, shade(top, 2));
-  r(0, barTop, 1, 5, shade(top, 1));
+  box(-half - 2, barTop - 1, half * 2 + 5, 11, top, ink);
+  // The oiled top, darker at the back where people lean on it
+  ["#b9713f", "#cc8448", "#d89052", "#dd9656", "#e09b5a", "#e6a463"].forEach((tone, i) => r(-half - 1, barTop + i, half * 2 + 3, 1, tone));
+  for (let i = 0; i < 46; i++) {
+    const x = Math.round((chance(i, 71) - 0.5) * half * 2), n = 4 + Math.round(chance(i, 72) * 11);
+    r(Math.max(-half - 1, x - n / 2), barTop + (i % 6), Math.min(n, half - x + 1), 1, i % 3 ? "#a35f3438" : "#ffd7974a");
+  }
+  // Its front edge
+  r(-half - 1, barTop + 6, half * 2 + 3, 1, "#ffcf8f");
+  r(-half - 1, barTop + 7, half * 2 + 3, 1, "#b7653b");
+  r(-half - 1, barTop + 8, half * 2 + 3, 1, shade(top, 2));
+  r(0, barTop, 1, 9, "#7c412c70");
   dropShadow(-19, barTop + 11, 39, 15);
   box(-19, barTop + 11, 39, 15, "#34343d", "#e8ce9e");
   r(-18, barTop + 12, 37, 1, "#575064");
@@ -438,6 +457,8 @@ function tintLayer(color) {
 function dripStand(x, y, s) {
   const level = save.brew / tapsPerCup,
     flowing = tapPour() && performance.now() - acting.at > 110;
+  setDown(x, y, 19);
+  y += hopOf("drip", 2);
   stamp("dripstand", x, y, [-13, -6, 26, 9], (m) => m.slab(-9, -2, 19, 3, "#a8683f", { gloss: 1 }));
   stamp("tapcup" + save.brew, x, y - 2, [-10, -18, 21, 19], (m) => {
     m.slab(-5, -8, 11, 8, "#e3f3f4", { corner: 1, gloss: 1, round: 0.6 }).next().limb(6, -6, 1, 8, -4, 1, "#e3f3f4").limb(8, -4, 1, 6, -2, 1, "#e3f3f4");
@@ -449,10 +470,15 @@ function dripStand(x, y, s) {
     m.next().slab(-6, -9, 13, 1, "#d9a24e", { corner: 0 });
   });
   // The more coffee in the glass, the more it steams.
+  const high = tapPour() && highPour() ? 5 : 0;
   if (level > 0.3) wisp(x, y - 18, s, 7 + Math.round(level * 8));
   if (!flowing) return;
   // Water into the cone, coffee into the glass.
-  r(x, y - 21, 1, 5, "#bfe3ef");
+  r(x, y - 21 - high, 1, 5 + high, "#bfe3ef");
+  if (high) r(x + 1, y - 20 - high + (Math.floor(s * 20) % 5), 1, 2, "#ffffff");
+  // The grounds bloom while she pours.
+  r(x - 4, y - 16, 9, 1, "#8a5a3c");
+  r(x - 3 + (Math.floor(s * 9) % 3) * 2, y - 17, 2, 1, "#c99a6c");
   r(x + (Math.floor(s * 18) % 2), y - 19, 1, 3, "#eaf9ff");
   const top = Math.max(1, 7 - Math.round(level * 7));
   r(x, y - 9, 1, top, "#8a4f38");
@@ -485,7 +511,9 @@ function machinesOn(y, s) {
   const big = mainMachine(),
     // A machine hops as it finishes a batch, so you can see what earns.
     beat = (i) => (save.timers[i] < 0.12 && s > 1 ? -1 : 0) + hopOf("m" + i);
-  const put = (i, x, up = 0, size = 1) => {
+  const put = (i, x, up = 0, size = 1, y = barBase) => {
+    if (up) y = barTop + 1;
+    setDown(x, y - up, Math.round(footprint[i] * size));
     machineLive(i, x, y - up + beat(i), size, s);
     if (save.timers[i] < 0.1 && performance.now() - puffs[i] > 900) {
       puffs[i] = performance.now();
@@ -508,15 +536,17 @@ function machinesOn(y, s) {
 function paintCart(s) {
   c.save();
   c.beginPath();
-  c.rect(-W, 100, W * 2, barTop - 99);
+  c.rect(-W, 100, W * 2, barTop - 100);
   c.clip();
   // Side by side on the same ground: Keke makes room when help arrives.
   if (save.staff) helper(15, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
   kadeWorks(s, barTop + 12);
   barista(kekeX(), s, barTop + 15);
   c.restore();
-  machinesOn(barTop + 1, s);
-  dripStand(kekeX() - 26, barTop + 1 + hopOf("drip", 2), s);
+  setDown(kekeX(), barTop + 1, 18);
+  if (save.staff) setDown(15, barTop + 1, 15);
+  machinesOn(barBase, s);
+  dripStand(kekeX() - 26, barBase, s);
   tipJar();
   vase();
   readyCups(s);
@@ -525,7 +555,9 @@ function paintCart(s) {
 function readyCups(s) {
   const all = Object.entries(save.stock);
   all.slice(0, 2).forEach(([name], i) => {
-    cup(name, kekeX() + 17 + i * 9, barTop + 4 + hopOf("cups", 2));
+    if (inTheAir(name)) return;
+    setDown(kekeX() + 17 + i * 9, barFront, 7);
+    cup(name, kekeX() + 17 + i * 9, barFront + hopOf("cups", 2));
     if (hot(name)) wisp(kekeX() + 17 + i * 9, barTop - 13, s, 8);
   });
 }

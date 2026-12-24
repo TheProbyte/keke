@@ -108,50 +108,51 @@ function gust(x = 0) {
   const k = Math.max(0, Math.cos(airTime * 0.23 - x * 0.006)) ** 4 * (0.8 + 0.2 * Math.sin(airTime * 5.2 - x * 0.05));
   return k;
 }
+// The same breeze without its flutter, for people: a pose that keeps changing its mind looks like a flicker.
+const breeze = (x) => (home || inside() || save.place === 4 ? 0 : Math.max(0, Math.cos(airTime * 0.23 - x * 0.006)) ** 4);
 const swaying = { back: [], front: [] };
 let planting = "";
 // Painted into the scene once, and again on top whenever the air moves it.
 // amp: how far the loose end goes. cut: nothing below this line moves.
 function windStamp(id, x, y, area, build, options, amp = 1.8, cut = 1e4) {
   stamp(id, x, y, area, build, options);
-  if (planting) swaying[planting].push({ id, x: Math.round(x), y: Math.round(y), area: area.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v))), amp, cut });
+  if (planting) swaying[planting].push({ img: models.get(id), x: Math.round(x), y: Math.round(y), area: area.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v))), amp, cut });
 }
-const sceneLit = new WeakMap();
-function inSceneLight(img) {
-  const now = phase();
-  if (now === "day" || save.place === 4) return img;
-  let set = sceneLit.get(img);
-  if (!set) sceneLit.set(img, (set = {}));
-  if (!set[now]) {
-    const copy = (set[now] = document.createElement("canvas"));
-    copy.width = img.width;
-    copy.height = img.height;
-    const g = copy.getContext("2d");
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = now === "dusk" ? "source-atop" : "multiply";
-    g.fillStyle = now === "dusk" ? "#ff7a3c26" : "#7f78cc";
-    g.fillRect(0, 0, img.width, img.height);
-    g.globalCompositeOperation = "destination-in";
-    g.drawImage(img, 0, 0);
-  }
-  return set[now];
+// The moving copy is cut out of the finished picture, so when the air starts to
+// move nothing changes its light or steps in front of anything.
+function cutOut(item, layer) {
+  const [left, top, w, h] = item.area,
+    copy = document.createElement("canvas");
+  copy.width = w;
+  copy.height = h;
+  const g = copy.getContext("2d");
+  g.drawImage(item.img, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.drawImage(layer, -(item.x + left + Math.floor(W / 2)), -(item.y + top));
+  item.of = layer;
+  return (item.lit = copy);
 }
 function blow(which) {
   c.globalAlpha = layers.fade;
-  for (const { id, x, y, area: [left, top, w, h], amp, cut } of swaying[which]) {
-    const img = models.get(id);
-    if (!img) continue;
-    const push = gust(x) * amp;
+  for (const item of swaying[which]) {
+    const { x, y, area: [left, top, w, h], amp, cut } = item,
+      push = gust(x) * amp;
     // Still air: what's painted underneath is right already.
-    if (push * fine < 0.5) continue;
+    if (!snap(push)) continue;
     const tall = Math.min(h, cut - y - top),
-      lit = inSceneLight(img);
-    // The foot stays put and the top goes furthest.
-    const parts = Math.min(6, Math.max(2, Math.ceil(Math.abs(push) * fine) + 1)),
-      step = Math.ceil(tall / parts);
-    for (let from = 0; from < tall; from += step) {
-      const n = Math.min(step, tall - from);
-      c.drawImage(lit, 0, from, w, n, x + left + snap(push * (1 - from / tall)), y + top + from, w, n);
+      lit = item.of === layers[which] ? item.lit : cutOut(item, layers[which]),
+      // Always the same thin bands, each a hair behind the one above, so a crown
+      // leans over smoothly and never jumps in slabs.
+      step = Math.max(3, Math.ceil(tall / 24));
+    let from = 0;
+    while (from < tall) {
+      const off = (n) => snap(push * (1 - n / tall)),
+        at = off(from);
+      let to = from + step;
+      while (to < tall && off(to) === at) to += step;
+      to = Math.min(tall, to);
+      if (at) c.drawImage(lit, 0, from, w, to - from, x + left + at, y + top + from, w, to - from);
+      from = to;
     }
   }
   c.globalAlpha = 1;

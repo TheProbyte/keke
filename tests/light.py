@@ -32,7 +32,7 @@ with game() as g:
     assert js("(()=>{airTime=0;save.place=4;const v=gust(0);save.place=0;return v})()") == 0
     for place in range(5):
         js(f"save.place={place};save.open=0;page()")
-        assert js("swaying.back.concat(swaying.front).every(k=>models.has(k.id)) && planting===''"), place
+        assert js("swaying.back.concat(swaying.front).every(k=>k.img) && planting===''"), place
         assert js("swaying.back.length") <= 14, place
         for sky in ("day", "dusk", "night"):
             js(f"save.sky='{sky}';page();for(let i=0;i<30;i++)paint(i*900,.03)")
@@ -92,4 +92,32 @@ with game() as g:
     # Every way a cup can end draws.
     for end in ("good:true,fill:.7", "fill:.3", "fill:.95", "fill:1.1,spilt:true"):
         js(f"for(const age of [0,.2,.6,1.2]){{latte={{art:3,at:performance.now()-age*1000,zone:[.6,.8],{end}}};c=fxCtx;paintPour();c=ctx}}latte=null;quiet()")
+    # Walking: the head keeps its shape between steps, and nothing printed on a shirt floats beside it.
+    steps = js("""(()=>{const z=document.createElement('canvas');z.width=70;z.height=70;const g=z.getContext('2d',{willReadFrequently:true}),old=c;
+      const shot=(id,f)=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,70,70);c=g;g.translate(35,60);guest(id,0,0,'walk',(f+.01)/stepLength,{seconds:1});c=old;return g.getImageData(0,8,70,24).data.slice()};
+      const off=(a,b)=>{let best=1e9;for(let dy=-2;dy<=2;dy++){let n=0;for(let y=3;y<21;y++)for(let x=0;x<70;x++){const i=(y*70+x)*4,j=((y+dy)*70+x)*4;if(Math.abs(a[i]-b[j])+Math.abs(a[i+1]-b[j+1])+Math.abs(a[i+2]-b[j+2])>40)n++}best=Math.min(best,n)}return best};
+      return [1,3,6,22,27].map(id=>Math.max(...Array.from({length:stepLength},(_,f)=>off(shot(id,f),shot(id,(f+1)%stepLength)))))})()""")
+    assert max(steps) < 12, steps
+    # A planted foot stays put while the body moves on over it.
+    slip = js("""(()=>{const soles=[];const d=c.drawImage,was=c.live;c.live=true;c.drawImage=function(...a){soles.push(a.length===9?a[5]:a[1])};
+      for(let i=0;i<20;i++){const go=i/20;soles.length=0;c.save();guest(1,50-go,0,'walk',(3+go*.999)/stepLength,{seconds:1});c.restore();(slips.push(soles.at(-1)+snap(50-go)))}
+      delete c.drawImage;c.live=was;return Math.max(...slips)-Math.min(...slips)})()""".replace("const soles=[]", "const soles=[],slips=[]"))
+    assert slip < 0.45, slip
+
+    # When the air starts to move, plants are exactly what was painted: nothing jumps in front.
+    popped = js("""(()=>{let worst=0;for(const place of [0,1,3])for(const sky of ['day','night'])for(const shop of [0,12]){Object.assign(save,{place,sky,shop});menu=false;paintLayers(false);
+      for(const which of ['back','front']){const src=layers[which],z=document.createElement('canvas');z.width=src.width;z.height=src.height;const g=z.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);
+       const A=g.getImageData(0,0,z.width,z.height).data.slice();for(const q of swaying[which])g.drawImage(cutOut(q,src),q.x+q.area[0]+Math.floor(W/2),q.y+q.area[1]);
+       const B=g.getImageData(0,0,z.width,z.height).data;let n=0;for(let i=0;i<A.length;i+=4)if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])>24)n++;worst=Math.max(worst,n)}}return worst})()""")
+    assert popped == 0, popped
+
+    # Kade's flowers never stand in front of a machine or the dripper.
+    crowded = js("""(()=>{const bad=[];save.open=0;save.place=0;save.sky='day';for(const [n,shop,staff] of [[1,0,0],[2,0,0],[3,2,0],[5,4,1],[10,12,2]]){save.lv=save.lv.map((_,i)=>i<n?5:0);Object.assign(save,{shop,staff});
+      const [x,y]=vaseSpot();for(let i=0;i<n;i++){const m=machineSpot(i);if(m&&Math.abs(m[0]-x)<9+m[2]*.6&&y>m[1]-m[2])bad.push([n,i])}if(y>barTop&&Math.abs(kekeX()-26-x)<16)bad.push([n,'drip'])}return bad})()""")
+    assert crowded == [], crowded
+    # Taps: the splash and the flying cup draw, and clear up after themselves.
+    js("save.lv=save.lv.map((_,i)=>i?0:1);bits=[];for(let i=0;i<5;i++){bloomAt=-1e9;comboAt=-1e9;save.brew=i;tapCart(0,300)}")
+    assert js("['bloom','serve','fleck'].every(k=>bits.some(b=>b.kind===k))")
+    js("for(let i=0;i<30;i++){moveBits(.05);c=fxCtx;paintBits();c=ctx}")
+    assert js("bits.filter(b=>['bloom','serve','fleck'].includes(b.kind)).length") == 0
     print("light ok")

@@ -171,7 +171,7 @@ const ahead = [];
 const drawAhead = (job) => ahead.length < 400 && ahead.push(job);
 const nowhere = document.createElement("canvas").getContext("2d");
 function guestAhead(id, more = {}) {
-  for (let f = 0; f < 16; f++) drawAhead(() => guest(id, 0, 0, "walk", f / 16 + 0.01, { seconds: 1.5 - (+id || 0) * 0.7 + 370, ...more }));
+  for (let f = 0; f < stepLength; f++) drawAhead(() => guest(id, 0, 0, "walk", (f + 0.2) / stepLength, { seconds: 1.5 - (+id || 0) * 0.7 + 370, ...more }));
   for (let f = 0; f < 8; f++) drawAhead(() => guest(id, 0, 0, more.holding ? "happy" : "idle", more.holding ? f / 8 + 0.01 : (f - (+id || 0) * 3 + 800) / 6 + 0.01, { seconds: 1.5 - (+id || 0) * 0.7 + 370, ...more }));
   // And their habit, so it starts without a hitch.
   if (!more.holding && typeof id === "number") for (let f = 0; f < 8; f++) drawAhead(() => guest(id, 0, 0, "idle", 0, { seconds: habitEvery(id) * 60 - id * 3.7 + f / 6.2 + 0.02 }));

@@ -73,8 +73,8 @@ class Model {
     this.parts.push({ kind: 2, x: x + this.dx, y: y + this.dy, w, h, color, group: this.group, corner: 1, round: 0.5, ...o });
     return this;
   }
-  dot(x, y, w, h, color) {
-    this.parts.push({ kind: 3, x: Math.round(x + this.dx), y: Math.round(y + this.dy), w, h, color });
+  dot(x, y, w, h, color, on) {
+    this.parts.push({ kind: 3, x: Math.round(x + this.dx), y: Math.round(y + this.dy), w, h, color, on });
     return this;
   }
   // Everything so far, at another size. Redrawn from its shapes, so it stays crisp.
@@ -141,6 +141,8 @@ class Model {
           } else {
             if (x < x0 || x > x1 || y < y0 || y > y1) continue;
             if (p.kind === 3) {
+              // Patterns printed on cloth stay on the cloth.
+              if (p.on && (level[i] < 0 || this.parts[owner[i]]?.color !== p.on)) continue;
               raw[i] = p.color;
               level[i] = Math.max(0, level[i]);
               continue;
@@ -206,7 +208,9 @@ const weaves = {
   jersey: () => false,
 };
 function weave(p, x, y) {
-  const X = Math.round(x) + 60, Y = Math.round(y) + 120;
+  // Threads belong to the cloth, not the screen: they go where the sleeve goes.
+  const X = Math.round(x) - Math.round(p.X === undefined ? p.x : (p.x + p.X) / 2) + 60,
+    Y = Math.round(y) - Math.round(p.Y === undefined ? p.y : (p.y + p.Y) / 2) + 120;
   if (weaves[p.weave](X, Y)) return -1;
   if (!p.crease) return 0;
   const { at, lean: way, mid = 0, wide = 3 } = p.crease;
@@ -250,7 +254,8 @@ function inShade(img) {
   }
   return set[kind];
 }
-function stamp(id, x, y, area, build, options) {
+// feet: how far the soles lag behind, so a planted foot stays where it was put down.
+function stamp(id, x, y, area, build, options, feet = 0) {
   area = area.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));
   let img = models.get(id);
   if (!img) {
@@ -260,5 +265,9 @@ function stamp(id, x, y, area, build, options) {
     build(m);
     models.set(id, (img = m.render(area, options)));
   }
-  c.drawImage(inShade(img), snap(x) + area[0], snap(y) + area[1]);
+  img = inShade(img);
+  if (!feet) return void c.drawImage(img, snap(x) + area[0], snap(y) + area[1]);
+  const cut = -area[1] - 5;
+  c.drawImage(img, 0, 0, area[2], cut, snap(x) + area[0], snap(y) + area[1], area[2], cut);
+  c.drawImage(img, 0, cut, area[2], area[3] - cut, snap(x) + area[0] + feet, snap(y) + area[1] + cut, area[2], area[3] - cut);
 }

@@ -17,8 +17,8 @@ const looks = [
 // slim: narrower. pace: how fast they walk. cane, camera: what they carry.
 const friendLooks = {
   0: { tall: 3 },
-  1: { tall: -3, stubble: "#9a6d55" },
-  2: { build: true },
+  1: { tall: -3, stubble: "#a3958f", fringe: "#8b7d78", brow: "#75655f", aged: true },
+  2: { build: true, silver: "#f4ead2", brow: "#a98f62", aged: true },
   3: { beard: "#c9803f", eyes: "#4f9fe0" },
   4: { glasses: true, rim: "#c4dde8" },
   5: {},
@@ -112,9 +112,10 @@ function figure(m, look, pose) {
   // sit 1: on an edge, thighs towards us and lower legs hanging down in front.
   // sit 2: cross-legged. Either way the hips stay put and the legs fold.
   const tall = p.sit ? 0 : look.tall || 0,
-    by = p.bob - tall,
-    hx = p.tip * 2 + t * 1.2,
-    hy = by - 36 + p.head;
+    // Whole pixels only: in between, the shading on every curl would boil.
+    by = Math.round(p.bob) - tall,
+    hx = Math.round((p.tip * 2 + t * 1.2) * 2) / 2,
+    hy = by - 36 + Math.round(p.head);
   const metalBody = outfit === "metal";
   const long = ["dress", "robe"].includes(outfit),
     sleeve = outfit === "overalls" ? trim : top;
@@ -158,7 +159,8 @@ function figure(m, look, pose) {
   };
   // What the clothes are made of, and which way they pull with each step.
   const cloth = { knit: "knit", cardigan: "knit", hoodie: "jersey", flannel: "plaid", coat: "wool", puffer: "", suit: "", metal: "", track: "" }[outfit] ?? "jersey",
-    pull = Math.max(-1, Math.min(1, Math.round((p.footL[1] - p.footR[1]) / 1.5) || Math.round(p.sway * 0.7))),
+    // Side-on the folds hang one way, or they would blink with every step.
+    pull = profile ? side : Math.max(-1, Math.min(1, Math.round((p.footL[1] - p.footR[1]) / 1.5) || Math.round(p.sway * 0.7))),
     [jr, jg, jb] = [1, 3, 5].map((n) => parseInt(pants.slice(n, n + 2), 16)),
     jeans = jb > jr + 8 && jb >= jg && !["suit", "metal"].includes(outfit);
   const dressIn = (from) => {
@@ -234,7 +236,7 @@ function figure(m, look, pose) {
     m.next().limb(-4.6 + t, by - 26, 2.3, 4.6 + t, by - 26, 2.3, top).dot(Math.round(t * 4), by - 26, 1, 18, solid(trim));
   }
   if (outfit === "hoodie") m.next().limb(-6 + t, by - 25, 2.6, 6 + t, by - 25, 2.6, top).dot(-2 + t * 3, by - 23, 1, 4, solid(trim)).dot(2 + t * 3, by - 23, 1, 4, solid(trim)).slab(-5 + t * 2, by - 14, 11, 4, top, { level: 2 });
-  if (outfit === "tee") m.dot(-7, by - 18, 15, 2, solid(trim)).dot(-7, by - 14, 15, 1, solid(trim));
+  if (outfit === "tee") m.dot(-7, by - 18, 15, 2, solid(trim), top).dot(-7, by - 14, 15, 1, solid(trim), top);
   if (["knit", "flannel", "polo", "cardigan", "jacket", "track"].includes(outfit) && !p.back) {
     const tone = solid(trim),
       deep = ramp(top)[1],
@@ -281,7 +283,7 @@ function figure(m, look, pose) {
   if (outfit === "suit" || metalBody) m.next().slab(-4 + t * 2, by - 20, 9, 7, trim).dot(-2 + t * 2, by - 18, 2, 2, solid("#ff7f6a")).dot(2 + t * 2, by - 18, 2, 2, solid("#7dffd0"));
   if (outfit === "henley" && !p.back) {
     // Waffle knit, an open collar and a row of buttons.
-    for (let y = -24; y < -11; y += 2) for (let x = -7; x < 8; x += 2) m.dot(x + ((y / 2) & 1), by + y, 1, 1, ramp(top)[2]);
+    for (let y = -24; y < -11; y += 3) for (let x = -8; x < 9; x += 4) m.dot(x + (y % 2 ? 2 : 0), by + y, 2, 1, ramp(top)[2], top);
     m.next().limb(-5 + t * 2, by - 25, 2, t * 3, by - 21.5, 1.5, trim).limb(5 + t * 2, by - 25, 2, t * 3, by - 21.5, 1.5, trim);
     m.dot(-1 + t * 3, by - 25, 3, 2, solid(skin)).dot(t * 3, by - 23, 1, 1, solid(skin));
     m.dot(t * 3, by - 21, 1, 1, dark);
@@ -325,17 +327,26 @@ function figure(m, look, pose) {
     m.next().ball(hx + t * 1.8, hy + 1, 11.6 - Math.abs(t) * 0.5, 10.4, skin, { soft: 0.72 });
     if (style === "keke") m.ball(hx + t * 1.8, hy + 4.5, 11.8 - Math.abs(t) * 0.8, 7.4, skin, { soft: 0.6 });
     if (bald && extra !== "alien") m.ball(hx, hy - 2, 12.4, 11.6, skin, { soft: 0.75 });
+    // What's left at the sides and back
+    if (look.fringe) {
+      m.next();
+      if (Math.abs(t) < 0.4) for (const k of [-1, 1]) m.ball(hx + k * 11.6, hy + 0.5, 2.4, 4.4, look.fringe).ball(hx + k * 10.8, hy + 5, 2, 2.6, look.fringe);
+      else m.ball(hx - side * 10, hy + 1, 3.4, 4.6, look.fringe).ball(hx - side * 9, hy + 5.4, 3.6, 3, look.fringe);
+      m.next();
+    }
     // The ear on the near side.
     if (["short", "beard", "bigbeard", "messy", "sage", "mullet", "wavy"].includes(style) || bald) if (extra !== "alien") {
       if (Math.abs(t) < 0.4) m.ball(hx - 12, hy + 2, 2, 2.6, skin).ball(hx + 12, hy + 2, 2, 2.6, skin);
       else m.ball(hx - side * 8, hy + 2, 2.2, 2.8, skin);
     }
     if (look.stubble) {
-      // Scruff: thin enough to see skin through.
-      const tone = solid(look.stubble), cx = Math.round(hx + t * 4);
-      for (let y = 3; y < 11; y++) for (let x = -9; x < 10; x++) {
+      // Scruff: a soft shadow with a few darker hairs. A tight checkerboard would
+      // turn inside out every time the head bobs.
+      const cx = Math.round(hx + t * 1.8),
+        soft = solid(between(skin, look.stubble, 0.5)), hairs = solid(between(skin, look.stubble, 0.82));
+      for (let y = 5; y < 11; y++) for (let x = -11; x <= 11; x++) {
         const edge = (x / 9.6) ** 2 + ((y - 1) / 9.6) ** 2;
-        if (edge < 1 && (edge > 0.62 || y > 7) && (x + y) & 1) m.dot(cx + x, hy + y, 1, 1, tone);
+        if (edge < 1 && (edge > 0.62 || y > 7)) m.dot(cx + x, hy + y, 1, 1, (x * 2 + y * 3 + 40) % 7 ? soft : hairs);
       }
     }
     face(m, hx + t * 5, hy + 1, look, p);
@@ -373,6 +384,7 @@ function figure(m, look, pose) {
   }
   if (p.after) p.after(m, p, by);
 }
+const between = (a, b, k) => "#" + [1, 3, 5].map((i) => hex2(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k)).join("");
 function face(m, x, y, look, p) {
   const t = p.turn,
     line = look.extra === "alien" ? solid("#1c1836") : dark,
@@ -417,6 +429,16 @@ function face(m, x, y, look, p) {
   if (p.mouth === "open") m.dot(mx - 1, my, 3, 2, dark).dot(mx - 1, my + 1, 3, 1, solid("#f07a78"));
   else if (p.mouth === "o") m.dot(mx, my, 2, 2, dark);
   else m.dot(mx - 1, my, 1, 1, dark).dot(mx, my + 1, 1, 1, dark).dot(mx + 1, my, 1, 1, dark);
+  if (look.aged) {
+    // Years of smiling: beside the eyes, round the mouth, and across a high forehead
+    const line = ramp(look.skin)[2];
+    for (const k of [-1, 1]) {
+      const thin = Math.abs(t) > 0.5 && Math.sign(t) === k;
+      if (!thin) m.dot(x + k * (gap + 3), y, 2, 1, line);
+      m.dot(x + k * gap - 1, y + 2, 2, 1, line).dot(mx + k * 3, my - 1, 1, 1, line).dot(mx + k * 4, my, 1, 1, line);
+    }
+    if (look.style === "none") m.dot(mx - 3, y - 8, 6, 1, line);
+  }
   if (look.glasses) for (const k of [-1, 1]) {
     const g = Math.round(x + k * gap - 2), rim = solid(look.rim || "#7a5a86");
     m.dot(g, y - 3, 5, 1, rim).dot(g, y + 2, 5, 1, rim).dot(g - 1, y - 2, 1, 4, rim).dot(g + 5, y - 2, 1, 4, rim);
@@ -471,9 +493,9 @@ function fringe(m, x, y, t, side, hair, style, look = {}, sway = 0) {
     return;
   }
   if (style === "curls") {
-    for (const [a, b, s] of [[-11, -4, 3.8], [-9, -9, 4.4], [-4, -11.6, 4.6], [2, -12, 4.6], [8, -10, 4.6], [11.4, -5, 3.8], [-5, -7, 3.6], [1, -8, 3.6], [6.4, -6.6, 3.4]]) m.next().ball(f + a, y + b, s, s * 0.92, hair);
+    for (const [a, b, s] of [[-11, -4, 3.8], [-9, -9, 4.4], [-4, -11.6, 4.6], [2, -12, 4.6], [8, -10, 4.6], [11.4, -5, 3.8], [-5, -7, 3.6], [1, -8, 3.6], [6.4, -6.6, 3.4]]) m.next().ball(f + a, y + b, s, s * 0.92, look.silver && [-9, 6.4].includes(a) ? look.silver : hair);
     const near = Math.abs(t) > 0.4;
-    for (const k of [-1, 1]) if (!near || side === -k) for (let i = 0; i < 3; i++) m.next().ball(x + k * [12.6, 13, 11.8][i] + t * 1.5 + sway * i * 0.2, y + 1 + i * 5, 3.3, 3.2, hair);
+    for (const k of [-1, 1]) if (!near || side === -k) for (let i = 0; i < 3; i++) m.next().ball(x + k * [12.6, 13, 11.8][i] + t * 1.5 + sway * i * 0.2, y + 1 + i * 5, 3.3, 3.2, look.silver && i === 1 ? look.silver : hair);
     return;
   }
   if (style === "wavy") {
@@ -668,10 +690,13 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     blink = (seconds + n * 0.7) % 3.7 < 0.14;
   // The hand on our side of them once they turn to walk.
   const near = way < 0 ? "handR" : "handL";
-  let pose, slot;
+  let pose, slot, feet = 0;
   if (mode === "walk") {
-    const f = ((Math.floor(k * 16) % 16) + 16) % 16;
-    pose = walkPose(f / 16, way);
+    // One picture for every pixel walked.
+    const at = k * stepLength,
+      f = ((Math.floor(at) % stepLength) + stepLength) % stepLength;
+    pose = walkPose(f / stepLength, way);
+    feet = snap(x - way * (at - Math.floor(at))) - snap(x);
     // A cup travels level in front of them, with a sip on the way.
     const sipping = holding && k % 4 > 1.6 && k % 4 < 2.5;
     if (holding) pose[near] = sipping ? [way * 9, -23] : [way * (brolly ? 6 : 9), brolly ? -12.5 : -14.5];
@@ -702,7 +727,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     pose = { ...idlePose(f / 8), turn: gaze };
     slot = "i" + f + gaze;
     const habit = !holding && !brolly && !flowers && habitOf(id, seconds),
-      air = habit ? 0 : Math.round(gust(x) * 3);
+      air = habit ? 0 : Math.round(breeze(x) * 3);
     if (air) {
       // Hair and hems go with the breeze.
       pose = { ...idlePose(f > 3 ? 0.5 : 0), turn: gaze, sway: air * 1.1 };
@@ -766,7 +791,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   sunShadow(0, 0, 20, 14);
   // Everyone bounds along on the Moon.
   if (save.place === 4 && mode === "walk") c.translate(0, -snap(Math.abs(Math.sin(k * Math.PI)) * 9));
-  const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
+  const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose), undefined, feet);
   mirrored(body);
   litBy(x, body);
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
@@ -812,6 +837,8 @@ function kettle(m, [hx, hy], tilt, way, color) {
 }
 // The dripper stands to her right at the cart and to her left in the shop.
 const pourWay = () => (inside() ? 1 : -1);
+// Once she's in the swing of it the kettle goes up and the water falls further.
+const highPour = () => combo > 7 && !pouring;
 const tapPour = () => (pouring ? 1 : performance.now() - lastPress < 620);
 // Which pose Keke is in right now. She reacts to you before anything else.
 function kekePose(now, s) {
@@ -822,7 +849,7 @@ function kekePose(now, s) {
   if (now - lastOops < 1300 && !pouring) return ["oops", Math.floor((now - lastOops) / 160) % 2];
   if (cheer < 1.15) return ["cheer", Math.floor(cheer * 9) % 4];
   if (hello < 0.9 && !pouring) return ["wave", Math.floor(hello * 8) % 4];
-  if (tapPour()) return ["pour", press < 0.09 ? 2 : Math.floor(s * 6) % 2];
+  if (tapPour()) return ["pour", (press < 0.09 ? 2 : Math.floor(s * 6) % 2) + (highPour() ? 3 : 0)];
   if (sold < 0.7) return ["hand", sold < 0.5 ? 0 : 1];
   const w = s % 19;
   if (w > 13 && w < 15.4) return ["wipe", Math.floor(w * 7) % 6];
@@ -833,12 +860,12 @@ function kekeAct(kind, f) {
   if (kind === "pour") {
     // The arm on the dripper's side lifts the kettle; the other rests on the bar.
     const way = pourWay(),
-      up = [-27.5, -28, -26.5][f],
+      up = [-27.5, -28, -26.5, -33, -33.6, -31.6][f],
       lift = [way * 8.5, up],
       other = [-way * 10, -15];
     return {
-      ...rest, turn: way * 0.42, eyes: "down", tip: -way * 0.4, head: f === 2 ? 1 : 0, sway: -way * 0.5,
-      handL: way < 0 ? lift : other, handR: way < 0 ? other : lift, tilt: [0.2, 0.18, 0.3][f], kettle: 1,
+      ...rest, turn: way * 0.42, eyes: "down", tip: -way * 0.4, head: f % 3 === 2 ? 1 : 0, sway: -way * 0.5,
+      handL: way < 0 ? lift : other, handR: way < 0 ? other : lift, tilt: [0.2, 0.18, 0.3, 0.26, 0.24, 0.38][f], kettle: 1,
     };
   }
   if (kind === "hand") return { ...rest, turn: 0.25, mouth: "open", eyes: "happy", tip: 0.4, handL: [-10, -14], handR: f ? [12, -16] : [14, -20], cup: f ? 0 : 1 };
@@ -880,7 +907,7 @@ function barista(x, s, floor = 180) {
     from = tween < 3 && acting.from,
     blink = !from && s % 4.3 < 0.14,
     [kind, f] = next,
-    air = kind === "idle" && !from ? Math.round(gust(x) * 2) : 0;
+    air = kind === "idle" && !from ? Math.round(breeze(x) * 2) : 0;
   litBy(0, () => stamp(["keke", save.apron, save.kettle, inside(), kind, f, blink, air, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
     kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween], air)));
 }

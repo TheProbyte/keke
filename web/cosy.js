@@ -15,7 +15,7 @@ const flowerAge = () => (save.flowers.day ? dayNumber() - save.flowers.day : 1e9
 const flowersOut = () => flowerAge() >= 0 && flowerAge() < 2;
 // Not in the first minute, and only from a Kade she has already met.
 const flowersDue = () =>
-  !isNamed(3) && flowerAge() !== 0 && (!!noteToday() || (save.visits[3] > 0 && guestClock > 50 && (!save.flowers.day || flowerAge() >= 2)));
+  !isNamed(3) && flowerAge() !== 0 && (!!noteToday() || (save.visits[3] > 0 && guestClock > 50 && stat("kinds") > 1 && (!save.flowers.day || flowerAge() >= 2)));
 function bunch(m, x, y, kind, droop = 0) {
   const tones = bunches[kind % bunches.length],
     heads = [[-4.6, -9], [4.6, -9.4], [0, -13], [-2.4, -6.6], [2.8, -6.4]];
@@ -39,12 +39,15 @@ function wrapped(m, x, y, kind, lean) {
     m.dot(x + a + lean - 0.5, y + b - 0.5, 1, 1, solid(kind === 1 ? "#7a4a2f" : "#ffe9a0"));
   });
 }
-const vaseSpot = () => (inside() ? [39, barTop + 4] : [barHalf() - 7, barTop + 3]);
+// Beside her dripper while there's room on the counter. Later on they go on top of
+// the poster stand or the pastry case, so they never hide a machine or a face.
+const vaseSpot = () => (inside() ? (save.cafe >= 1 ? [-77, barBase - 23] : [39, barFront]) : racked().length || save.staff ? [85, 139] : [-46, barBase + 1]);
 function vase() {
   if (!flowersOut()) return;
   const [x, y] = vaseSpot(),
     old = flowerAge(),
     kind = save.flowers.kind;
+  setDown(x, y, 7);
   stamp("vase" + kind + old, x, y + hopOf("vase", 2), [-9, -27, 19, 30], (m) => {
     bunch(m, 0, -8, kind, old);
     m.next().slab(-3, -9, 7, 9, "#8fc0d8", { corner: 2, gloss: 1, round: 0.8 }).dot(-3, -7, 7, 1, solid("#e2566c"));

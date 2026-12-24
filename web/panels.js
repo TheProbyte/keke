@@ -566,6 +566,7 @@ sheets.Settings = (list) => {
     persist();
     reopen();
   }));
+  toggle("Birds and waves", "outdoors");
   toggle("Vibration", "buzz", () => buzz(20));
   const order = ["auto", "day", "dusk", "night"],
     names = { auto: "changes", day: "day", dusk: "sunset", night: "night" };

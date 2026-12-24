@@ -181,7 +181,7 @@ function paintPour() {
     if (!pouring.ticked && progress >= zone[0]) {
       pouring.ticked = true;
       buzz(10);
-      tone(1319, 0.12, 0, "sine", 0.06);
+      sfx.green();
     }
     const reach = easeIn(since / 160),
       jx = x + 22 + hit[0] * 0.45 + (1 - reach) * 26, jy = y - 43 + Math.sin(s * 3) * 0.8 - (1 - reach) * 14;

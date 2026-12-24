@@ -22,11 +22,12 @@ function tapCart(x, y, answered = false) {
   const { paid, cup } = tapBrew();
   gained(paid);
   tossCoin(x, y);
-  ring(x, y, "#ffffff", 7);
+  tapSplash(x, y, cup);
   if (cup) {
     const at = inside() ? [27, 158] : [kekeX() - 26, 158];
     if (!inRush()) sparks(at[0], at[1], 4);
     steam(at[0], at[1] - 8, 2);
+    if (!home && !menu && tapRate() < 9) serveCup();
     sfx.cup();
   } else if (!answered) sfx.tap(combo);
   buzz(6);

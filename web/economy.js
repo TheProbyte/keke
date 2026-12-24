@@ -60,6 +60,7 @@ function fresh() {
     music: true,
     buzz: true,
     tapSound: 1,
+    outdoors: true,
     song: 0,
   };
 }
