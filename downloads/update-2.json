@@ -1,6 +1,6 @@
 {
-  "versionCode": 35,
-  "versionName": "2.21.0",
-  "sha256": "3fd012f3b22bad9a8af5bffc48316ac97ca22f58ddf19128fb5d9c531ee7e1d7",
-  "notes": "Tap with two fingers without swiping away. Hold to keep brewing, faster with every hold upgrade."
+  "versionCode": 36,
+  "versionName": "2.22.0",
+  "sha256": "ab4ac1286b981196505a98754db77d28ab2e9a45078ea14f7a4346e2d91ca1c5",
+  "notes": "Hold with both thumbs once you have Both hands, and see what fast tapping makes a second."
 }

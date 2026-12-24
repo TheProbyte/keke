@@ -1,14 +1,17 @@
 // Every finger on the scene, each on its own: quick ones tap, one that stays down
 // keeps brewing, and only a finger that is alone can pull the page along.
 const fingers = new Map();
-// The finger that is brewing: where it is, how long it has, and brews still owed.
+// The fingers that are brewing, or null: for each since when, and brews still owed.
+// One to begin with; Both hands makes room for a second thumb.
 let steady = null,
   // When two fingers were last down together
   crowded = -1e9;
 const holdAfter = 320;
 // Slow at first, up to full speed after three seconds of staying put.
-const holdPace = (now = performance.now()) => holdRate() * (0.5 + 0.5 * holdWarmth(now));
-const holdWarmth = (now) => (steady ? Math.min(1, (now - steady.since) / 3000) : 0);
+const holdWarmth = (hand, now) => Math.min(1, (now - hand.since) / 3000);
+const handPace = (hand, now) => holdRate() * (0.5 + 0.5 * holdWarmth(hand, now));
+const holdPace = (now = performance.now()) => (steady || []).reduce((n, hand) => n + handPace(hand, now), 0);
+const isHeld = (f) => !!steady?.some((hand) => hand.finger === f);
 
 function fingerDown(e) {
   const now = performance.now();
@@ -28,7 +31,7 @@ function fingerMove(e) {
   if (!f) return false;
   f.x = e.clientX;
   f.y = e.clientY;
-  if (!f.swipes || f.home !== home || steady?.finger === f) return false;
+  if (!f.swipes || f.home !== home || isHeld(f)) return false;
   const dx = f.x - f.fromX,
     dy = f.y - f.fromY;
   if (Math.abs(dx) < f.far || Math.abs(dx) < Math.abs(dy) * 1.4) return false;
@@ -37,7 +40,10 @@ function fingerMove(e) {
 function fingerUp(e) {
   const f = fingers.get(e.pointerId);
   fingers.delete(e.pointerId);
-  if (steady?.finger === f) steady = null;
+  if (isHeld(f)) {
+    steady = steady.filter((hand) => hand.finger !== f);
+    if (!steady.length) steady = null;
+  }
   return f;
 }
 function letGo() {
@@ -49,36 +55,65 @@ function letGo() {
 function keepBrewing(dt) {
   const now = performance.now();
   if (home || menu || slide || pouring || latte || fun || (panel && panel !== "Upgrade")) return void (steady = null);
-  if (!steady) {
-    const f = [...fingers.values()].find((f) => !f.home && now - f.at > holdAfter);
-    if (!f) return;
-    steady = { finger: f, since: now, owed: 0 };
+  for (const f of fingers.values()) {
+    if ((steady?.length || 0) >= holdHands()) break;
+    if (f.home || now - f.at <= holdAfter || isHeld(f)) continue;
+    (steady ??= []).push({ finger: f, since: now, owed: 0 });
     count("holds");
   }
+  if (!steady) return;
   lastTouch = now;
-  steady.owed += dt * holdPace(now);
-  while (steady.owed >= 1) {
-    steady.owed--;
-    const [x, y] = toScene(steady.finger.x, steady.finger.y);
-    // No tap sound and no buzz: this goes on for as long as she likes.
-    if (brewOnce(x, y)) tapSplash(x, y, true);
+  for (const hand of steady) {
+    hand.owed += dt * handPace(hand, now);
+    while (hand.owed >= 1) {
+      hand.owed--;
+      const [x, y] = toScene(hand.finger.x, hand.finger.y);
+      // No tap sound and no buzz: this goes on for as long as she likes.
+      if (brewOnce(x, y)) tapSplash(x, y, true);
+    }
   }
 }
-// A ring round the finger that closes as the pace picks up.
+// A ring round each finger that closes as its pace picks up.
 function paintHold() {
-  if (!steady) return;
   const now = performance.now(),
-    warm = holdWarmth(now),
-    [x, y] = toScene(steady.finger.x, steady.finger.y),
-    R = 13 + 5 * Math.min(1, (now - steady.since) / 160),
     dots = 44,
     lead = Math.floor((now / 1000) * 26) % dots;
-  for (let i = 0; i < dots; i++) {
-    const a = (i / dots) * tau - Math.PI / 2,
-      full = i < warm * dots,
-      X = Math.round(x + Math.cos(a) * R),
-      Y = Math.round(y + Math.sin(a) * R);
-    r(X, Y + 1, 2, 2, "#3a231a50");
-    r(X, Y, 2, 2, !full ? "#fff6e680" : warm === 1 && (i - lead + dots) % dots < 5 ? "#ffffff" : "#ffce65");
+  for (const hand of steady || []) {
+    const warm = holdWarmth(hand, now),
+      [x, y] = toScene(hand.finger.x, hand.finger.y),
+      R = 13 + 5 * Math.min(1, (now - hand.since) / 160);
+    for (let i = 0; i < dots; i++) {
+      const a = (i / dots) * tau - Math.PI / 2,
+        full = i < warm * dots,
+        X = Math.round(x + Math.cos(a) * R),
+        Y = Math.round(y + Math.sin(a) * R);
+      r(X, Y + 1, 2, 2, "#3a231a50");
+      r(X, Y, 2, 2, !full ? "#fff6e680" : warm === 1 && (i - lead + dots) % dots < 5 ? "#ffffff" : "#ffce65");
+    }
   }
+}
+
+// ---- What quick tapping really makes, averaged over the last two seconds, so it can
+// be held against holding. It stays up for a moment afterwards, long enough to read.
+const quick = { taps: [], since: 0, rate: 0, at: 0, until: 0 };
+function noteTap(now) {
+  if (now - (quick.taps.at(-1) ?? -1e9) > 700) (quick.since = now), (quick.taps.length = 0);
+  quick.taps.push(now);
+}
+function tapsASecond(now = performance.now()) {
+  // A few times a second is often enough; any more and the number is a blur.
+  if (now - quick.at > 350) {
+    quick.at = now;
+    // Counted back from the last tap, so stopping doesn't drag the average down.
+    const last = quick.taps.at(-1) ?? -1e9;
+    while (quick.taps[0] <= last - 2000) quick.taps.shift();
+    const time = Math.min(2000, last - quick.since),
+      rate = (quick.taps.length / time) * 1000;
+    if (time > 900 && rate > 3 && now - last < 400) (quick.rate = rate), (quick.until = last + (steady ? 700 : 2400));
+  }
+  return now < quick.until ? quick.rate : 0;
+}
+function earningLabel() {
+  const pace = tapsASecond() + (steady ? holdPace() : 0);
+  return "+" + cash(tapValue() * (pace || 1)) + (pace ? " a second" : " per tap");
 }

@@ -15,6 +15,7 @@ function tapCart(x, y, answered = false) {
   // Only the pitch of the tap climbs; the pay is always the same.
   combo = gap < 1100 ? combo + 1 : 1;
   comboAt = now;
+  noteTap(now);
   tapSplash(x, y, brewOnce(x, y));
   // Whoever or whatever was touched may have answered with a sound already.
   if (!answered) sfx.tap(combo);

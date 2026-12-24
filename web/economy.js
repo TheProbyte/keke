@@ -307,6 +307,7 @@ function collect() {
 }
 // A tap pays at once. Every fifth one finishes a cup, which a guest buys.
 const holdRate = () => holdSteps[save.grip][2];
+const holdHands = () => holdSteps[save.grip][3] || 1;
 const tapValue = () => (2 ** save.kettle * lifeMult() + perSecond() * 0.03) * 2 ** perk("fingers") * boostNow();
 function tapBrew() {
   const paid = tapValue();
@@ -416,7 +417,7 @@ function cartUpgrades() {
   if (!owned(0)) return list;
   const grip = holdSteps[save.grip + 1];
   if (grip && stat("best") >= 10)
-    put("grip", grip[0], "Holding brews faster: " + holdRate() + " → " + grip[2] + " a second", grip[1] * machineScale(), () => save.grip++, () => ((grip[2] - holdRate()) * 0.5 * tapValue()) / boostNow());
+    put("grip", grip[0], (grip[3] || 1) > holdHands() ? "Hold with both thumbs! Each brews " + grip[2] + " a second" : (grip[3] ? "Each thumb" : "Holding") + " brews faster: " + holdRate() + " → " + grip[2] + " a second", grip[1] * machineScale(), () => save.grip++, () => ((grip[2] * (grip[3] || 1) - holdRate() * holdHands()) * 0.5 * tapValue()) / boostNow());
   if (improvements[save.shop] && save.lv[0] >= 5) {
     const [name, cost] = improvements[save.shop];
     put("shop", name, "Renovation " + (save.shop + 1) + " of 12 · all sales +10%", shopPrice(cost), () => {

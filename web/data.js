@@ -38,10 +38,11 @@ const kettleNames = [
   ["Temperature kettle", 600e3], ["Hammered kettle", 10e6], ["Golden kettle", 160e6], ["Moonstone kettle", 2.5e9],
 ];
 // Holding a finger down brews by itself, this many times a second once it's up to
-// speed. Learned for good: it comes along to every town.
+// speed. The last number is how many fingers count. Learned for good: it comes
+// along to every town.
 const holdSteps = [
   ["", 0, 1.5], ["Steady hand", 300, 2.5], ["Loose wrist", 12e3, 4], ["Long slow pour", 600e3, 5.5],
-  ["Both hands", 40e6, 7], ["Perfect rhythm", 3e9, 8.5], ["Autopilot", 300e9, 10],
+  ["Both hands", 40e6, 7, 2], ["Perfect rhythm", 3e9, 8.5, 2], ["Autopilot", 300e9, 10, 2],
 ];
 // Each renovation changes the cart you can see. All sales +10%.
 const improvements = [

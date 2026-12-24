@@ -232,7 +232,22 @@ with game(init=CLOCK, plain_day=False) as g:
         tab.wait_for_timeout(250)
         assert js("stat('taps')") == a
     assert 1 <= pace[0] <= 3 and pace[1] >= 7, pace
+    # A second thumb only counts once she has learned to use both hands.
+    for grip, hands in ((3, 1), (4, 2)):
+        js("(g)=>{save.grip=g;comboAt=-1e9}", grip)
+        fingers("Start", (0, 100))
+        fingers("Start", (0, 100), (1, 300))
+        tab.wait_for_timeout(700)
+        assert js("steady.length") == hands
+        assert js("!slide && holdPace()>=holdRate()*.5*steady.length && holdPace()<=holdRate()*steady.length")
+        fingers("End")
+        assert js("!steady && fingers.size===0")
     js("sfx.tap=tap0;save.grip=2")
+    # Tapping fast shows what it makes every second, by the real pace; slow taps show their own worth.
+    assert js("""(()=>{const real=performance.now.bind(performance);let at=real()+1e5;performance.now=()=>at;save.boosts={};const box=()=>{hudNow();return document.querySelector('#cash i').textContent},seen=[];
+        for(let i=0;i<3;i++){at+=900;tapCart(0,150)}seen.push(box()==='+'+cash(tapValue())+' per tap');
+        at+=2000;for(let i=0;i<20;i++){at+=200;for(let f=0;f<3;f++)tapCart(0,150);tapsASecond()}const pace=tapsASecond();seen.push(pace>=14&&pace<=16.5,box()==='+'+cash(tapValue()*tapsASecond())+' a second');
+        at+=1500;seen.push(box().endsWith('a second'));at+=1500;seen.push(box().endsWith('per tap'));performance.now=real;comboAt=-1e9;quick.at=quick.until=quick.since=0;quick.taps.length=0;return seen.join()})()""") == "true,true,true,true,true"
     # What the hand has learned moves along to the next town, and a bad save is mended.
     assert js("""(()=>{const was=JSON.stringify(save);Object.assign(save,{open:1,run:1e30,trips:1,grip:4});save.stats.best=10;const offer=cartUpgrades().find(u=>u.id==='grip');
         const left=travel(1)>0&&save.grip===4;offer.buy();const got=save.grip;save=revive(was);return [left,got,revive(JSON.stringify({...save,grip:99})).grip,revive(JSON.stringify({...save,grip:'x'})).grip].join()})()""") == "true,5,6,0"

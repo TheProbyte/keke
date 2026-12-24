@@ -367,9 +367,10 @@ function hudNow() {
   const now = Date.now(),
     lift = boostNow(now),
     left = Math.max(...boostKinds.map((k) => (k !== "kade" && k !== "record" && save.boosts[k]?.until) || 0)) - now;
-  // What the machines make on their own, and under it what one tap is worth.
+  // What the machines make on their own, and under it what one tap is worth,
+  // or what quick tapping or holding makes every second.
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : "");
-  setText($("#cash i"), "+" + cash(tapValue() * (steady ? holdPace() : 1)) + (steady ? " a second" : " per tap"));
+  setText($("#cash i"), earningLabel());
   $("#cash").classList.toggle("tapping", !!steady || performance.now() - comboAt < 900);
   $("#cash").classList.toggle("hot", lift > 1);
   // One chip says what is boosted and for how long.
