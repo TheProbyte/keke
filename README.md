@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.9.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.10.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -22,7 +22,8 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Real people**: in Settings, turn guests into people you know, with their look, their usual order, things they say and their birthday. It all stays on the phone.
 - **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. Moving earns Golden Beans for permanent perks.
 - **Everyone has something to say** when they order, and something else when you tap them. Couples come in together, Meghan sings on live music days, and Eric’s photos collect in an album under Guests.
-- **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it, and some evenings Kade sits with her. Swipe sideways to go home and back.
+- **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it, and some evenings Kade sits with her. Swipe sideways to go home and back, and Lulu comes running after you. Tap the lamp or the ceiling lights and everybody falls asleep.
+- **Flowers**: every couple of days Kade brings a bunch, which stands on the counter until it droops.
 - **27 regulars**, 40 goals, 18 things for Keke’s room, 7 aprons and 4 sweaters for Lulu the dog.
 
 Origin sells at half speed while the app is closed. Progress is saved on the phone. **Settings → Back up save** gives you a code that restores it anywhere.

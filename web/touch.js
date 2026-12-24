@@ -113,6 +113,7 @@ function touchWorld(x, y) {
   if (within(x, y, jx - 6, jy - 16, 12, 18)) return nudge("jar"), say("tink");
   if (within(x, y, drip - 10, barTop - 22, 20, 24)) return nudge("drip"), steam(drip, barTop - 20, 1), say("tink");
   if (Object.keys(save.stock).length && within(x, y, (inside() ? pickup - 10 : kekeX() + 12), barTop - 12, 22, 16)) return nudge("cups"), say("tink");
+  if (flowersOut() && within(x, y, vaseSpot()[0] - 8, vaseSpot()[1] - 25, 16, 26)) return nudge("vase"), flutter("petal", bunches[save.flowers.kind], vaseSpot()[0], vaseSpot()[1] - 16, 3), say("rustle");
   if (!lulu.inBed && within(x, y, bx - 15, by - 10, 30, 13)) return nudge("bed"), say("pat");
   return inside() ? touchShop(x, y, say) : touchStreet(x, y, say);
 }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "2.9.0",
-  "sha256": "a7461a42221b07df75bf2daf73d86682dcb4ba2cafa2a965a708a6a700074f30",
-  "notes": "New tap sound: a quiet little tune. Coins hop into a tip jar, things around the stand answer when you tap them, upgrades pop, lines are calmer, Kade sits with Keke at home, and you can swipe sideways between home and the stand."
+  "versionCode": 24,
+  "versionName": "2.10.0",
+  "sha256": "630d808c4afb7258715cb8e08dd6dd0218898459162025d008151de91d8fdcdc",
+  "notes": "Kade brings flowers to the stand every couple of days. Lulu runs after you when you go home and back. Tap the lamp or the ceiling lights at home and everyone falls asleep."
 }

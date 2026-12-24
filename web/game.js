@@ -144,6 +144,7 @@ function goHome(there, way = there ? 1 : -1) {
   if (home) comeHome();
   page();
   paintLayers();
+  if (!calm) luluFollows(way);
 }
 function draw(t, dt) {
   paint(t, dt);

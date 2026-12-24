@@ -204,7 +204,7 @@ const solid = (hex) => {
 const models = new Map();
 // Live things stand in the same light as the painted scene behind them. Each
 // picture gets a shaded copy, made once.
-const shades = { night: "#9b93d8", dusk: "#ffdcc8", inside: "#dcc2d4", room: "#e2c7b0", roomDark: "#8f86ac" };
+const shades = { night: "#9b93d8", dusk: "#ffdcc8", inside: "#dcc2d4", room: "#e2c7b0", roomDark: "#7f7cb0" };
 let shadeNow = "",
   shaded = new WeakMap();
 function inShade(img) {

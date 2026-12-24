@@ -1171,6 +1171,7 @@ aside.show {
 #say {
   position: fixed;
   z-index: 5;
+  width: max-content;
   max-width: 158px;
   padding: 3px 9px 4px;
   border: 2px solid var(--edge);

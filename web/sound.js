@@ -118,7 +118,8 @@ function soundTick() {
   if (noSongs) return playBand();
   playRadio();
   if (!radio) return;
-  const want = save.music ? 0.5 : 0;
+  // Barely there once the lights are out.
+  const want = save.music ? (home && !lampOn ? 0.2 : 0.5) : 0;
   radio.volume = Math.max(0, Math.min(1, radio.volume + Math.max(-0.05, Math.min(0.012, want - radio.volume))));
   if (!want && !radio.volume) restRadio();
 }

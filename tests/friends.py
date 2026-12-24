@@ -145,6 +145,32 @@ with game(init=CLOCK, plain_day=False) as g:
     js("features.forEach(([id])=>unlockFeature(id));goHome(false)")
     assert js(swipe, [300, 100, 10]) and not js(swipe, [100, 300, 10])
     assert not js(swipe, [200, 220, 5]) and not js(swipe, [200, 280, 200])
+    # Lulu comes running after her, both ways, and ends up where she sits.
+    js("goHome(true)")
+    assert js("chase.on && Math.abs(chase.x)>W/2")
+    js("for(let i=0;i<120;i++)paintRoom(i/30,1/30)")
+    assert js("!chase.on")
+    js("goHome(false);for(let i=0;i<120;i++)moveDog(1/30,i/30)")
+    assert js("!chase.on && lulu.x>=dogRange()[0] && lulu.x<=dogRange()[1] && Math.abs(lulu.y-(inside()?220:226))<9")
+    # Lights out: a yawn, then everyone sleeps until the lights come back.
+    js("goHome(true);setLights(true);kadeHome=true;kadeSays=null;tapRoom(0,55)")
+    assert js("!lampOn && yawning() && !dozing()")
+    js("dimAt-=5000;paintRoom(1,.03);tapRoom(kadeSeat,seatY(1)-20)")
+    assert js("dozing() && (sleepyLines.includes(kadeSays.text) || kadeSays.text===noteToday())")
+    js("tapRoom(0,55);paintRoom(1,.03)")
+    assert js("lampOn && !dozing()")
+    # Late at night the lights are out already, but only the first time.
+    late = js("""(()=>{const R=Date,h=R.prototype.getHours;R.prototype.getHours=()=>23;setLights(true);sleptOn='';comeHome();const a=!lampOn&&dozing();setLights(true);comeHome();const b=lampOn;
+        R.prototype.getHours=()=>12;setLights(false);comeHome();const d=lampOn;R.prototype.getHours=h;return [a,b,d]})()""")
+    assert late == [True, True, True], late
+    # Kade's flowers: at most one bunch, handed over with a line, on the counter for two days.
+    js("""goHome(false);openShop();save.flowers={day:0,kind:0};save.visits[3]=5;guestClock=99;window.keptDay=today;nextArrival=1e12;
+        waiting.push({id:3,x:17,stride:0,readyAt:0,brolly:0,flowers:2});window.T=performance.now();for(let i=0;i<9;i++)updateGuests(T+=50,.05)""")
+    assert js("waiting[0].saying.text===noteToday() || flowerLines.includes(waiting[0].saying.text)")
+    assert js("!flowersOut() && flowersDue()")
+    js("save.stock={Latte:{n:1,v:1}};for(let i=0;i<150;i++)updateGuests(T+=50,.05)")
+    assert js("flowersOut() && !flowersDue() && save.flowers.kind===1 && specialGuest()!==3")
+    assert js("(()=>{save.flowers.day--;const a=flowersOut();save.flowers.day--;return a&&!flowersOut()})()")
     # Every recording unpacks, every effect plays, and muting silences them.
     js("home=false;page()")
     tab.mouse.click(200, 500)

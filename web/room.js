@@ -11,6 +11,7 @@ let lampOn = true,
   lipsOn = true,
   signal = 0,
   fanFast = 0;
+// Lit or not, whether or not she has the lamp: the fan has lights of its own.
 const roomKey = () => save.items.join("-") + lampOn + lipsOn;
 const ledge = (m, x, y, w) => m.next().slab(x, y, w, 5, wood2, { corner: 0, gloss: 1 }).dot(x + 1, y + 4, w - 2, 1, ramp(wood2)[1]);
 function shroom(m, x, y, size, cap, spots = "#fff4e2", stem = "#f0e2c8") {
@@ -222,11 +223,11 @@ function hang(i) {
 function roomLight() {
   const L = Math.ceil(W / 2),
     glowing = has(0) && lampOn,
-    dark2 = has(0) && !lampOn,
+    dark2 = !lampOn,
     shadow = c.createRadialGradient(glowing ? -46 : 0, 165, glowing ? 34 : 50, glowing ? -14 : 0, 180, 190);
-  shadow.addColorStop(0, dark2 ? "#9a90b4" : glowing ? "#ffffff" : "#e4d6c4");
-  shadow.addColorStop(0.45, dark2 ? "#766d96" : glowing ? "#d9c3a8" : "#bfae9e");
-  shadow.addColorStop(1, dark2 ? "#494265" : glowing ? "#6d5a62" : "#675a6c");
+  shadow.addColorStop(0, dark2 ? "#8b87ba" : glowing ? "#ffffff" : "#e4d6c4");
+  shadow.addColorStop(0.45, dark2 ? "#605d92" : glowing ? "#d9c3a8" : "#bfae9e");
+  shadow.addColorStop(1, dark2 ? "#35325c" : glowing ? "#6d5a62" : "#675a6c");
   c.save();
   c.globalCompositeOperation = "multiply";
   r(-L, 0, W + 2, H, shadow);
@@ -322,11 +323,19 @@ function kadePose(act, f) {
 let kadeHome = false,
   kadeWave = -1e4,
   kadeSays = null,
-  homecomings = 0;
+  homecomings = 0,
+  sleptOn = "";
 function comeHome() {
   homecomings++;
   kadeSays = null;
   kadeHome = !isNamed(3) && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
+  // Late in the evening the lights are out already, once a night.
+  const night = lateNow() && dayKey(new Date().getHours() < 6 ? -1 : 0);
+  if (night && night !== sleptOn) {
+    setLights(false);
+    dimAt -= 6000;
+    sleptOn = night;
+  } else if (!night) setLights(true);
 }
 const seatY = (sit) => (has(1) ? (sit === 2 ? 231 : 235) : 260);
 const kekeSeat = () => (kadeHome ? -11 : 3);
@@ -352,9 +361,10 @@ function paintRoom(s, dt) {
   const now = performance.now(),
     lit = has(0) && lampOn,
     footer = $("footer").getBoundingClientRect().top / unit;
-  shadeNow = lit || !has(0) ? "room" : "roomDark";
+  shadeNow = lampOn ? "room" : "roomDark";
   paintMove(now);
-  shadeNow = lit || !has(0) ? "room" : "roomDark";
+  shadeNow = lampOn ? "room" : "roomDark";
+  if (!lampOn) ceilingStars(s);
   ceilingFan(dt, now);
   const full = shadeNow;
   shadeNow = "";
@@ -409,17 +419,25 @@ function paintRoom(s, dt) {
     beat = Math.floor(s / 6),
     blink = s % 4.3 < 0.14,
     sipping = (act, off) => (act === "sip" && (s + off) % 6 > 3 ? "mug" : act),
-    act = now - waveAt < 1500 ? "wave" : kadeHome && beat % 4 === 2 ? "lean" : sipping(["mug", "read", "sip", "pet", "mug", "look"][beat % 6], 0);
+    dim = dozing() ? "sleep" : yawning() ? "yawn" : "",
+    stirred = now - stirAt < 1700,
+    act = dim || (now - waveAt < 1500 ? "wave" : kadeHome && beat % 4 === 2 ? "lean" : sipping(["mug", "read", "sip", "pet", "mug", "look"][beat % 6], 0));
   if (kadeHome) {
-    const his = now - kadeWave < 1500 ? "wave" : beat % 4 === 2 ? "lean" : sipping(["look", "mug", "laugh", "sip", "look"][beat % 5], 2);
-    sitter(["kadesit", his, f, s % 5.1 < 0.14].join(), { ...lookOf(3), offDuty: true }, kadePose(his, f), kadeSeat, s % 5.1 < 0.14);
+    const his = dim || (now - kadeWave < 1500 ? "wave" : beat % 4 === 2 ? "lean" : sipping(["look", "mug", "laugh", "sip", "look"][beat % 5], 2));
+    sitter(["kadesit", his, f, dim && stirred, s % 5.1 < 0.14].join(), { ...lookOf(3), offDuty: true }, dim ? (dim === "yawn" ? yawnPose((f + 4) % 8) : sleepPose(-1, f, stirred)) : kadePose(his, f), kadeSeat, !dim && s % 5.1 < 0.14);
   }
-  sitter(["kekesit", save.apron, act, f, blink].join(), { ...kekeLook(), offDuty: true }, sitPose(act, f), kekeSeat(), blink);
-  if (kadeHome && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(5, 184, 1);
+  sitter(["kekesit", save.apron, act, f, blink, dim && stirred, kadeHome].join(), { ...kekeLook(), offDuty: true }, dim ? (dim === "yawn" ? yawnPose(f) : sleepPose(kadeHome ? 1 : -0.6, f, false)) : sitPose(act, f), kekeSeat(), !dim && blink);
+  if (dim) blanket(s);
+  if (dim === "sleep") {
+    snores(s, kekeSeat() - 8, seatY(2) - 44, 0);
+    if (kadeHome && !stirred) snores(s, kadeSeat + 5, seatY(2) - 42, 0.5);
+  }
+  if (kadeHome && !dim && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(5, 184, 1);
   if (kadeSays?.until > now) talkBubble(kadeSeat, 178, kadeSays.text);
   // Lulu curls up beside her.
   lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
-  dog(...roomDog(), s, -1, act === "pet" ? "sit" : "nap");
+  if (running(roomDog(), dt)) dog(chase.x, chase.y, s, lulu.face, "walk", lulu.stride);
+  else dog(...roomDog(), s, -1, act === "pet" || (lulu.hop > 0 && !dim) ? "sit" : "nap");
   // The big floor fan, on tall screens.
   if (footer > 300) {
     const x = -62, y = Math.min(332, Math.round(footer) - 8);
@@ -473,7 +491,7 @@ const roomDog = () => (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : ha
 // What a tap does. Every piece answers with a hop and its own sound.
 function tapRoom(x, y) {
   const now = performance.now(),
-    [cx, cy] = roomDog();
+    [cx, cy] = chase.on ? [chase.x, chase.y] : roomDog();
   if (Math.abs(x - cx) < 14 && y > cy - 24 && y < cy + 6) {
     lulu.hop = 1;
     hearts(cx, cy - 16, 3);
@@ -483,8 +501,8 @@ function tapRoom(x, y) {
   }
   const top = seatY(1) - 46;
   if (kadeHome && Math.abs(x - kadeSeat) < 12 && y > top && y < top + 60) {
-    kadeWave = now;
-    const text = noteToday() || cosyLines[cosyNext++ % cosyLines.length];
+    kadeWave = stirAt = now;
+    const text = noteToday() || (dozing() ? sleepyLines : cosyLines)[cosyNext++ % (dozing() ? sleepyLines : cosyLines).length];
     if (!(kadeSays?.until > now + 400)) kadeSays = { text, until: now + readingTime(text) + 600 };
     sfx.touch("sweet");
     return buzz(6);
@@ -494,6 +512,10 @@ function tapRoom(x, y) {
     hearts(kekeSeat(), top - 2, 2);
     sfx.touch("sweet");
     return;
+  }
+  if (Math.abs(x) < 20 && y >= 42 && y < 68) {
+    setLights(!lampOn);
+    return sfx.latch();
   }
   if (y < roomTop && y > 24 && Math.abs(x) < 46) {
     fanFast = now + 4000;
@@ -512,7 +534,7 @@ function tapRoom(x, y) {
   movePiece(hit);
   const [px, py] = furnitureSpot[hit],
     [, bt, , bh] = furnitureBox[hit];
-  if (hit === 0) lampOn = !lampOn;
+  if (hit === 0) setLights(!lampOn);
   else if (hit === 10) lipsOn = !lipsOn;
   else if (hit === 9) signal++;
   if ([0, 9, 10].includes(hit)) sfx.latch();

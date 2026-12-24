@@ -43,7 +43,7 @@ function lineFor(id, kind) {
 const readingTime = (text) => 1300 + 48 * text.length;
 // kind: 0 when ordering, 1 when tapped.
 function speakUp(person, now, kind = 1) {
-  const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : lineFor(person.id, kind);
+  const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : lineFor(person.id, kind);
   // One voice at a time, and nobody talks over the note.
   if (!text || (text !== noteToday() && [...waiting, ...leaving].some((p) => p.saying?.until > now && p.saying.text === noteToday()))) return false;
   hush();

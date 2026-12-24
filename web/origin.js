@@ -165,6 +165,7 @@ function originFrame(s, t) {
   if (owned(big)) machine(big, -32, y + beat(big), 0.84);
   dripStand(20, y + hopOf("drip", 2), s);
   tipJar();
+  vase();
   // Card reader
   stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
   if (owned(8)) machine(8, 56, y + beat(8), 0.72);

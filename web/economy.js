@@ -45,6 +45,8 @@ function fresh() {
     daily: { day: "", n: 0 },
     // Which day was last announced, and whether its one gift was taken.
     today: { day: "", done: 0 },
+    // The last bunch of flowers: which day it came and which kind. See cosy.js.
+    flowers: { day: 0, kind: 0 },
     // Real people, added on this phone. See people.js.
     people: {},
     // Eric’s snapshots. See talk.js.
@@ -130,6 +132,7 @@ function revive(text) {
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
   s.people = cleanPeople(s.people);
   s.dates = cleanDates(s.dates);
+  s.flowers = { day: Math.max(0, Math.floor(+s.flowers?.day) || 0), kind: Math.abs(Math.floor(+s.flowers?.kind) || 0) % 4 };
   s.photos = s.photos.filter((p) => p && p.at > 0 && Array.isArray(p.who) && places[p.place]).slice(-40)
     .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: p.open ? 1 : 0, sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0 }));
   if (!["auto", "day", "dusk", "night"].includes(s.sky)) s.sky = "auto";

@@ -492,6 +492,7 @@ function paintCart(s) {
   machinesOn(barTop + 1, s);
   dripStand(kekeX() - 26, barTop + 1 + hopOf("drip", 2), s);
   tipJar();
+  vase();
   readyCups(s);
 }
 // Finished cups wait on the counter until somebody collects them.

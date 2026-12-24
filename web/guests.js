@@ -64,7 +64,7 @@ function updateGuests(t, dt) {
   if (t >= nextArrival && waiting.length < lineSize() && !(waiting.at(-1)?.x > door - elbow)) {
     const id = nextGuest();
     if (id !== null) {
-      waiting.push({ id, x: door, stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
+      waiting.push({ id, x: door, stride: 0, readyAt: 0, brolly: raining() ? 1 : 0, flowers: id === 3 && flowersDue() ? 1 + Math.floor(Math.random() * bunches.length) : 0 });
       if (!home && !menu) sfx.bell();
     }
     nextArrival = t + (withPartner() ? 900 : inRush() ? 2200 : 4200);
@@ -90,13 +90,13 @@ function updateGuests(t, dt) {
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
       if (person.x === register && !person.orderUntil) {
-        person.orderUntil = t + (hasNote(person.id) ? 6000 : inRush() ? 300 : 1200);
-        if (hasNote(person.id) || chatty(t)) speakUp(person, t, 0);
+        person.orderUntil = t + (hasNote(person.id) ? 6000 : person.flowers ? 2400 : inRush() ? 300 : 1200);
+        if (hasNote(person.id) || person.flowers || chatty(t)) speakUp(person, t, 0);
       }
     } else if (!i && !person.walking && !person.readyAt) {
       const note = hasNote(person.id),
-        spoke = (note || chatty(t)) && speakUp(person, t, 0);
-      person.readyAt = t + (note ? 6000 : inRush() ? 300 : spoke ? 1100 : 550);
+        spoke = (note || person.flowers || chatty(t)) && speakUp(person, t, 0);
+      person.readyAt = t + (note ? 6000 : person.flowers ? 2400 : inRush() ? 300 : spoke ? 1100 : 550);
     }
   });
   const first = waiting[0];
@@ -104,7 +104,7 @@ function updateGuests(t, dt) {
     const payment = serveOne();
     if (payment) {
       waiting.shift();
-      const served = { ...first, drink: theirDrink(first.id, payment.drink), time: t, from: first.x };
+      const served = { ...first, flowers: 0, drink: theirDrink(first.id, payment.drink), time: t, from: first.x };
       leaving.push(served);
       if (first.id === 26 && !isNamed(26)) takePhoto(waiting.map((p) => p.id));
       if (first.id === 0 && save.staff && !isNamed(0)) hearts((first.x + 15) / 2, 190, 2);
@@ -112,6 +112,7 @@ function updateGuests(t, dt) {
       if (first.id === "critic") takeGift(first.x, 200, "Five stars!");
       else if (partyFor(first.id) && giftOpen("birthday")) takeGift(first.x, 200, "Happy birthday!");
       sale(payment, first.x);
+      if (first.flowers) giveFlowers(first);
     }
   }
   leaving.forEach((person, i) => {
@@ -152,7 +153,7 @@ function sale({ paid }, x) {
   if (home || menu || (panel && panel !== "Upgrade")) return;
   // The amount shows under the total; over their head there would be words.
   gained(paid);
-  tossCoin(x, guestY() - 40);
+  if (!someoneTalks(performance.now())) tossCoin(x, guestY() - 40);
   if (panel || inRush()) return;
   sfx.sale();
 }
@@ -168,7 +169,7 @@ function queue(t) {
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
       mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock, brolly: brollyStage(person), party: partyFor(person.id) });
+    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person), party: partyFor(person.id) });
   });
   // What the next guest would like.
   const first = waiting[0];

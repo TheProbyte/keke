@@ -71,6 +71,7 @@ function specialGuest() {
   const here = [...waiting, ...leaving].map((p) => p.id);
   // Kade has something to say today, whatever else is going on.
   if (hasNote(3) && !here.includes(3)) return 3;
+  if (flowersDue() && !inRush() && lastGuest !== 3 && !here.includes(3)) return 3;
   if (giftOpen("critic") && !here.includes("critic")) return "critic";
   if (giftOpen("birthday") && !here.includes(todayPlan().who)) return todayPlan().who;
   return null;

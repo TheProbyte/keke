@@ -588,7 +588,7 @@ function brollyTop(m, stage, color, trim) {
   m.next().limb(cx, lean(0) - tall, 0.8, cx, lean(0) - tall - 3, 0.6, "#c3a27e");
 }
 // mode: walk, idle, look, order, happy, sip
-function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0, party = false } = {}) {
+function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0, party = false, flowers = 0 } = {}) {
   c.save();
   c.translate(Math.round(x), Math.round(y));
   const look = lookOf(id),
@@ -636,6 +636,13 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     const color = drinkColors[stations.findIndex((s) => s[1] === holding)] || "#b9693e",
       hand = mode === "walk" ? near : "handR";
     pose.after = (m, p, by) => cupInHand(m, p[hand][0], p[hand][1] + by + 1, color);
+  }
+  // Flowers are carried at his side, where they don't hide his face.
+  if (flowers) {
+    slot += "f" + flowers;
+    const side = mode === "walk" ? way : 1;
+    pose[mode === "walk" ? near : "handR"] = [side * 11, -13];
+    pose.after = (m, p, by) => wrapped(m, side * 12, by - 15, flowers - 1, side);
   }
   if (party) {
     slot += "p";
@@ -886,6 +893,11 @@ const lulu = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0,
 // PICKUP and ORDER signs indoors.
 const dogRange = () => (inside() ? [-11, 11] : [save.staff > 1 ? -20 : -34, -4]);
 function moveDog(dt, s) {
+  if (chase.on) {
+    const spot = [dogRange()[0] + 6, inside() ? 220 : 226];
+    if (running(spot, dt)) return void Object.assign(lulu, { x: chase.x, y: chase.y, mood: "walk" });
+    Object.assign(lulu, { x: spot[0], to: spot[0], y: spot[1], mood: "sit", until: s + 5 });
+  }
   const [from, to] = dogRange();
   lulu.x = Math.max(from, Math.min(to, lulu.x));
   lulu.to = Math.max(from, Math.min(to, lulu.to));
