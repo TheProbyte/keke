@@ -590,7 +590,7 @@ function brollyTop(m, stage, color, trim) {
 // mode: walk, idle, look, order, happy, sip
 function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0, party = false, flowers = 0 } = {}) {
   c.save();
-  c.translate(Math.round(x), Math.round(y));
+  c.translate(snap(x), snap(y));
   const look = lookOf(id),
     n = +id || 0,
     blink = (seconds + n * 0.7) % 3.7 < 0.14;
@@ -598,8 +598,8 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   const near = way < 0 ? "handR" : "handL";
   let pose, slot;
   if (mode === "walk") {
-    const f = ((Math.floor(k * 8) % 8) + 8) % 8;
-    pose = walkPose(f / 8, way);
+    const f = ((Math.floor(k * 16) % 16) + 16) % 16;
+    pose = walkPose(f / 16, way);
     // A cup travels level in front of them, with a sip on the way.
     const sipping = holding && k % 4 > 1.6 && k % 4 < 2.5;
     if (holding) pose[near] = sipping ? [way * 9, -23] : [way * (brolly ? 6 : 9), brolly ? -12.5 : -14.5];
@@ -608,11 +608,11 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   } else if (mode === "happy") {
     // Dip, hop with the cup held high, land soft.
     const f = Math.min(7, Math.floor(k * 8)),
-      jump = [0, 0, 4, 7, 7, 4, 0, 0][f],
+      jump = 7.4 * Math.sin(Math.PI * Math.max(0, Math.min(1, (k - 0.22) / 0.54))),
       dip = [1, 2, 0, 0, 0, 0, 2, 1][f],
       up = [-22, -20, -31, -34, -34, -32, -27, -24][f];
-    pose = { ...rest, eyes: "happy", mouth: "open", bob: dip, head: f === 6 ? 1 : 0, sway: [0, 0, -1, 0, 1, 1, 0, 0][f], handL: [-13 - (f > 1 && f < 6 ? 1 : 0), up + 5], handR: [13 + (f > 1 && f < 6 ? 2 : 0), up], footL: [jump ? -5 : -4, 0], footR: [jump ? 5 : 4, 0] };
-    c.translate(0, -jump);
+    pose = { ...rest, eyes: "happy", mouth: "open", bob: dip, head: f === 6 ? 1 : 0, sway: [0, 0, -1, 0, 1, 1, 0, 0][f], handL: [-13 - (f > 1 && f < 6 ? 1 : 0), up + 5], handR: [13 + (f > 1 && f < 6 ? 2 : 0), up], footL: [f > 1 && f < 6 ? -5 : -4, 0], footR: [f > 1 && f < 6 ? 5 : 4, 0] };
+    c.translate(0, -snap(jump));
     slot = "h" + f;
   } else if (mode === "order") {
     const f = Math.floor(k * 4) % 4;
@@ -678,7 +678,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   pose.k = k;
   sunShadow(0, 0, 20, 14);
   // Everyone bounds along on the Moon.
-  if (save.place === 4 && mode === "walk") c.translate(0, -Math.round(Math.abs(Math.sin(k * Math.PI)) * 9));
+  if (save.place === 4 && mode === "walk") c.translate(0, -snap(Math.abs(Math.sin(k * Math.PI)) * 9));
   stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
   if (holding && hot(holding) && mode === "walk" && pose[near][1] > -20) wisp(pose[near][0], pose[near][1] - 8, seconds, 11);
@@ -893,7 +893,7 @@ const lulu = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0,
 // PICKUP and ORDER signs indoors.
 const dogRange = () => (inside() ? [-11, 11] : [save.staff > 1 ? -20 : -34, -4]);
 function moveDog(dt, s) {
-  if (chase.on) {
+  if (chase.on && !chase.view) {
     const spot = [dogRange()[0] + 6, inside() ? 220 : 226];
     if (running(spot, dt)) return void Object.assign(lulu, { x: chase.x, y: chase.y, mood: "walk" });
     Object.assign(lulu, { x: spot[0], to: spot[0], y: spot[1], mood: "sit", until: s + 5 });
@@ -989,9 +989,9 @@ function dogModel(m, mood, f, happy, fur = lulusFur, sweater = sweaters[save.coa
 function dog(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
   if (!lulu.inBed) sunShadow(x, y, 19, 7);
   const happy = lulu.hop > 0,
-    f = mood === "walk" ? Math.floor(stride * 8) & 7 : Math.floor(s * (mood === "wash" ? 6 : 3)) & 7;
+    f = mood === "walk" ? (Math.floor(stride * 16) & 15) / 2 : Math.floor(s * (mood === "wash" ? 6 : 3)) & 7;
   c.save();
-  c.translate(Math.round(x), Math.round(y - Math.sin(lulu.hop * Math.PI) * 9));
+  c.translate(snap(x), snap(y - Math.sin(lulu.hop * Math.PI) * 9));
   c.scale(face, 1);
   stamp(["dog", save.coat, mood, f, happy].join(), 0, 0, [-20, -34, 44, 37], (m) => dogModel(m, mood, f, happy));
   c.restore();

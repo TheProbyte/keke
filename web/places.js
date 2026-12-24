@@ -677,7 +677,10 @@ function townLife(s) {
     for (let i = -1; i < 2; i++) r(x + i * 6, y + 1, 2, 1, Math.sin(s * 6 + i * 2) > 0 ? "#ffd649" : "#ff7f8f");
   }
 }
-function gull(x, y, s) {
+function gull(X, Y, s) {
+  afloat(X, Y, () => gullAt(0, 0, s));
+}
+function gullAt(x, y, s) {
   const up = Math.round(Math.sin(s * 6) * 2);
   r(x - 1, y, 3, 1, "#ffffff");
   for (const d of [-1, 1]) {
@@ -685,7 +688,10 @@ function gull(x, y, s) {
     r(x + d * 5 - 1, y - 1 - up, 2, 1, "#5b6478");
   }
 }
-function butterfly(x, y, s, color) {
+function butterfly(X, Y, s, color) {
+  afloat(X, Y, () => butterflyAt(0, 0, s, color));
+}
+function butterflyAt(x, y, s, color) {
   const w = Math.abs(Math.sin(s * 11)) > 0.5 ? 3 : 1;
   r(x - w, y - 2, w, 3, color);
   r(x + 1, y - 2, w, 3, color);
@@ -701,7 +707,7 @@ function weather(s) {
       const size = i % 4 ? 1 : 2,
         y = (s * (14 + (i % 6) * 4) + i * 41) % (H * 0.86),
         x = ((i * 67 + Math.sin(s * 0.8 + i) * 12 + s * 4 + W * 4) % W) - L;
-      r(x, y, size, size, "#ffffff");
+      flake(x, y, size, size, "#ffffff");
     }
   if (raining()) {
     const into = (Date.now() / 1000) % 430 - rainFrom(),
@@ -711,7 +717,7 @@ function weather(s) {
     for (let i = 0; i < 60; i++) {
       const y = (s * (240 + (i % 7) * 22) + i * 83) % (H + 20),
         x = ((i * 59 - y * 0.16 + W * 9) % W) - L;
-      r(x, y, 1, 6, "#d5ecff99");
+      flake(x, y, 1, 6, "#d5ecff99");
     }
     for (let i = 0; i < 22; i++) {
       const k = (s * 2.2 + i * 0.37) % 1,

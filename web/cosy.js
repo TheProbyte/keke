@@ -66,16 +66,15 @@ function giveFlowers(person) {
 
 // ---- Lulu won't be left behind. Whenever the view slides over, she comes running
 // in after it.
-const chase = { on: false, x: 0, y: 0, wait: 0 };
-function luluFollows(way) {
-  const [x, y] = home ? [0, 268] : [0, 232];
-  Object.assign(chase, { on: true, x: -way * (W / 2 + 16), y, wait: 0.3 });
-  lulu.stride = x;
-  if (!home) Object.assign(lulu, { inBed: false, tired: false, mood: "sit" });
+const chase = { on: false, view: true, x: 0, y: 0, wait: 0 };
+function luluFollows(there, way) {
+  Object.assign(chase, { on: true, view: there, x: -way * (W / 2 + 16), y: there ? 268 : 232, wait: 0.34 });
+  lulu.stride = 0;
+  if (!there) Object.assign(lulu, { inBed: false, tired: false, mood: "sit" });
 }
 // Runs her towards a spot. True while she is still on her way.
 function running([tx, ty], dt) {
-  if (!chase.on) return false;
+  if (!chase.on || chase.view !== home) return false;
   if ((chase.wait -= dt) > 0) return true;
   const d = tx - chase.x,
     go = Math.min(Math.abs(d), dt * 74);

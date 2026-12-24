@@ -65,6 +65,7 @@ function updateGuests(t, dt) {
     const id = nextGuest();
     if (id !== null) {
       waiting.push({ id, x: door, stride: 0, readyAt: 0, brolly: raining() ? 1 : 0, flowers: id === 3 && flowersDue() ? 1 + Math.floor(Math.random() * bunches.length) : 0 });
+      guestAhead(id);
       if (!home && !menu) sfx.bell();
     }
     nextArrival = t + (withPartner() ? 900 : inRush() ? 2200 : 4200);
@@ -106,6 +107,7 @@ function updateGuests(t, dt) {
       waiting.shift();
       const served = { ...first, flowers: 0, drink: theirDrink(first.id, payment.drink), time: t, from: first.x };
       leaving.push(served);
+      guestAhead(first.id, { holding: served.drink });
       if (first.id === 26 && !isNamed(26)) takePhoto(waiting.map((p) => p.id));
       if (first.id === 0 && save.staff && !isNamed(0)) hearts((first.x + 15) / 2, 190, 2);
       welcomeGuest(first.id);

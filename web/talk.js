@@ -121,7 +121,8 @@ const photoCache = new Map();
 function photoPicture(photo) {
   const id = JSON.stringify(photo);
   if (photoCache.has(id)) return photoCache.get(id);
-  const keep = [c, save.place, save.sky, save.open, shadeNow],
+  const glassBefore = panes,
+    keep = [c, save.place, save.sky, save.open, shadeNow],
     crop = document.createElement("canvas");
   Object.assign(save, { place: photo.place, sky: photo.sky });
   // The town behind them, then everyone lined up and happy.
@@ -145,6 +146,7 @@ function photoPicture(photo) {
     else guest(who, x, 80, "happy", 0.5, { seconds: 1.5 });
   });
   [c, save.place, save.sky, save.open, shadeNow] = keep;
+  panes = glassBefore;
   const url = crop.toDataURL();
   photoCache.set(id, url);
   return url;

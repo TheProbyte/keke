@@ -12,7 +12,6 @@ function persist() {
 }
 
 // ---- Painting
-const layers = { back: document.createElement("canvas"), front: document.createElement("canvas"), oldBack: null, oldFront: null, fade: 0, seen: "" };
 function resize() {
   H = Math.min(410, Math.max(390, Math.floor((182 * innerHeight) / innerWidth)));
   W = Math.ceil((innerWidth * H) / innerHeight);
@@ -32,14 +31,19 @@ function resize() {
     outputHeight = H * zoom;
   }
   unit = outputWidth / W / devicePixelRatio;
+  // The art keeps its big pixels, but things that move may stop between them.
+  fine = coarse ? 1 : zoom > 4 && zoom % 2 === 0 ? zoom / 2 : Math.max(1, Math.min(7, zoom));
   for (const canvas of [frame, fxFrame]) {
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = W * fine;
+    canvas.height = H * fine;
     const g = canvas.getContext("2d");
+    g.scale(fine, fine);
     g.translate(Math.floor(W / 2), 0);
     g.imageSmoothingEnabled = false;
   }
   logo();
+  measureFloor();
+  pages[!home].seen = "";
   paintLayers(false);
 }
 const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), home && roomKey()].join();
@@ -74,6 +78,7 @@ function stampLayer(name, old) {
   c.drawImage(layers[name], left, 0);
   c.globalAlpha = 1;
 }
+const lightNow = () => (home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place < 4 && phase() !== "day" ? phase() : "");
 function paint(t, dt) {
   const s = t / 1000,
     inShop = inside() && !menu && !home;
@@ -92,8 +97,7 @@ function paint(t, dt) {
     return;
   }
   // The Moon is lit the same all day.
-  if (inShop) shadeNow = phase() === "night" ? "inside" : "";
-  else if (save.place < 4 && phase() !== "day") shadeNow = phase();
+  shadeNow = lightNow();
   if (inShop) originFrame(s, t);
   else {
     townLife(s);
@@ -128,40 +132,6 @@ function paintRush() {
   r(-W, 0, W * 2, H, "#ffb02e18");
   if (Math.random() < 0.05) add("spark", spread(W / 2), 150 + spread(60), { vy: -14, life: 0.9, color: "#ffe9a0" });
 }
-// Going home and back slides the two places past each other.
-let glide = null;
-function goHome(there, way = there ? 1 : -1) {
-  if (home === there) return;
-  if (!calm) {
-    const old = document.createElement("canvas");
-    old.width = W;
-    old.height = H;
-    old.getContext("2d").drawImage(frame, 0, 0);
-    glide = { old, way, at: performance.now() };
-  }
-  bits = [];
-  home = there;
-  if (home) comeHome();
-  page();
-  paintLayers();
-  if (!calm) luluFollows(way);
-}
-function draw(t, dt) {
-  paint(t, dt);
-  const screen = scene.getContext("2d"),
-    k = glide ? Math.min(1, (performance.now() - glide.at) / 340) : 1;
-  if (k < 1) {
-    const past = 1 - (1 - k) ** 3,
-      at = Math.round(past * W) * (outputWidth / W) * glide.way;
-    screen.drawImage(glide.old, -at, 0, outputWidth, outputHeight);
-    screen.drawImage(frame, outputWidth * glide.way - at, 0, outputWidth, outputHeight);
-  } else {
-    glide = null;
-    screen.drawImage(frame, 0, 0, outputWidth, outputHeight);
-  }
-  paintFx(t);
-}
-
 // ---- Updates. The Android shell looks for one and calls updateReady; the player
 // decides when to download it.
 let newVersion = "",
@@ -189,7 +159,15 @@ function showUpdate() {
 }
 
 // ---- Screens
-function page() {
+// Where the buttons begin, in game pixels. Asking the browser is slow, so not each frame.
+let floorLine = 330;
+function measureFloor() {
+  const f = $("footer");
+  floorLine = (f.offsetTop || innerHeight) / unit;
+}
+// quick: only the page changes, nothing on it, so what is painted already still holds.
+function page(quick) {
+  layers = pages[home];
   waveAt = arrivedAt = performance.now();
   closePanel();
   document.body.className = menu ? "menu" : home ? "home" : "play";
@@ -223,7 +201,8 @@ function page() {
     );
   } else dock();
   showUpdate();
-  resize();
+  if (!quick) resize();
+  else if (layers.seen !== layerKey()) paintLayers(false);
   hudNow();
 }
 // The bottom bar holds only what you've met so far.
@@ -253,7 +232,7 @@ function dock() {
     const b = button(icon(name) + "<span>" + name + "</span><i hidden></i>", () => {
       if (name === "Home") {
         goHome(true);
-        if (!stat("swipes") && homecomings < 3) notice("You can swipe sideways to go home and back");
+        if (!stat("swipes") && homecomings < 3 && !calm) notice("You can swipe sideways to go home and back");
       } else if (panel === name) closePanel();
       else openPanel(name);
     }, id === arrived ? "fresh" : "");
@@ -320,6 +299,7 @@ function badge(id, n) {
   setText(el, String(n));
 }
 function hudNow() {
+  measureFloor();
   setText($("#dream span"), String(save.dp));
   $("#beans").hidden = !save.allBeans;
   setText($("#beans span"), String(save.beans));
@@ -389,26 +369,35 @@ function rollCash(dt) {
 }
 
 // ---- Input
-let swipe = null;
+let touch = null;
 scene.onpointermove = (e) => {
-  if (!swipe || panel || menu || pouring || latte || !unlocked("home")) return;
-  const dx = e.clientX - swipe.x,
-    dy = e.clientY - swipe.y;
-  if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.7 || performance.now() - swipe.at > 700) return;
-  swipe = null;
-  count("swipes");
-  sfx.whoosh();
-  goHome(!home, dx < 0 ? 1 : -1);
+  if (slide?.held) return dragSlide(e.clientX);
+  if (!touch || slide || panel || menu || pouring || latte || !unlocked("home")) return;
+  const dx = e.clientX - touch.x,
+    dy = e.clientY - touch.y;
+  if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  // From here on the page is under the finger.
+  touch = null;
+  beginSlide();
+  catchSlide(e.clientX);
 };
-scene.onpointerup = () => {
-  if (swipe && home && !panel) tapRoom(...toScene(swipe.x, swipe.y));
-  swipe = null;
+scene.onpointerup = (e) => {
+  if (slide?.held) {
+    dragSlide(e.clientX);
+    release();
+  } else if (touch && home && !panel) tapRoom(...toScene(touch.x, touch.y));
+  touch = null;
 };
-scene.onpointercancel = () => (swipe = null);
+scene.onpointercancel = () => {
+  if (slide?.held) release();
+  touch = null;
+};
 scene.onpointerdown = (e) => {
   if (menu || (panel && panel !== "Upgrade")) return;
   startAudio();
-  swipe = { x: e.clientX, y: e.clientY, at: performance.now() };
+  if (e.isPrimary !== false && e.pointerId !== undefined) scene.setPointerCapture?.(e.pointerId);
+  if (slide) return catchSlide(e.clientX);
+  touch = { x: e.clientX, y: e.clientY };
   // At home a tap waits for the finger to lift, in case it turns into a swipe.
   if (home) return;
   const [x, y] = toScene(e.clientX, e.clientY);
@@ -433,14 +422,8 @@ $("#today").onclick = () => !menu && openPanel("Today");
 $("#dream").onclick = () => !menu && openPanel(home ? "Furnish" : "Goals");
 $("#beans").onclick = () => !menu && openPanel("Travel");
 document.addEventListener("dragstart", (e) => e.preventDefault());
-let grab;
-$("#handle").onpointerdown = (e) => {
-  grab = e.clientY;
-  e.target.setPointerCapture(e.pointerId);
-};
-$("#handle").onpointerup = (e) => {
-  if (e.clientY - grab > 40) closePanel();
-};
+sheetGrip($("#handle"));
+sheetGrip($("h2"));
 document.addEventListener("click", (e) => {
   startAudio();
   if (e.target.closest("nav, #gear, article > button, .play")) sfx.click();
@@ -506,11 +489,14 @@ window.onpagehide = sleep;
 window.onpageshow = wake;
 
 let last = 0,
+  lastTick = 0,
   lastHud = 0;
 function loop(t) {
   requestAnimationFrame(loop);
-  if (document.hidden || t - last < 14) return;
-  const dt = Math.min(0.1, (t - last) / 1000);
+  if (document.hidden || t - last < 3 || restThisFrame(t - lastTick)) return void (lastTick = t);
+  lastTick = t;
+  const began = performance.now(),
+    dt = Math.min(0.1, (t - last) / 1000);
   last = t;
   moveBits(dt);
   if (!menu) {
@@ -529,6 +515,7 @@ function loop(t) {
     if (performance.now() - lastSave > 4000) persist();
   }
   draw(t, dt);
+  workAhead(performance.now() - began);
 }
 $("#today").insertAdjacentHTML("afterbegin", icon("day"));
 $("#cash").insertAdjacentHTML("afterbegin", icon("coin"));

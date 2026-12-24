@@ -101,7 +101,7 @@ function showPour() {
   setText(el.querySelector("b"), wash ? "Washing up" : n ? (n >= rounds.length ? "Keep ×4" : "Risk it: ×" + pourMult(n + 1)) : "Hold to pour");
   setText(el.querySelector("small"), wash ? "Ready in " + wash + "s" : n ? "or lose ×" + pourMult(n) : "Sales ×" + pourMult(1));
 }
-const cupSpot = () => [0, Math.min(H - 60, $("footer").getBoundingClientRect().top / unit - 47)];
+const cupSpot = () => [0, Math.min(H - 60, floorLine - 47)];
 function paintPour() {
   if (pouring && elapsed() > 1.02) stopPour(pouring.id);
   if (!pouring && !latte) return;

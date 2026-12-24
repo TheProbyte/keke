@@ -6,7 +6,7 @@ const nudged = {};
 const nudge = (id) => void (nudged[id] = performance.now());
 function hopOf(id, high = 3) {
   const k = (performance.now() - (nudged[id] ?? -1e9)) / 430;
-  return k > 1 ? 0 : k < 0.18 ? 1 : -Math.round(Math.sin(((k - 0.18) / 0.82) * Math.PI) * high);
+  return k > 1 ? 0 : k < 0.18 ? Math.sin((k / 0.18) * Math.PI) * 1.2 : -Math.sin(((k - 0.18) / 0.82) * Math.PI) * high;
 }
 // Where a machine stands right now, or nothing if it isn't on show.
 function machineSpot(i) {

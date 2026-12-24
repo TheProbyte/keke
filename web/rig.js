@@ -229,10 +229,11 @@ function stamp(id, x, y, area, build, options) {
   area = area.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));
   let img = models.get(id);
   if (!img) {
-    if (models.size > 900) models.clear();
+    // Forget the oldest few, never everything at once.
+    if (models.size > 1800) for (const old of [...models.keys()].slice(0, 150)) models.delete(old);
     const m = new Model();
     build(m);
     models.set(id, (img = m.render(area, options)));
   }
-  c.drawImage(inShade(img), Math.round(x) + area[0], Math.round(y) + area[1]);
+  c.drawImage(inShade(img), snap(x) + area[0], snap(y) + area[1]);
 }

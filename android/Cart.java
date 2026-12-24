@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -26,7 +27,22 @@ public class Cart extends Activity {
             window.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(window);
         }
+        if (Build.VERSION.SDK_INT >= 23) fastest();
         open();
+    }
+
+    // Many phones keep apps at 60 frames a second unless one asks for more.
+    @SuppressWarnings("deprecation")
+    private void fastest() {
+        Display screen = getWindowManager().getDefaultDisplay();
+        Display.Mode now = screen.getMode(), best = now;
+        for (Display.Mode mode : screen.getSupportedModes())
+            if (mode.getPhysicalWidth() == now.getPhysicalWidth()
+                    && mode.getPhysicalHeight() == now.getPhysicalHeight()
+                    && mode.getRefreshRate() > best.getRefreshRate()) best = mode;
+        WindowManager.LayoutParams window = getWindow().getAttributes();
+        window.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(window);
     }
 
     private void open() {

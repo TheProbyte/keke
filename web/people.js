@@ -35,17 +35,19 @@ function unpackPeople(code) {
 }
 // ---- Things they say, in a bubble over their head for a moment
 // The bubble is a small label over the scene. Each frame says who is talking.
-let talking = null;
+let talking = null,
+  sayHalf = 0;
 const talkBubble = (x, y, text) => (talking = [x, y, text]);
 function showTalk() {
   const el = $("#say"),
-    now = panel || menu ? null : talking;
+    now = panel || menu || slide ? null : talking;
   talking = null;
   if (el.hidden === !!now) el.hidden = !now;
   if (!now) return;
-  setText(el, now[2]);
-  const [x, y] = toClient(now[0], now[1]),
-    half = el.offsetWidth / 2 + 6;
-  el.style.left = Math.round(Math.max(half, Math.min(innerWidth - half, x))) + "px";
-  el.style.top = Math.round(y) + "px";
+  if (el.dataset.text !== now[2]) {
+    setText(el, (el.dataset.text = now[2]));
+    sayHalf = el.offsetWidth / 2 + 6;
+  }
+  const [x, y] = toClient(now[0], now[1]);
+  el.style.transform = "translate3d(" + Math.max(sayHalf, Math.min(innerWidth - sayHalf, x)).toFixed(1) + "px," + y.toFixed(1) + "px,0) translate(-50%,-100%)";
 }

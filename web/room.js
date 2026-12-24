@@ -284,13 +284,13 @@ function paintMove(now) {
   if (!models.has("piece" + i)) piece(i, x, y);
   const img = models.get("piece" + i);
   if (kind === "squash") {
-    const tall = Math.round(h * (1 - beat * much)),
-      wide = Math.round(w * (1 + beat * much * 0.18));
-    c.drawImage(img, X - Math.round((wide - w) / 2), Y + h - tall, wide, tall);
-  } else if (kind === "rattle") c.drawImage(img, X + Math.round(Math.sin(k * 60) * calmDown * much), Y);
+    const tall = snap(h * (1 - beat * much)),
+      wide = snap(w * (1 + beat * much * 0.18));
+    c.drawImage(img, X - snap((wide - w) / 2), Y + h - tall, wide, tall);
+  } else if (kind === "rattle") c.drawImage(img, X + snap(Math.sin(k * 60) * calmDown * much), Y);
   else for (let j = 0; j < h; j++) {
     const lever = kind === "swing" ? j / h : 1 - j / h;
-    c.drawImage(img, 0, j, w, 1, X + Math.round(beat * much * lever), Y + j, w, 1);
+    c.drawImage(img, 0, j, w, 1, X + snap(beat * much * lever), Y + j, w, 1);
   }
   c.drawImage(roomMove.over, left, 0);
   roomLight();
@@ -360,7 +360,7 @@ let waveAt = -1e4;
 function paintRoom(s, dt) {
   const now = performance.now(),
     lit = has(0) && lampOn,
-    footer = $("footer").getBoundingClientRect().top / unit;
+    footer = floorLine;
   shadeNow = lampOn ? "room" : "roomDark";
   paintMove(now);
   shadeNow = lampOn ? "room" : "roomDark";
@@ -491,7 +491,7 @@ const roomDog = () => (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : ha
 // What a tap does. Every piece answers with a hop and its own sound.
 function tapRoom(x, y) {
   const now = performance.now(),
-    [cx, cy] = chase.on ? [chase.x, chase.y] : roomDog();
+    [cx, cy] = chase.on && chase.view ? [chase.x, chase.y] : roomDog();
   if (Math.abs(x - cx) < 14 && y > cy - 24 && y < cy + 6) {
     lulu.hop = 1;
     hearts(cx, cy - 16, 3);

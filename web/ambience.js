@@ -153,7 +153,7 @@ function drifting(s) {
     const y = (s * (11 + (i % 5) * 3) * slow + i * 47) % (H * 0.84),
       x = ((i * 53 + wind * (0.7 + (i % 3) * 0.3) + Math.sin(s * 1.1 + i * 2) * 11 + W * 9) % (W + 12)) - W / 2 - 6,
       color = colors[i % colors.length];
-    speck(kind, Math.round(x), Math.round(y), Math.floor(s * 2.2 + i * 1.7 + Math.sin(s + i)), phase() === "night" ? shade(color, 2) : color);
+    afloat(x, y, () => speck(kind, 0, 0, Math.floor(s * 2.2 + i * 1.7 + Math.sin(s + i)), phase() === "night" ? shade(color, 2) : color));
   }
 }
 // Baked into the ground. Kept off the middle, where people stand.

@@ -85,9 +85,24 @@ button {
   padding: 7px 12px 10px;
   min-height: 46px;
 }
-button:active:enabled {
-  transform: translateY(2px);
-  filter: brightness(1.05);
+button {
+  transition: transform 0.18s cubic-bezier(0.2, 1.9, 0.4, 1);
+}
+button.down {
+  transform: translateY(2px) scale(0.965);
+  transition-duration: 0.03s;
+}
+header,
+#side,
+footer {
+  backface-visibility: hidden;
+}
+#shade.leaving {
+  pointer-events: none;
+}
+#shade.leaving section {
+  pointer-events: none;
+  animation: none;
 }
 button:disabled {
   cursor: auto;
@@ -598,9 +613,6 @@ footer {
   color: #84412c;
   font: 700 12.5px/1.2 Round;
 }
-#pour:active {
-  filter: brightness(0.94);
-}
 nav {
   display: grid;
   grid-auto-flow: column;
@@ -697,6 +709,7 @@ section {
   min-height: 40px;
 }
 h2 {
+  touch-action: none;
   font: 700 27px/1.1 Pixel;
   font-variant-ligatures: none;
   text-align: center;
@@ -1181,7 +1194,8 @@ aside.show {
   text-align: center;
   text-wrap: balance;
   pointer-events: none;
-  transform: translate(-50%, -100%);
+  top: 0;
+  left: 0;
   animation: say 0.18s ease-out;
 }
 @keyframes say {
@@ -1292,8 +1306,7 @@ aside.show {
 }
 @keyframes throb {
   to {
-    filter: brightness(1.13);
-    scale: 1.02;
+    scale: 1.03;
   }
 }
 @keyframes breathe {

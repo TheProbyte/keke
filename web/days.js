@@ -162,8 +162,7 @@ function paintRainbow() {
 // ---- Visitors with nothing to do with the queue
 // They sit in front on tall screens and beside the stand on short ones.
 function visitorSpot() {
-  const floor = $("footer").getBoundingClientRect().top / unit;
-  return floor > 288 ? [-58, Math.min(300, Math.round(floor) - 8)] : [propSpot[0] - 6, 236];
+  return floorLine > 288 ? [-58, Math.min(300, Math.round(floorLine) - 8)] : [propSpot[0] - 6, 236];
 }
 // Meghan, with a microphone on a stand.
 function singer(x, y, s) {
@@ -227,7 +226,7 @@ function snowfall(s) {
     const size = i % 4 ? 1 : 2,
       y = (s * (12 + (i % 5) * 4) + i * 41) % (H * 0.86),
       x = ((i * 67 + Math.sin(s * 0.8 + i) * 12 + W * 4) % W) - W / 2;
-    r(x, y, size, size, "#ffffff");
+    flake(x, y, size, size, "#ffffff");
   }
 }
 // A tap near a visitor counts as a pet.

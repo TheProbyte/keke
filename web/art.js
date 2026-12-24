@@ -4,7 +4,12 @@ const scene = document.querySelector("#scene"),
   fx = document.querySelector("#fx"),
   frame = document.createElement("canvas"),
   ctx = frame.getContext("2d");
+ctx.live = true;
 let outputWidth, outputHeight;
+// Drawn pixels per game pixel. Baked pictures stay on whole ones; live things may
+// stop in between, which is what makes slow movement smooth.
+let fine = 1;
+const snap = (v) => (c.live ? Math.round(v * fine) / fine : Math.round(v));
 let c = ctx,
   W,
   H,
@@ -22,6 +27,17 @@ const ink = "#482c35",
 function r(x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+// Something drawn from squares that moves as one
+function afloat(x, y, draw) {
+  c.save();
+  c.translate(snap(x), snap(y));
+  draw();
+  c.restore();
+}
+function flake(x, y, w, h, color) {
+  c.fillStyle = color;
+  c.fillRect(snap(x), snap(y), w, h);
 }
 function line(x, y, X, Y, color, b = 1) {
   let n = Math.max(Math.abs(X - x), Math.abs(Y - y), 1);
@@ -73,7 +89,7 @@ function cached(id, x, y, [left, top, w, h], paint) {
     c = before;
     stamps.set(id, img);
   }
-  c.drawImage(img, Math.round(x) + left, Math.round(y) + top);
+  c.drawImage(img, snap(x) + left, snap(y) + top);
 }
 function sparkle(x, y, col, n = 2) {
   r(x - n + 1, y, n * 2 - 1, 1, col);

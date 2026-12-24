@@ -44,8 +44,9 @@ function repeatable(el, action) {
   el.oncontextmenu = (e) => e.preventDefault();
   return el;
 }
-function closePanel() {
-  const paying = panel === "Welcome back";
+function closePanel(from = 0, speed = 0) {
+  const open = !!panel,
+    paying = panel === "Welcome back";
   if (panel) sfx.close();
   panel = "";
   if (paying) {
@@ -57,8 +58,9 @@ function closePanel() {
     persist();
   }
   checks = [];
-  $("#shade").hidden = true;
-  $("#shade").className = "";
+  if (typeof from !== "number") from = speed = 0;
+  if (open && !calm) sheetAway(from, speed);
+  else if (!leaving2) sheetGone();
   document.querySelectorAll("nav .on").forEach((el) => el.classList.remove("on"));
 }
 const sheets = {};
@@ -71,10 +73,12 @@ function openPanel(title) {
   checks = [];
   if (changed) sfx.open();
   const shade = $("#shade");
+  if (leaving2) sheetGone();
   shade.hidden = false;
   shade.className = title === "Upgrade" ? "clear" : "";
   if (changed) {
     const sheet = $("section");
+    sheet.style.transform = sheet.style.transition = "";
     sheet.style.animation = "none";
     void sheet.offsetWidth;
     sheet.style.animation = "";
