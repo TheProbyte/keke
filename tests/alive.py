@@ -30,6 +30,13 @@ with game() as g:
     pair = js("""(()=>{const kept=JSON.stringify(save),seen=new Set();save.place=0;save.visits=Object.fromEntries(regulars.map((_,i)=>[i,30]));for(let i=0;i<400;i++){waiting.length=leaving.length=0;lastGuest=undefined;seen.add(nextGuest())}
         waiting.length=0;lastGuest=6;waiting.push({id:6,x:16,readyAt:1e12});const next=nextGuest();waiting.length=0;save=revive(kept);return [seen.has(43),seen.has(6),next,[...seen].join('/')]})()""")
     assert pair[:3] == [False, True, 43], pair
+    # Papa says hello by her name the first time, at the stand and in the shop, and not only then.
+    for shop in (0, 1):
+        said = js("""(o)=>{const kept=JSON.stringify(save);save.open=o;openShop();nextArrival=1e12;closePanel();delete save.stats.papa;Object.keys(save.boosts).forEach(k=>delete save.boosts[k]);lastChat=performance.now();
+            waiting.push({id:43,x:(o?register:16)+3,stride:0,readyAt:0,brolly:0,flowers:0,patted:true});let t=performance.now();for(let i=0;i<40&&!waiting[0]?.saying;i++)updateGuests(t+=16,.016);
+            const said=waiting[0]?.saying?.text,once=stat('papa');save=revive(kept);openShop();return [said,once]}""", shop)
+        assert said == ["There’s my Punkydoo.", 1], said
+    assert js("lines[43].every(l=>l.filter(x=>x.includes('Punkydoo')).length>1)")
     # Little ones come with a parent, keep up, answer a tap, and never order.
     assert js("kids.every(k=>regulars[k.of]&&k.says.length>1&&k.about) && lookOf(23).baby")
     js("""(()=>{waiting.length=leaving.length=0;save.staff=0;[34,33].forEach((id,i)=>waiting.push({id,x:90+i*34,stride:0,readyAt:0,special:'',brolly:0,flowers:0}));window.far=0;

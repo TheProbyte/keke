@@ -111,13 +111,14 @@ function updateGuests(t, dt) {
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
       if (person.x === register && !person.orderUntil) {
-        person.orderUntil = t + (hasNote(person.id) ? 6000 : person.flowers ? 2400 : inRush() ? 300 : 1200);
-        if (hasNote(person.id) || person.flowers || chatty(t, person.id)) speakUp(person, t, 0);
+        person.orderUntil = t + (hasNote(person.id) ? 6000 : papasHello(person) ? 3500 : person.flowers ? 2400 : inRush() ? 300 : 1200);
+        if (hasNote(person.id) || person.flowers || papasHello(person) || chatty(t, person.id)) speakUp(person, t, 0);
       }
     } else if (!i && !person.walking && !person.readyAt) {
       const note = hasNote(person.id),
-        spoke = (note || person.flowers || chatty(t, person.id)) && speakUp(person, t, 0);
-      person.readyAt = t + (note ? 6000 : person.flowers ? 2400 : inRush() ? 300 : spoke ? 1100 : 550);
+        hello = papasHello(person),
+        spoke = (note || person.flowers || hello || chatty(t, person.id)) && speakUp(person, t, 0);
+      person.readyAt = t + (note ? 6000 : hello ? 3500 : person.flowers ? 2400 : inRush() ? 300 : spoke ? 1100 : 550);
     }
   });
   const first = waiting[0];

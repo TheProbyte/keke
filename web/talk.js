@@ -63,7 +63,7 @@ const lines = {
   40: [["Double shot. In four-four time.", "One coffee, two, three, four!"], ["Ba-dum tss.", "Your counter’s in tune.", "I’m not nervous, it’s a fill.", "She’s like this before coffee, too."]],
   41: [["One for me, a small for Gail.", "Something cozy, please."], ["Gail can’t see over that. I barely can.", "We’re not twins. I’m the tall one.", "She started it."]],
   42: [["Keep the change, honey. All of it.", "Just a small one. And a big tip."], ["You work so hard, sweetheart.", "Put that toward something fun.", "Good coffee deserves it."]],
-  43: [["Just a coffee, sweetheart. No hurry.", "Whatever’s easy for you, hon."], ["Well, hello there, sweetheart.", "Take your time. I like it here.", "You’re doing a wonderful job.", "Nana’s way ahead of me. Always was.", "Sit a minute. It’ll keep."]],
+  43: [["There’s my Punkydoo.", "Just a coffee, Punkydoo. No hurry.", "Whatever’s easy for you, Punkydoo."], ["Well, hello there, Punkydoo.", "Hi, Punkydoo.", "Take your time. I like it here.", "You’re doing a wonderful job, Punkydoo.", "Nana’s way ahead of me. Always was."]],
   44: [["One coffee. I’ve got papers to grade.", "Something warm, please and thank you."], ["Gold star for you.", "No running in line, Terry.", "That foam gets an A-plus.", "I read the whole menu. Twice.", "Best part of my day, right after recess."]],
   santa: [["Ho ho... a large, please. Long night.", "Something warm. It’s cold up there."], ["You’re on the nice list. Top of it.", "Reindeer are parked around the corner.", "Shh. I was never here."]],
   critic: [["Impress me.", "I’ll know in one sip."], ["Hmm. Interesting napkins.", "I’m writing that down."]],
@@ -82,13 +82,17 @@ function lineFor(id, kind) {
 }
 const readingTime = (text) => 1300 + 48 * text.length;
 // kind: 0 when ordering, 1 when tapped.
+// The first time Papa comes in, he says hello by her name.
+const papasHello = (person) => person.id === 43 && !stat("papa") && !home && !menu && !panel;
 function speakUp(person, now, kind = 1) {
-  const text = kind === 0 && person.id === 3 && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : kind === 0 && person.special && Math.random() < 0.7 ? monthlyNamed(person.special)[5][Math.floor(Math.random() * monthlyNamed(person.special)[5].length)] : lineFor(person.id, kind);
+  const hello = papasHello(person),
+    text = hello ? lines[43][0][0] : kind === 0 && person.id === 3 && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : kind === 0 && person.special && Math.random() < 0.7 ? monthlyNamed(person.special)[5][Math.floor(Math.random() * monthlyNamed(person.special)[5].length)] : lineFor(person.id, kind);
   // One voice at a time, and nobody talks over the note.
   if (!text || (text !== noteToday() && [...waiting, ...leaving].some((p) => p.saying?.until > now && p.saying.text === noteToday()))) return false;
   hush();
+  if (hello) count("papa");
   lastChat = now;
-  person.saying = { text, until: now + readingTime(text) + (noteToday() === text ? 4000 : 0) };
+  person.saying = { text, until: now + readingTime(text) + (hello ? 2500 : 0) + (noteToday() === text ? 4000 : 0) };
   return true;
 }
 let lastChat = -1e6;
