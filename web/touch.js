@@ -87,9 +87,9 @@ const waved = { at: -1e9 };
 function touchKeke(x, y) {
   const at = inside() ? 0 : kekeX(),
     now = performance.now();
-  if (Math.abs(x - at) > 11 || !within(x, y, -99, barTop - 42, 198, 40) || now - waved.at < 3000) return;
+  if (Math.abs(x - at) > 11 || !within(x, y, -99, barTop - 42, 198, 40) || now - waved.at < 1200) return;
   waved.at = lastHello = now;
-  hearts(at, barTop - 44, 1);
+  noticed(at, barTop - 26, 3);
   return true;
 }
 function touchWorld(x, y) {

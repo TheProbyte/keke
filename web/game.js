@@ -488,10 +488,16 @@ scene.onpointerdown = (e) => {
   const [x, y] = toScene(e.clientX, e.clientY);
   if (tapBean(x, y)) return;
   // Hellos, pets and playing with things never cost you a tap.
+  const mashing = mashingAt(x, y);
   let answered = helpDig(x, y);
-  if (!answered && !tappingFast()) {
-    if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) answered = petDog() || true;
-    else answered = tapVisitor(x, y) || greetKid(x, y) || greet(x, y) || tapShift(x, y) || tapStaff(x, y) || touchWorld(x, y);
+  if (!answered && !mashing) {
+    if (Math.abs(x - lulu.x) < (personAt(x, y) ? 8 : 14) && Math.abs(y - lulu.y + 12) < 16) {
+      answered = petDog() || true;
+      // Whoever she sits in front of was meant too, maybe.
+      const behind = personAt(x, y);
+      if (behind && !behind.greeted) sayHello(behind);
+    }
+    else answered = tapVisitor(x, y) || greetKid(x, y) || greet(x, y) || tapShift(x, y) || tapStaff(x, y) || (!tappingFast() && touchWorld(x, y));
   }
   tapCart(x, y, answered);
 };

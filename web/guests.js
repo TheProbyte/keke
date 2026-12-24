@@ -104,7 +104,7 @@ function updateGuests(t, dt) {
     }
     if (person.id === 36 && (person.orderUntil || person.readyAt) && !person.hushed) person.hushed = true, lineGoesQuiet(person, t);
     // Everyone has their own pace, but nobody walks through the one in front.
-    const next = Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + elbow : clear));
+    const next = cheering(person) ? person.x : Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + elbow : clear));
     // Steps follow the ground covered, so feet never slide.
     person.stride += (person.x - next) / stepLength;
     person.still = person.x - next > dt * 2 ? 0 : (person.still ?? 1) + dt;
@@ -129,6 +129,7 @@ function updateGuests(t, dt) {
       waiting.shift();
       const served = { ...first, flowers: 0, treat: treatFor(first.id), drink: theirDrink(first.id, payment.drink, first), time: t, from: first.x };
       leaving.push(served);
+      if (cardOf?.person === first) cardOf.person = served;
       guestAhead(first.id, { holding: served.drink, treat: treatFor(first.id) });
       if (first.id === 26) takePhoto(waiting.map((p) => p.id));
       if (first.id === 0 && crewAt("bar")?.id === "hunter" && !onShift()) hearts((first.x + 15) / 2, 190, 2);
@@ -159,12 +160,13 @@ function updateGuests(t, dt) {
     }
     // Nobody overtakes on the way out either.
     const ahead = i ? leaving[i - 1].x + elbow : -1e3,
-      pace = Math.max(0, Math.min(go * paceOf(person.id), person.x - ahead));
+      pace = cheering(person) ? 0 : Math.max(0, Math.min(go * paceOf(person.id), person.x - ahead));
     person.still = pace > dt * 2 ? 0 : (person.still ?? 1) + dt;
     person.x -= pace;
     person.stride += pace / stepLength;
   });
   for (const person of [...waiting, ...leaving]) kidsAlong(person, dt);
+  moveCard();
   while (leaving.length && leaving[0].x < -W / 2 - (leaving[0].kids ? 42 : 24)) leaving.shift();
 }
 function welcomeGuest(id) {
@@ -192,6 +194,7 @@ function sale({ paid }, x) {
   if (!someoneTalks(performance.now())) tossCoin(x, guestY() - 40);
   if (panel || inRush()) return;
 }
+const cheering = (person) => performance.now() - person.cheer < 690;
 const guestY = () => (inside() ? 256 : 252);
 // Those on their way out walk a little nearer to us.
 const farOf = (person) => (person.time === undefined ? 0 : Math.min(12, (person.from - person.x) * 0.2));
@@ -200,15 +203,16 @@ function queue(t) {
     all = kidSprites(t);
   for (const person of leaving) {
     const age = t - person.time,
-      mode = age < 700 ? "happy" : person.still > 0.12 ? "idle" : "walk",
+      cheers = age > 700 && cheering(person),
+      mode = age < 700 || cheers ? "happy" : person.still > 0.12 ? "idle" : "walk",
       with_ = { seconds: guestClock, holding: person.drink, treat: person.treat, brolly: brollyStage(person) };
-    all.push([y + farOf(person), () => guest(person.id, person.x, y + farOf(person), mode, mode === "happy" ? age / 700 : mode === "walk" ? person.stride : guestClock, with_)]);
+    all.push([y + farOf(person), () => guest(person.id, person.x, y + farOf(person), mode, cheers ? Math.max(0, t - person.cheer) / 700 : mode === "happy" ? age / 700 : mode === "walk" ? person.stride : guestClock, with_)]);
   }
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
       // Whoever moves takes steps, and whoever is held up stands still.
       steps = person.still < 0.12,
-      cheers = !steps && t - person.cheer < 690,
+      cheers = !steps && cheering(person),
       mode = steps ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
     all.push([y + (near ? 0 : 3), () => guest(person.id, person.x, y + (near ? 0 : 3), patting(person) && !steps ? "pat" : cheers ? "happy" : mode, steps ? person.stride : cheers ? Math.max(0, t - person.cheer) / 700 : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) })]);
   });
@@ -227,6 +231,13 @@ function queue(t) {
 }
 // A name tag at their feet: that it worked, and how close the next heart is.
 let cardTimer = 0;
+let cardOf = null;
+function moveCard() {
+  const el = cardOf && document.querySelector("#hi");
+  if (!el || slide) return el?.remove(), void (cardOf = null);
+  const half = cardOf.half;
+  el.style.left = Math.max(half, Math.min(innerWidth - half, toClient(cardOf.person.x, 0)[0])).toFixed(1) + "px";
+}
 function helloCard(person, more) {
   document.querySelector("#hi")?.remove();
   clearTimeout(cardTimer);
@@ -251,37 +262,47 @@ function helloCard(person, more) {
     }
   }
   document.body.append(el);
-  const [x, y] = toClient(person.x, guestY() + 7),
-    half = el.offsetWidth / 2 + 8;
-  el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + "px";
+  const y = toClient(0, guestY() + 7)[1];
+  // It goes along with them.
+  cardOf = { person, half: el.offsetWidth / 2 + 8 };
+  moveCard();
   // On a short screen it stops short of the buttons.
   el.style.top = Math.min(y, document.querySelector("footer").getBoundingClientRect().top - el.offsetHeight + 24) + "px";
   cardTimer = setTimeout(() => el.remove(), 2300);
 }
-// Tap someone in line to say hello. Once per visit, it counts as an extra one.
+// Tap anyone in sight to say hello: waiting, walking up or on the way out. Once per visit, it counts as an extra one.
+const personAt = (x, y) => (y < guestY() - 60 || y > guestY() + 14 ? undefined : [...waiting, ...leaving].filter((p) => Math.abs(p.x - x) < 17).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]);
 function greet(x, y) {
-  const person = waiting.find((p) => Math.abs(p.x - x) < 13);
-  if (!person || person.walking || y < guestY() - 56 || y > guestY() + 6) return;
-  const now = performance.now();
+  const person = personAt(x, y);
+  return person && sayHello(person);
+}
+// A ring and a few hearts to both sides: whoever was tapped has noticed.
+function noticed(x, y, n = 5) {
+  ring(x, y, "#ffffff", 24);
+  if (!calm) for (let i = 0; i < n; i++) add("heart", x + (i % 2 ? 9 : -9), y - 4, { vx: (i % 2 ? 1 : -1) * (16 + Math.random() * 16), vy: -16 - Math.random() * 16, life: 1 + Math.random() * 0.3, wait: Math.random() * 0.12 });
+}
+function sayHello(person, talks = true) {
+  const now = performance.now(),
+    here = !atBakery();
+  // They stop for it, then go on their way.
+  person.still = 1;
   // They light up every time, so you know it was them you tapped.
   person.cheer = now;
-  ring(person.x, guestY() - 26, "#ffffff", 24);
+  noticed(person.x, guestY() - 26, person.greeted ? 0 : 5);
   if (person.greeted) {
     // They always have something else to say.
-    if (!(person.saying?.until > now + 400)) speakUp(person, now);
+    if (here && talks && !(person.saying?.until > now + 400)) speakUp(person, now);
     sfx.pop();
     helloCard(person, 0);
     return true;
   }
   person.greeted = true;
   lastHello = now;
-  // Out to both sides, clear of whatever they're saying.
-  speakUp(person, now);
-  if (!calm) for (const k of [-1, 1, -1, 1, 1]) add("heart", person.x + k * 9, guestY() - 30, { vx: k * (16 + Math.random() * 16), vy: -16 - Math.random() * 16, life: 1 + Math.random() * 0.3, wait: Math.random() * 0.12 });
+  if (here && talks) speakUp(person, now);
   sfx.pop();
   buzz(12);
   count("hellos");
-  if (giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
+  if (here && giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
   const more = today() === "sunday" ? 2 : 1;
   if (regulars[person.id]) for (let i = more; i > 0; i--) befriend(person.id);
   helloCard(person, more);

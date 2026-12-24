@@ -93,4 +93,33 @@ with game() as g:
         assert js("(()=>{const a=document.querySelector('#hi'),l=parseFloat(a.style.left),t=parseFloat(a.style.top);return l-a.offsetWidth/2>=0&&l+a.offsetWidth/2<=innerWidth&&t+a.offsetHeight<=document.querySelector('#next').getBoundingClientRect().top})()"), width
     tab.wait_for_timeout(2500)
     assert js("!document.querySelector('#hi')")
+    # Anyone in sight answers: someone walking up, and someone leaving with a cup.
+    js("save.open=1;page();waiting.length=leaving.length=0;waiting.push({id:2,x:80,stride:0,readyAt:0,special:'',brolly:0,flowers:0});leaving.push({id:48,x:-30,from:20,time:performance.now()-3000,stride:0,drink:'Moka',treat:'',brolly:0});window.serveOne=()=>null;0")
+    tab.wait_for_timeout(200)
+    assert js("(()=>{const p=waiting[0],q=leaving[0];return p.x<80&&q.x<-30})()")
+    js("lulu.x=80;lulu.until=1e12;0")
+    for who in ("waiting[0]", "leaving[0]"):
+        x, y = js(f"toClient({who}.x,guestY()-24)")
+        js("combo=0;comboAt=0;0")
+        tab.touchscreen.tap(x, y)
+        tab.wait_for_timeout(60)
+        assert js(f"{who}.greeted && cheering({who}) && !!document.querySelector('#hi')"), who
+        at = js(f"{who}.x")
+        tab.wait_for_timeout(250)
+        assert js(f"{who}.x") == at, "stops for the hello"
+        tab.wait_for_timeout(900)
+        assert js(f"{who}.x") < at, "and then goes on"
+        assert js("!waiting[0].readyAt")
+    # The crew answers every time, and so does whoever is looking around in the bakery.
+    for _ in range(2):
+        js("bits=[];0")
+        assert js("tapStaff(hunterX(),barTop-20) && bits.some(b=>b.kind==='ring')")
+    js("goHome('bakery');0")
+    g.until("atBakery() && !slide")
+    js("Object.assign(browsing,{id:2,x:34,wait:9,out:false,greeted:false,cheer:-1e9});lastTaps=[];0")
+    tab.wait_for_timeout(300)
+    baked = js("save.bakery.n")
+    g.scene(34, 235)
+    tab.wait_for_timeout(200)
+    assert js("browsing.greeted && document.querySelector('#hi').offsetHeight>0") and js("save.bakery.n") > baked
 print("Holding to buy, the bakery's button and hellos passed")

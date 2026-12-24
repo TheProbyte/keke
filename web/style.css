@@ -838,7 +838,6 @@ body:has(#spree) :is(#coach, aside) {
   }
 }
 .home #hi,
-.bakery #hi,
 .pouring #hi,
 #shade:not([hidden]) ~ #hi {
   display: none;

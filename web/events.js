@@ -9,6 +9,16 @@ let combo = 0,
 const rushPace = () => (today() === "rain" ? 2 : 1);
 // From the third quick tap in a row, every tap is coffee: nobody gets a hello by accident.
 const tappingFast = () => !!steady || grooving() || (combo > 2 && performance.now() - comboAt < 650);
+// Quick tapping over and over in one place is only coffee, whoever walks through it.
+// A tap somewhere new is meant for whoever is there, however busy the other fingers are.
+let lastTaps = [];
+function mashingAt(x, y) {
+  const now = performance.now();
+  lastTaps = lastTaps.filter((p) => now - p[2] < 1100);
+  const here = tappingFast() && lastTaps.some((p) => Math.hypot(p[0] - x, p[1] - y) < 26);
+  lastTaps.push([x, y, now]);
+  return here;
+}
 function tapCart(x, y, answered = false) {
   const now = performance.now(),
     gap = now - comboAt;

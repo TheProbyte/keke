@@ -110,24 +110,27 @@ function hush() {
 }
 // Now and then somebody says something while ordering. Never in a rush.
 const chatty = (t, id) => (id !== 35 || Math.random() < 0.4) && !inRush() && !pouring && t - lastChat > (tappingFast() ? 45000 : 28000) && Math.random() < 0.6;
-// The crew answers too, but not to every tap on the counter.
+// The crew answers too.
 const staffTalk = {};
 function tapStaff(x, y) {
   const now = performance.now(),
-    say = (who, rest) => {
+    say = (who, spot, x, y) => {
       const last = staffTalk[who];
-      if (last && now < last.until + rest) return false;
+      nudge(spot);
+      noticed(x, y, 2);
+      sfx.pop();
+      // Let them finish the sentence.
+      if (last && now < last.until - 400) return true;
       const text = lineFor(who, 1);
       hush();
       staffTalk[who] = { text, until: now + readingTime(text) };
-      sfx.pop();
       return true;
     };
   const [dx, dy] = floorSpot(),
     onFloor = crewAt("floor"),
     atBar = crewAt("bar");
-  if (onFloor && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) return say(onFloor.id, 300);
-  if (atBar && Math.abs(x - hunterX()) < 11 && y > barTop - 38 && y < barTop) return say(atBar.id, 9000);
+  if (onFloor && Math.abs(x - dx) < 15 && y > dy - 54 && y < dy + 6) return say(onFloor.id, "floor", dx, dy - 28);
+  if (atBar && Math.abs(x - hunterX()) < 13 && y > barTop - 42 && y < barTop) return say(atBar.id, "bar", hunterX(), barTop - 22);
 }
 function paintStaffTalk(t) {
   const now = performance.now();

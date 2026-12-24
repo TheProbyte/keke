@@ -80,6 +80,7 @@ function tapShift(x, y) {
   if (!onShift() || Math.abs(x - shiftSpot()) > 12 || y < barTop - 42 || y > barTop - 4) return;
   if (!(staffTalk.kade?.until > performance.now())) kadeTalks();
   nudge("kade");
+  noticed(shiftSpot(), barTop - 22, 2);
   sfx.pop();
   return true;
 }

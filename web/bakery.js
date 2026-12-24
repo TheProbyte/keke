@@ -3,7 +3,8 @@
 // economy.js; what they learn adds to all sales.
 const bakeryOpen = () => unlocked("bakery");
 const atBakery = () => home === "bakery";
-const bakers = ["brady", "mikayla", "gabby"];
+const bakers = ["brady", "mikayla", "gabby"],
+  bakerSpots = [["brady", -23], ["mikayla", 18], ["gabby", 63]];
 
 // ---- What comes out of the oven, about 16 by 14 pixels, standing on y = 0
 const bakeArt = [
@@ -176,7 +177,7 @@ function paintBakery(s, dt) {
   c.beginPath();
   c.rect(-W, 60, W * 2, barTop - 58);
   c.clip();
-  for (const [who, x] of [["brady", -23], ["mikayla", 18], ["gabby", 63]]) baker(who, x, s);
+  for (const [who, x] of bakerSpots) baker(who, x, s);
   c.restore();
   // Dough, bowl and the cake they're working on stand on the counter.
   doughOn(s);
@@ -209,7 +210,7 @@ function baker(id, x, s) {
   else pose = { turn: -0.2, eyes: rest_ ? "happy" : "down", head: f % 4 === 2 ? 1 : 0, handL: [-9, -16], handR: [3 + Math.cos(a) * 3, -22 + Math.sin(a)], after: (m, p) => m.next().limb(p.handR[0] + 1, p.handR[1] - 5, 3, p.handR[0] - 2, p.handR[1] + 2, 0.8, "#fff6e6").dot(p.handR[0] - 1, p.handR[1] - 7, 4, 1, solid("#f59ab2")) };
   if (cheer) pose = { ...pose, mouth: "open", eyes: "happy" };
   if (blink && (pose.eyes || "open") === "open") pose.eyes = "shut";
-  litBy(x, () => stamp(["baker", id, f, rest_, cheer, blink].join(), x, barTop + 12, [-34, -64, 66, 66], (m) => figure(m, look, { ...rest, mouth: "smile", ...pose })));
+  litBy(x, () => stamp(["baker", id, f, rest_, cheer, blink].join(), x, barTop + 12 + hopOf(id), [-34, -64, 66, 66], (m) => figure(m, look, { ...rest, mouth: "smile", ...pose })));
 }
 function doughOn(s) {
   const f = Math.floor(s * 6 + 2) % 8,
@@ -237,6 +238,8 @@ function shopper(s, dt) {
   const b = browsing,
     edge = W / 2 + 20;
   if (b.id < 0) {
+    b.greeted = false;
+    b.cheer = -1e9;
     if ((b.wait -= dt) > 0) return;
     const free = Object.keys(save.visits).map(Number).filter((id) => !retired(id) && ![3, 42].includes(id) && id !== driving() && couples[id] === undefined && !kidsOf(id).length && ![...waiting, ...leaving].some((p) => p.id === id));
     if (!free.length) return void (b.wait = 5);
@@ -245,6 +248,7 @@ function shopper(s, dt) {
   const goal = b.out ? edge : 34,
     d = goal - b.x,
     go = Math.min(Math.abs(d), dt * 26);
+  if (cheering(b)) return guest(b.id, b.x, 258, "happy", Math.max(0, performance.now() - b.cheer) / 700, { seconds: s, treat: b.out ? "cookie" : "", holding: b.out ? "Black Coffee" : null });
   if (go > 0.01) {
     b.x += Math.sign(d) * go;
     b.step += go / 26;
@@ -272,6 +276,14 @@ function tapBakery(x, y) {
   const now = performance.now();
   comboAt = now;
   if (Math.abs(x - bakeDog()[0]) < 15 && Math.abs(y - 232) < 16) petDog();
+  // Whoever is there notices, as at the stand. Tapping on and on in one place is only baking.
+  const again = lastTaps.some((p) => now - p[2] < 700 && Math.hypot(p[0] - x, p[1] - y) < 26);
+  lastTaps = [...lastTaps.filter((p) => now - p[2] < 700), [x, y, now]];
+  if (!again) {
+    const who = bakerSpots.find(([, at]) => Math.abs(x - at) < 14 && y > barTop - 46 && y < barTop + 2);
+    if (browsing.id >= 0 && Math.abs(x - browsing.x) < 17 && y > 198 && y < 272) sayHello(browsing);
+    else if (who) nudge(who[0]), noticed(who[1], barTop - 24, 3), sfx.pop();
+  }
   bakeOnce(x, y);
   if (now - (bakePulse.said || 0) > 160) (bakePulse.said = now), sfx.tap(++bakePulse.combo);
   buzz(tapBuzz);

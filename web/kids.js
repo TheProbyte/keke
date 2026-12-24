@@ -152,6 +152,8 @@ function greetKid(x, y) {
     const baby = !who && lookOf(person.id).baby && Math.abs(person.x - x) < 7 && y > top - 28 && y < top - 8;
     if (baby) kid = kids[0];
     if (!kid) continue;
+    // Whoever brought them says hello too, and lets the little one do the talking.
+    sayHello(person, false);
     if (person.kidSaying?.until > now + 300) return true;
     const list = kid.says.filter((text) => text !== person.kidSaying?.text);
     hush();

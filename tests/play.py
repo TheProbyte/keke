@@ -189,17 +189,19 @@ with game() as g:
     js("hudNow()")
     assert js("boostNow()===3 && save.meter<.1 && inRush()") and "Sales ×3" in tab.inner_text("#rush") and not tab.locator("#boost").is_visible()
 
-    # Tapping fast is only coffee, even over people. After a breath, a tap says hello.
+    # Tapping fast in one place is only coffee, even over people. Somewhere else it's a hello,
+    # also for someone walking up; and after a breath it is one anywhere.
     js("""openShop();nextArrival=1e12;save.stats.hellos=0;lulu.x=-34;lulu.until=1e9;lulu.mood='sit';
-        waiting.push({id:7,x:16,readyAt:1e12},{id:8,x:60,walking:true,readyAt:1e12});
-        window.at=(x,y)=>{const[a,b]=toClient(x,y);scene.onpointerdown({clientX:a,clientY:b})};combo=5;comboAt=performance.now()""")
+        waiting.push({id:7,x:16,readyAt:1e12},{id:8,x:75,readyAt:1e12});
+        window.at=(x,y)=>{const[a,b]=toClient(x,y);scene.onpointerdown({clientX:a,clientY:b})};const now=performance.now();combo=5;comboAt=now;lastTaps=[[18,228,now]]""")
     taps = js("stat('taps')")
     js("at(16,230)")
     assert js("!waiting[0].greeted && !waiting[0].saying && stat('hellos')===0") and js("tappingFast()")
-    js("comboAt=-1e4;at(60,230)")
-    assert js("!waiting[1].greeted")
+    js("at(75,230)")
+    assert js("waiting[1].greeted && waiting[1].walking!==false && !waiting[0].greeted && stat('hellos')===1")
+    js("waiting[1].saying=null;0")
     js("comboAt=-1e4;at(16,230)")
-    assert js("waiting[0].greeted && !!waiting[0].saying && stat('hellos')===1") and js("stat('taps')") >= taps + 2
+    assert js("waiting[0].greeted && !!waiting[0].saying && stat('hellos')===2") and js("stat('taps')") >= taps + 2
     # The golden bean always pays its stated prize, and Lulu likes being petted.
     js("save.stock={};save.timers.fill(0);golden={born:performance.now()-6500,way:1}")
     prize, cash = js("[goldenPrize(), save.cash]")
