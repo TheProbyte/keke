@@ -1,8 +1,8 @@
 # Origin
 
-[Download the Android v2.5.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.6.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
-A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, the music is played live, and the recordings it uses are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
+A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
 <img src="downloads/v2-start.png" width="250" alt="The white pop-up tent on the first day"> <img src="downloads/v2-harbor.png" width="250" alt="A decorated stand at Harbor Pier at sunset"> <img src="downloads/v2-shop.png" width="250" alt="Inside Origin Coffee">
 
@@ -51,4 +51,4 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `days.js`, `people.js` | Daily themes and seasons; guests as real people |
 | `pour.js`, `events.js`, `panels.js`, `game.js` | Latte art, orders and events, menus, HUD and main loop |
 
-Fonts are Pixelify Sans and Nunito from Fontsource. Their licenses are included in `web/`. The sound recordings are all CC0; [SOUNDS.md](SOUNDS.md) lists where each came from.
+Fonts are Pixelify Sans and Nunito from Fontsource. Their licenses are included in `web/`. The songs and sound recordings are all CC0; [SOUNDS.md](SOUNDS.md) lists where each came from.

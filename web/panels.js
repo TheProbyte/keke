@@ -530,7 +530,8 @@ sheets.Settings = (list) => {
   const pair = node("", "pair");
   list.append(pair);
   toggle("Sound", "sound");
-  toggle("Music", "music");
+  toggle("Music", "music", () => (yielded = false));
+  toggle("Tap sound", "tapSound");
   toggle("Vibration", "buzz", () => buzz(20));
   const order = ["auto", "day", "dusk", "night"],
     names = { auto: "changes", day: "day", dusk: "sunset", night: "night" };
@@ -541,6 +542,11 @@ sheets.Settings = (list) => {
     reopen();
   }));
   pair.append(...[...list.querySelectorAll(":scope > button")]);
+  if (!noSongs) list.append(button("Playing " + track()[1] + " · Skip", () => {
+    nextSong();
+    persist();
+    reopen();
+  }));
   list.append(button("How to play", () => openPanel("How to play")));
   list.append(button("Real people", () => openPanel("Real people")));
   list.append(button("Back up save", () => openPanel("Back up save")));

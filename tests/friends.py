@@ -11,20 +11,35 @@ with game(init=CLOCK, plain_day=False) as g:
     # Everybody has something to say, in letters the game can draw, short enough for a bubble.
     assert js("[...regulars.keys(),'critic'].filter(id=>!(lines[id]?.[0].length>1&&lines[id][1].length>1))") == []
     assert js("[...new Set(Object.values(lines).flat(2).concat(Object.values(dayNotes),captions).join(''))].filter(ch=>ch!==' '&&!(ch in type))") == []
-    assert js("Object.values(lines).flat(2).filter(t=>wrapWords(t,108).length>3||wrapWords(t,108).some(row=>letters(row).width>112))") == []
-    assert js("wrapWords(dayNotes['12-25'],108).join(' ')===dayNotes['12-25']")
+    assert js("Object.values(lines).flat(2).concat(Object.values(dayNotes)).filter(t=>t.length>62)") == []
     # Never the same line twice running.
     assert js("(()=>{let last;for(let i=0;i<200;i++){const x=lineFor(8,1);if(x===last)return false;last=x}return true})()")
     js("features.forEach(([id])=>unlockFeature(id));save.lv=[9,9,9,9,9,9,9,0,0,0];save.sky='day';save.staff=2;lastIntro=1e12;page()")
+    # One small bubble, whoever talks, and it closes with the next voice or a menu.
+    js("openShop();nextArrival=1e12;waiting.push({id:7,x:16,readyAt:1e12},{id:8,x:49,readyAt:1e12});speakUp(waiting[0],performance.now());speakUp(waiting[1],performance.now())")
+    assert js("waiting.filter(p=>p.saying.until>performance.now()).length") == 1
+    tab.wait_for_selector("#say:not([hidden])")
+    box = tab.locator("#say").bounding_box()
+    assert box["width"] <= 160 and box["height"] <= 60 and box["x"] >= 0
+    js("openPanel('Goals')")
+    tab.wait_for_function("document.querySelector('#say').hidden")
+    js("closePanel()")
+    # Small talk leaves long gaps and stops in a rush.
+    assert js("(()=>{lastChat=performance.now();const soon=[...Array(50)].some(()=>chatty(performance.now()));lastChat=-1e9;const later=[...Array(50)].some(()=>chatty(performance.now()));boost('rush',3,20);const rush=[...Array(50)].some(()=>chatty(performance.now()));delete save.boosts.rush;return !soon&&later&&!rush})()")
+    # Fast tapping adds up in one label.
+    js("bits=[];for(let i=0;i<30;i++){comboAt=0;tapCart(0,150)}")
+    assert js("bits.filter(b=>b.kind==='text').length") == 1
 
     # They speak when they order, and again on every tap.
-    js("""openShop();nextArrival=1e12;waiting.push({id:7,x:60,stride:0,readyAt:0,brolly:0});window.realRandom=Math.random;Math.random=()=>0.3;
+    js("""openShop();nextArrival=1e12;waiting.push({id:7,x:60,stride:0,readyAt:0,brolly:0});window.realRandom=Math.random;Math.random=()=>0.3;lastChat=-1e9;
         window.T=performance.now();for(let i=0;i<60&&!waiting[0].readyAt;i++)updateGuests(T+=50,.05)""")
     assert js("lines[7][0].includes(waiting[0].saying.text)")
     js("greet(waiting[0].x,guestY()-20);waiting[0].saying.until=0;greet(waiting[0].x,guestY()-20)")
     assert js("lines[7][1].includes(waiting[0].saying.text) && save.visits[7]===1")
-    js("tapStaff(15,barTop-20);tapStaff(...destinySpot().map((v,i)=>v-i*10))")
-    assert js("lines.hunter[1].includes(staffTalk.hunter.text) && lines.destiny[1].includes(staffTalk.destiny.text)")
+    js("tapStaff(15,barTop-20)")
+    assert js("lines.hunter[1].includes(staffTalk.hunter.text)")
+    js("tapStaff(...destinySpot().map((v,i)=>v-i*10))")
+    assert js("!staffTalk.hunter && lines.destiny[1].includes(staffTalk.destiny.text)")
 
     # Couples walk in one after the other.
     assert js("(()=>{Math.random=realRandom;save.today={day:dayKey(),done:1};openShop();lastGuest=22;waiting.push({id:22,x:16,stride:0,readyAt:1e12,brolly:0});const ok=withPartner()&&nextGuest()===23;openShop();return ok})()")
@@ -83,6 +98,23 @@ with game(init=CLOCK, plain_day=False) as g:
     tab.wait_for_function("audio.state==='running' && Object.keys(sounds).length===Object.keys(clips).length")
     js("save.sound=true;startAudio();Object.values(sfx).forEach(f=>f(3));startPourSound();stopPourSound()")
     js("for(const id of songs.keys()){save.place=id;for(let i=0;i<160;i++)playStep(songs[id],i,audio.currentTime+1+i*.01,.1,i%3===0)}save.place=0")
+    # The songs play, skip, stop with the setting and give way to another app.
+    tab.wait_for_function("radio && !radio.paused && radio.currentTime>0 && radio.volume>0")
+    assert js("(()=>{const a=track()[0];nextSong();return track()[0]!==a})()")
+    tab.wait_for_function("radio.src.includes(track()[0]) && !radio.paused && radio.currentTime>0")
+    js("save.music=false")
+    tab.wait_for_function("radio.paused")
+    assert not js("yielded")
+    js("save.music=true")
+    tab.wait_for_function("!radio.paused && radio.currentTime>0")
+    js("radio.pause()")
+    tab.wait_for_function("yielded")
+    js("startAudio()")
+    assert js("radio.paused")
+    js("save.song=tracks.length-1;yielded=false;radio.onended()")
+    assert js("save.song") == 0
+    js("radio.onerror()")
+    assert js("noSongs")
     js("save.sound=false;window.quiet=play;Object.keys(lastPlayed).forEach(k=>delete lastPlayed[k]);window.made=0;const real=audio.createBufferSource.bind(audio);audio.createBufferSource=()=>{made++;return real()};clearInterval(band.timer);Object.values(sfx).forEach(f=>f(3))")
     assert js("made") == 0
     print("Lines, couples, the note, photos, the counter, her room and sounds passed")

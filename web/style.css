@@ -55,6 +55,10 @@ canvas {
   flex: none;
   image-rendering: pixelated;
 }
+img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
 
 /* Everything you can press or read sits on the same cream card */
 button,
@@ -1111,6 +1115,28 @@ aside .portrait {
 }
 aside.show {
   animation: toast 2.6s;
+}
+/* What somebody says: one small bubble at a time */
+#say {
+  position: fixed;
+  z-index: 5;
+  max-width: 158px;
+  padding: 3px 9px 4px;
+  border: 2px solid var(--edge);
+  border-radius: 11px;
+  background: #fffaf0;
+  font: 700 13px/1.2 Round;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: say 0.18s ease-out;
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    margin-top: 5px;
+  }
 }
 #coach {
   position: fixed;

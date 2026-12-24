@@ -15,13 +15,13 @@ function tapCart(x, y) {
   combo = gap < 1100 ? combo + 1 : 1;
   comboAt = lastPress = now;
   count("taps");
-  if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.008 * rushPace());
+  if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.005 * rushPace());
   const { paid, cup } = tapBrew();
-  pop("+" + cash(paid), x, y - 10, "#ffffff");
-  ring(x, y, "#ffffff", 9);
+  tally("tap", paid, kekeX(), 112, "#ffffff");
+  ring(x, y, "#ffffff", 7);
   if (cup) {
     const at = inside() ? [27, 158] : [kekeX() - 26, 158];
-    sparks(at[0], at[1], 6);
+    if (!inRush()) sparks(at[0], at[1], 4);
     steam(at[0], at[1] - 8, 2);
     sfx.cup();
   } else sfx.tap(combo);
@@ -33,8 +33,7 @@ function startRush() {
   boost("rush", 3, 20 + perk("rush") * 8);
   count("rushes");
   lastCheer = performance.now();
-  pop("COFFEE RUSH!", 0, 92, "#ffe45e", 2);
-  pop("All sales ×3", 0, 112, "#ffffff");
+  pop("Coffee rush! Sales ×3", 0, 96, "#ffe45e");
   sfx.rush();
   buzz([20, 40, 20]);
   persist();
@@ -75,8 +74,7 @@ function catchGolden() {
   sparks(x, y, 12, "#ffe45e");
   ring(x, y, "#ffe45e", 30);
   coinStream([x, y], "#cash", 8);
-  pop("Golden bean!", 0, 92, "#ffe45e", 2);
-  pop("+" + cash(won), 0, 112, "#c9ff9a");
+  pop("Golden bean! +" + cash(won), 0, 96, "#ffe45e");
   sfx.fanfare();
   buzz([15, 25, 40]);
   persist();

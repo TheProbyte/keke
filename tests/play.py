@@ -44,6 +44,22 @@ with game() as g:
     assert tab.locator("nav button").count() == 1
     js("lastIntro=performance.now()+1e9")
 
+    # A finger that stays down keeps pouring: no long press, picture drag or menu takes it.
+    js("window.seen={};for(const n of ['touchstart','dragstart','contextmenu'])window.addEventListener(n,e=>seen[n]=e.defaultPrevented)")
+    box = tab.locator("#pour .icon").bounding_box()
+    finger = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+    cdp = tab.context.new_cdp_session(tab)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [finger]})
+    tab.wait_for_timeout(700)
+    js("for(const n of ['dragstart','contextmenu'])document.querySelector('#pour .icon').dispatchEvent(new Event(n,{bubbles:true,cancelable:true}))")
+    tab.wait_for_timeout(400)
+    assert js("!!pouring && seen.touchstart && seen.dragstart && seen.contextmenu")
+    g.until("pourProgress()>=.68")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    g.until("!pouring")
+    assert js("stat('perfect')===1")
+    js("save.boosts={};save.streak=save.stats.perfect=0;latte=null")
+
     # Levels, bulk buying, and holding the button.
     js("save.cash=1e4;save.stats.best=0")
     tap("Upgrade")

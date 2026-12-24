@@ -1,5 +1,5 @@
-// Effects from real recordings, haptics, and an endless lo-fi track played live
-// on sampled keys, bass and drums.
+// Effects from real recordings, haptics, and a handful of calm songs. If a phone
+// can’t open the song files, a small band of samples plays instead.
 let audio, master, sfxBus, musicBus, noiseBuffer, room8;
 function startAudio() {
   if (!window.AudioContext) return;
@@ -28,12 +28,14 @@ function startAudio() {
     unpackSounds();
   }
   if (audio.state === "suspended") audio.resume();
-  if (!band.timer) band.timer = setInterval(playBand, 90);
+  if (!band.timer) band.timer = setInterval(soundTick, 90);
+  playRadio();
 }
 function stopAudio() {
   clearInterval(band.timer);
   band.timer = 0;
   stopPourSound();
+  restRadio();
   if (audio?.state === "running") audio.suspend();
 }
 function voice(bus, freq, at, duration, volume, wave = "sine", attack = 0.008, slide = 0) {
@@ -64,6 +66,60 @@ function hiss(bus, at, duration, volume, filter = "highpass", freq = 5000, to = 
   source.connect(shape).connect(gain).connect(bus);
   source.start(at, Math.random() * 0.5);
   source.stop(at + duration + 0.02);
+}
+// ---- The songs, one after another with a little quiet in between
+const tracks = [["ocean-breeze", "Ocean Breeze"], ["bubbles", "Bubbles"], ["down-time", "Down Time"], ["doodles", "Doodles"], ["saturation", "Saturation"], ["tokyo-sunset", "Tokyo Sunset"]];
+const track = () => tracks[(Math.abs(Math.floor(save.song)) || 0) % tracks.length];
+let radio,
+  // "ourPause" marks a pause the game asked for. Any other pause means another app has
+  // started playing, and the songs then stay off until she comes back to the game.
+  ourPause = false,
+  yielded = false,
+  noSongs = false,
+  nextSongAt = 0;
+function playRadio() {
+  if (noSongs || !save.music || document.hidden || yielded || performance.now() < nextSongAt) return;
+  if (!radio) {
+    radio = new Audio();
+    radio.volume = 0;
+    radio.onended = () => {
+      save.song = (track() === tracks.at(-1) ? -1 : tracks.indexOf(track())) + 1;
+      nextSongAt = performance.now() + 7000;
+    };
+    radio.onpause = () => {
+      if (!ourPause && !radio.ended) yielded = true;
+      ourPause = false;
+    };
+    radio.onerror = () => (noSongs = true);
+  }
+  if (radio.dataset.song !== track()[0]) {
+    radio.dataset.song = track()[0];
+    radio.src = "music/" + track()[0] + ".ogg";
+  }
+  if (radio.paused) radio.play().catch(() => {});
+}
+function restRadio() {
+  if (!radio || radio.paused) return;
+  ourPause = true;
+  radio.pause();
+}
+function nextSong() {
+  save.song = (tracks.indexOf(track()) + 1) % tracks.length;
+  save.music = true;
+  yielded = false;
+  nextSongAt = 0;
+  restRadio();
+  if (radio) radio.volume = 0;
+  playRadio();
+}
+function soundTick() {
+  playAir();
+  if (noSongs) return playBand();
+  playRadio();
+  if (!radio) return;
+  const want = save.music ? 0.5 : 0;
+  radio.volume = Math.max(0, Math.min(1, radio.volume + Math.max(-0.05, Math.min(0.012, want - radio.volume))));
+  if (!want && !radio.volume) restRadio();
 }
 const canPlay = () => audio && save.sound && audio.state === "running";
 function tone(freq, duration, delay = 0, wave = "sine", volume = 0.09) {
@@ -132,18 +188,18 @@ const sfx = {
   latch: () => play("click", 1.4, { rate: 0.8 }) || tone(300, 0.06),
   pop: () => play("pop", 0.7, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
   no: () => play("no", 0.95) || tone(196, 0.14, 0, "triangle", 0.09),
-  // A press you can feel, with a note on top that climbs as she keeps going.
+  // Tapping is most of the game, so it is barely there: a soft touch that gets
+  // softer the longer she keeps going, and a note only now and then.
   tap(combo) {
-    take("tap", 1) || tone(300, 0.05);
-    if (combo > 1) pluck(step(Math.min(14, Math.floor(combo / 3))), Math.min(0.34, 0.14 + combo * 0.007));
+    if (save.tapSound && every("tap", 170)) take("tap", combo > 12 ? 0.22 : 0.4, { low: 1500 });
   },
   cup() {
-    take("cup", 0.6);
-    pluck(step(5), 0.24, 0.03);
-    pluck(step(7), 0.24, 0.1);
+    if (!save.tapSound) return;
+    if (every("cup", 1500)) take("cup", 0.26, { low: 3800 });
+    if (every("cupnote", 5000)) pluck(step(5 + Math.floor(Math.random() * 4)), 0.16, 0.04);
   },
-  sale: () => every("sale", 420) && take("cup", 0.3, { rate: 1.12 }),
-  coin: (n = 0) => take("coin", 1, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
+  sale: () => every("sale", 9000) && take("cup", 0.14, { low: 3800 }),
+  coin: (n = 0) => every("coin", 110) && take("coin", 0.7, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
   buy(n = 0) {
     play("buy", 0.65);
     take("coin", 0.7, { delay: 0.05 });
@@ -151,9 +207,9 @@ const sfx = {
     pluck(step((n % 10) + 3), 0.26, 0.11);
   },
   fanfare() {
-    play("register", 0.6);
-    play("coins", 0.4, { delay: 0.12 });
-    run([0, 2, 3, 5, 7, 10], 0.085, 0.36);
+    play("register", 0.36);
+    play("coins", 0.25, { delay: 0.12 });
+    run([0, 2, 4, 7], 0.1, 0.28);
   },
   perfect(n = 0) {
     play("chime", 0.4);
@@ -163,11 +219,10 @@ const sfx = {
     take("cup", 0.6);
     run([2, 3], 0.09, 0.3);
   },
-  spill: () => play("spill", 0.7) || tone(200, 0.3, 0, "triangle"),
+  spill: () => play("spill", 0.45) || tone(200, 0.3, 0, "triangle"),
   rush() {
-    play("grind", 0.4, { length: 0.9 });
-    play("steam", 0.45, { delay: 0.55, length: 1.1 });
-    run([0, 1, 2, 3, 4, 5, 7, 10], 0.06, 0.32);
+    play("steam", 0.3, { length: 0.9 });
+    run([0, 2, 4], 0.12, 0.26);
   },
   shiny() {
     play("chime", 0.34, { rate: 1.12 });
@@ -177,9 +232,9 @@ const sfx = {
   whoosh: () => play("whoosh", 0.5) || tone(200, 0.2),
   shutter: () => play("shutter", 0.55) || tone(900, 0.05),
   register: () => play("register", 0.5),
-  bell: () => every("bell", 9000) && play("bell", 0.22),
-  hiss: () => every("hiss", 6000) && play("steam", 0.16, { length: 0.8 }),
-  sip: () => every("sip", 5000) && play("sip", 0.22),
+  bell: () => every("bell", 60000) && play("bell", 0.16),
+  hiss: () => every("hiss", 45000) && play("steam", 0.16, { length: 0.8 }),
+  sip: () => every("sip", 40000) && play("sip", 0.22),
   purr() {
     if (every("meow", 2600) && Math.random() < 0.6) play("meow", 0.4, { rate: 0.96 + Math.random() * 0.14 });
     if (every("purr", 1400)) play("purr", 0.6, { length: 1.5 }) || tone(66, 0.4, 0, "sawtooth", 0.12);
@@ -244,7 +299,6 @@ const band = { timer: 0, next: 0, tick: 0, last: 2 };
 const hz = (note) => 440 * 2 ** ((note - 69) / 12);
 function playBand() {
   if (!audio || audio.state !== "running") return;
-  playAir();
   const on = save.music && !document.hidden;
   musicBus.gain.setTargetAtTime(on ? 0.5 : 0, audio.currentTime, 0.4);
   if (!on) {
@@ -255,7 +309,7 @@ function playBand() {
   while (band.next < audio.currentTime + 0.28) {
     const song = songs[save.place] || songs[0],
       hot = !menu && save.boosts.rush?.until > Date.now(),
-      beat = 60 / (song.bpm * (hot ? 1.4 : 1)) / 4;
+      beat = 60 / song.bpm / 4;
     playStep(song, band.tick, band.next + (band.tick % 2 ? beat * 0.22 : 0), beat, hot);
     band.next += beat;
     band.tick++;

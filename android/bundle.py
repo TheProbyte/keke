@@ -16,5 +16,8 @@ for path in root.glob('*-LICENSE'):
 html = html.replace('<link rel="stylesheet" href="style.css" />', '<style>' + css + '</style>')
 for path in root.glob('*.js'):
     html = html.replace(f'<script src="{path.name}"></script>', '<script>' + path.read_text() + '</script>')
+(dest/'music').mkdir(exist_ok=True)
+for path in (root/'music').glob('*.ogg'):
+    (dest/'music'/path.name).write_bytes(path.read_bytes())
 assert 'href="style.css"' not in html and 'script src=' not in html and 'woff2;base64,' in html
 (dest/'index.html').write_text(html)

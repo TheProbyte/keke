@@ -55,6 +55,8 @@ function fresh() {
     sound: true,
     music: true,
     buzz: true,
+    tapSound: true,
+    song: 0,
   };
 }
 const stat = (name) => save.stats[name] || 0;
@@ -67,7 +69,7 @@ function carryOver(old) {
   s.dp = Math.max(0, +old.dp || 0);
   for (const k of ["items", "wear", "coats"]) if (Array.isArray(old[k])) s[k] = [...old[k]];
   for (const k of ["apron", "coat"]) s[k] = +old[k] || 0;
-  for (const k of ["sound", "music", "buzz"]) s[k] = old[k] !== false;
+  for (const k of ["sound", "music", "buzz", "tapSound"]) s[k] = old[k] !== false;
   return revive(JSON.stringify(s));
 }
 // Whatever somebody types or pastes, only plain short text and known looks stay.

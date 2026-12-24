@@ -170,6 +170,9 @@ function pourControl() {
   b.id = "pour";
   b.setAttribute("aria-label", "Hold to pour");
   b.oncontextmenu = (e) => e.preventDefault();
+  // Claim the touch outright. Otherwise Android may read a long hold as picking up
+  // the picture on the button, and take the finger away halfway through a pour.
+  b.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
   b.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     b.setPointerCapture(e.pointerId);

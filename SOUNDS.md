@@ -1,5 +1,18 @@
 # Sound sources
 
+## Songs
+
+The songs in `web/music` are by HoliznaCC0, from the album Public Domain Lofi. All are CC0.
+
+- [Ocean Breeze](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/ocean-breeze-lofi-ukulele-peaceful-mp3/)
+- [Bubbles](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/bubbles-lofi-bright-relaxed/)
+- [Down Time](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/down-time-lofi-peaceful-mp3/)
+- [Doodles](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/doodles-lofi-happy-mp3/)
+- [Saturation](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/saturation-lofi-calm-relaxed/)
+- [Tokyo Sunset](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/tokyo-sunset-lofi-peaceful-soft/)
+
+## Recordings
+
 Every recording in `web/sounds.js` is CC0 (public domain): free to use without credit. Here is who made them anyway, with thanks. All were trimmed and leveled for the game.
 
 | Sound | Original | By |

@@ -64,6 +64,11 @@ public class Cart extends Activity {
             sendInsets();
             return insets;
         });
+        // A long hold is part of the game. Only text boxes keep Android's own long press.
+        game.setHapticFeedbackEnabled(false);
+        game.setOnLongClickListener(view -> game == null
+                || game.getHitTestResult().getType() != WebView.HitTestResult.EDIT_TEXT_TYPE);
+        game.getSettings().setMediaPlaybackRequiresUserGesture(false);
         game.getSettings().setJavaScriptEnabled(true);
         game.getSettings().setDomStorageEnabled(true);
         game.getSettings().setAllowFileAccess(false);

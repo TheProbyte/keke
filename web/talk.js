@@ -44,9 +44,21 @@ const readingTime = (text) => 1300 + 48 * text.length;
 // kind: 0 when ordering, 1 when tapped.
 function speakUp(person, now, kind = 1) {
   const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : lineFor(person.id, kind);
-  if (text) person.saying = { text, until: now + readingTime(text) + (noteToday() === text ? 4000 : 0) };
-  return !!text;
+  // One voice at a time, and nobody talks over the note.
+  if (!text || (text !== noteToday() && [...waiting, ...leaving].some((p) => p.saying?.until > now && p.saying.text === noteToday()))) return false;
+  hush();
+  lastChat = now;
+  person.saying = { text, until: now + readingTime(text) + (noteToday() === text ? 4000 : 0) };
+  return true;
 }
+let lastChat = -1e6;
+const someoneTalks = (t) => staffTalk.hunter?.until > t || staffTalk.destiny?.until > t || [...waiting, ...leaving].some((p) => p.saying?.until > t);
+function hush() {
+  for (const p of [...waiting, ...leaving]) if (p.saying) p.saying.until = 0;
+  staffTalk.hunter = staffTalk.destiny = null;
+}
+// Now and then somebody says something while ordering. Never in a rush.
+const chatty = (t) => !inRush() && !pouring && t - lastChat > 28000 && Math.random() < 0.6;
 // Hunter and Destiny answer too, but not to every tap on the counter.
 const staffTalk = {};
 function tapStaff(x, y) {
@@ -55,6 +67,7 @@ function tapStaff(x, y) {
       const last = staffTalk[who];
       if (last && now < last.until + rest) return;
       const text = lineFor(who, 1);
+      hush();
       staffTalk[who] = { text, until: now + readingTime(text) };
       sfx.pop();
     };

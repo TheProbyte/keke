@@ -88,6 +88,7 @@ function paint(t, dt) {
   if (home) {
     paintRoom(s, dt);
     shadeNow = "";
+    showTalk();
     return;
   }
   // The Moon is lit the same all day.
@@ -117,6 +118,7 @@ function paint(t, dt) {
   if (inRush() && !menu) paintRush();
   if (!menu) paintGolden(performance.now());
   paintFlash();
+  showTalk();
 }
 // A rush warms the light a little. Nothing flashes.
 function paintRush() {
@@ -377,6 +379,7 @@ $("#order").onclick = finishOrder;
 $("#today").onclick = () => !menu && openPanel("Today");
 $("#dream").onclick = () => !menu && openPanel(home ? "Furnish" : "Goals");
 $("#beans").onclick = () => !menu && openPanel("Travel");
+document.addEventListener("dragstart", (e) => e.preventDefault());
 let grab;
 $("#handle").onpointerdown = (e) => {
   grab = e.clientY;
@@ -443,6 +446,7 @@ document.onvisibilitychange = () => {
 };
 // Called by the Android shell as well, in case visibility events go missing.
 function rouse() {
+  yielded = false;
   if (audio) startAudio();
   wake();
   peekForUpdate();

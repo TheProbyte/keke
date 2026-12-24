@@ -48,11 +48,11 @@ const inRush = () => save.boosts.rush?.until > Date.now();
 const withPartner = () => waiting.length > 0 && couples[waiting.at(-1).id] !== undefined && !waiting.some((p) => p.id === couples[waiting.at(-1).id]) && ![...leaving].some((p) => p.id === couples[waiting.at(-1).id]);
 const lineSize = () => {
   const kinds = save.lv.filter(Boolean).length;
-  return (withPartner() ? 1 : 0) + (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0) + (today() === "sunday" ? 1 : 0);
+  return (withPartner() ? 1 : 0) + (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (today() === "sunday" ? 1 : 0);
 };
 // Umbrellas go up when the rain starts and come down when it stops.
 const brollyStage = (person) => Math.ceil(person.brolly * 3);
-const walkSpeed = () => (inRush() ? 62 : 34);
+const walkSpeed = () => (inRush() ? 46 : 34);
 const stepLength = 20;
 function updateGuests(t, dt) {
   const go = walkSpeed() * dt;
@@ -63,7 +63,7 @@ function updateGuests(t, dt) {
       waiting.push({ id, x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
       if (!home && !menu) sfx.bell();
     }
-    nextArrival = t + (withPartner() ? 500 : inRush() ? 1100 : 3000);
+    nextArrival = t + (withPartner() ? 500 : inRush() ? 1700 : 3000);
   }
   for (const person of [...waiting, ...leaving])
     person.brolly = Math.max(0, Math.min(1, (person.brolly || 0) + (raining() ? dt : -dt) * 4));
@@ -84,12 +84,12 @@ function updateGuests(t, dt) {
     if (cafe && !person.ordered) {
       if (person.x === register && !person.orderUntil) {
         person.orderUntil = t + (hasNote(person.id) ? 6000 : inRush() ? 300 : 1200);
-        if (hasNote(person.id) || Math.random() < (inRush() ? 0.4 : 0.85)) speakUp(person, t, 0);
+        if (hasNote(person.id) || chatty(t)) speakUp(person, t, 0);
       }
     } else if (!i && !person.walking && !person.readyAt) {
       const note = hasNote(person.id),
-        chatty = (note || Math.random() < (inRush() ? 0.4 : 0.85)) && speakUp(person, t, 0);
-      person.readyAt = t + (note ? 6000 : inRush() ? 150 : chatty ? 1100 : 550);
+        spoke = (note || chatty(t)) && speakUp(person, t, 0);
+      person.readyAt = t + (note ? 6000 : inRush() ? 300 : spoke ? 1100 : 550);
     }
   });
   const first = waiting[0];
@@ -132,6 +132,7 @@ function befriend(id) {
   const after = heartsOf(id);
   if (after === before) return;
   // Only the moments worth stopping for: a new face, or a true friend.
+  if (inRush()) return;
   if (isNew) notice("New guest: " + nameOf(id), portrait(id));
   else if (after > 2) notice(nameOf(id) + " " + "♥".repeat(after), portrait(id));
   else return;
@@ -140,8 +141,8 @@ function befriend(id) {
 function sale({ paid }, x) {
   lastSale = performance.now();
   if (home || menu || (panel && panel !== "Upgrade")) return;
-  pop("+" + cash(paid), x, guestY() - 62, "#c9ff9a");
-  if (panel) return;
+  tally("sale", paid, x, guestY() - 62, "#c9ff9a");
+  if (panel || inRush()) return;
   coinStream([x, guestY() - 40], "#cash", 1);
   sfx.sale();
 }
@@ -161,7 +162,7 @@ function queue(t) {
   });
   // What the next guest would like.
   const first = waiting[0];
-  if (first && !first.walking && !(first.saying?.until > t) && (!inside() || !first.ordered))
+  if (first && !inRush() && !first.walking && !someoneTalks(t) && (!inside() || !first.ordered))
     speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee"), 1);
   for (const person of [...leaving, ...waiting])
     if (person.saying?.until > t) {
