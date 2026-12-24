@@ -141,18 +141,18 @@ function originFrame(s, t) {
   c.rect(-W, 60, W * 2, barTop - 59);
   c.clip();
   if (owned(9)) {
-    machine(9, 79, barTop + 1, 0.9);
+    machine(9, 79, barTop + 1 + hopOf("m9"), 0.9);
     for (let i = 0; i < 5; i++) {
       const a = s * 1.6 + i * 1.25;
       r(78 + Math.cos(a) * 5, barTop - 18 + Math.sin(a) * 5, 2, 2, i % 2 ? "#9a5338" : "#c98a4f");
     }
   }
-  if (owned(4)) machine(4, -60, barTop + 1, 0.74);
-  if (save.staff) helper(36, s, barTop + 12);
+  if (owned(4)) machine(4, -60, barTop + 1 + hopOf("m4"), 0.74);
+  if (save.staff) helper(36, s, barTop + 12 + hopOf("hunter"));
   barista(0, s, barTop + 15);
   c.restore();
   const y = barTop + 1,
-    beat = (i) => (save.timers[i] < 0.12 ? -1 : 0),
+    beat = (i) => (save.timers[i] < 0.12 ? -1 : 0) + hopOf("m" + i),
     big = owned(6) ? 6 : 5;
   if (save.cafe >= 1) stamp("pastries", -77, y, [-13, -27, 27, 30], (m) => {
     m.slab(-11, -23, 23, 24, "#dcecf0", { corner: 2, gloss: 1, round: 0.4 });
@@ -163,7 +163,8 @@ function originFrame(s, t) {
     m.dot(-9, -21, 1, 18, glint);
   });
   if (owned(big)) machine(big, -32, y + beat(big), 0.84);
-  dripStand(20, y, s);
+  dripStand(20, y + hopOf("drip", 2), s);
+  tipJar();
   // Card reader
   stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
   if (owned(8)) machine(8, 56, y + beat(8), 0.72);
@@ -174,7 +175,7 @@ function originFrame(s, t) {
     c.globalAlpha = 1;
   }
   Object.keys(save.stock).slice(0, 2).forEach((name, i) => {
-    cup(name, pickup - 5 + i * 10, y + 3);
+    cup(name, pickup - 5 + i * 10, y + 3 + hopOf("cups", 2));
     if (hot(name)) wisp(pickup - 5 + i * 10, y - 14, s);
   });
 }

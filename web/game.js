@@ -128,9 +128,36 @@ function paintRush() {
   r(-W, 0, W * 2, H, "#ffb02e18");
   if (Math.random() < 0.05) add("spark", spread(W / 2), 150 + spread(60), { vy: -14, life: 0.9, color: "#ffe9a0" });
 }
+// Going home and back slides the two places past each other.
+let glide = null;
+function goHome(there, way = there ? 1 : -1) {
+  if (home === there) return;
+  if (!calm) {
+    const old = document.createElement("canvas");
+    old.width = W;
+    old.height = H;
+    old.getContext("2d").drawImage(frame, 0, 0);
+    glide = { old, way, at: performance.now() };
+  }
+  bits = [];
+  home = there;
+  if (home) comeHome();
+  page();
+  paintLayers();
+}
 function draw(t, dt) {
   paint(t, dt);
-  scene.getContext("2d").drawImage(frame, 0, 0, outputWidth, outputHeight);
+  const screen = scene.getContext("2d"),
+    k = glide ? Math.min(1, (performance.now() - glide.at) / 340) : 1;
+  if (k < 1) {
+    const past = 1 - (1 - k) ** 3,
+      at = Math.round(past * W) * (outputWidth / W) * glide.way;
+    screen.drawImage(glide.old, -at, 0, outputWidth, outputHeight);
+    screen.drawImage(frame, outputWidth * glide.way - at, 0, outputWidth, outputHeight);
+  } else {
+    glide = null;
+    screen.drawImage(frame, 0, 0, outputWidth, outputHeight);
+  }
   paintFx(t);
 }
 
@@ -172,10 +199,8 @@ function page() {
   gear.innerHTML = home ? icon("Home") + "<span>Back</span>" : icon("gear");
   gear.setAttribute("aria-label", home ? "Back to work" : "Settings");
   gear.onclick = () => {
-    if (home) {
-      home = false;
-      page();
-    } else openPanel("Settings");
+    if (home) goHome(false);
+    else openPanel("Settings");
   };
   if (menu) {
     const play = button(wordmark(stat("cups") ? "Open up!" : "Play", 3, true), () => {
@@ -226,8 +251,8 @@ function dock() {
     if (!unlocked(id)) continue;
     const b = button(icon(name) + "<span>" + name + "</span><i hidden></i>", () => {
       if (name === "Home") {
-        home = true;
-        page();
+        goHome(true);
+        if (!stat("swipes") && homecomings < 3) notice("You can swipe sideways to go home and back");
       } else if (panel === name) closePanel();
       else openPanel(name);
     }, id === arrived ? "fresh" : "");
@@ -307,6 +332,9 @@ function hudNow() {
     lift = boostNow(now),
     left = Math.max(...boostKinds.map((k) => (save.boosts[k]?.until || 0) - now));
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : cash(tapValue()) + " a tap");
+  const extra = justGained();
+  if (extra) setText($("#cash small"), "+" + cash(extra));
+  $("#cash").classList.toggle("plus", !!extra);
   $("#cash").classList.toggle("hot", lift > 1);
   // One chip says what is boosted and for how long.
   // During a rush the bar at the bottom already says it.
@@ -360,27 +388,40 @@ function rollCash(dt) {
 }
 
 // ---- Input
+let swipe = null;
+scene.onpointermove = (e) => {
+  if (!swipe || panel || menu || pouring || latte || !unlocked("home")) return;
+  const dx = e.clientX - swipe.x,
+    dy = e.clientY - swipe.y;
+  if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.7 || performance.now() - swipe.at > 700) return;
+  swipe = null;
+  count("swipes");
+  sfx.whoosh();
+  goHome(!home, dx < 0 ? 1 : -1);
+};
+scene.onpointerup = () => {
+  if (swipe && home && !panel) tapRoom(...toScene(swipe.x, swipe.y));
+  swipe = null;
+};
+scene.onpointercancel = () => (swipe = null);
 scene.onpointerdown = (e) => {
   if (menu || (panel && panel !== "Upgrade")) return;
   startAudio();
+  swipe = { x: e.clientX, y: e.clientY, at: performance.now() };
+  // At home a tap waits for the finger to lift, in case it turns into a swipe.
+  if (home) return;
   const [x, y] = toScene(e.clientX, e.clientY);
-  if (home) {
-    tapRoom(x, y);
-    return;
-  }
   if (golden) {
     const [gx, gy] = goldenAt(performance.now());
     if (Math.hypot(x - gx, y - gy) < 24) return catchGolden();
   }
-  // Hellos and pets never cost you a tap.
+  // Hellos, pets and playing with things never cost you a tap.
+  let answered = false;
   if (!tappingFast()) {
-    if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) petDog();
-    else if (!tapVisitor(x, y)) {
-      greet(x, y);
-      tapStaff(x, y);
-    }
+    if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) answered = petDog() || true;
+    else answered = tapVisitor(x, y) || greet(x, y) || tapStaff(x, y) || touchWorld(x, y);
   }
-  tapCart(x, y);
+  tapCart(x, y, answered);
 };
 $("#close").onclick = closePanel;
 $("#shade").onclick = (e) => {
@@ -413,10 +454,8 @@ window.onkeydown = (e) => {
 // Android's back button. Returns false when the app should close.
 function goBack() {
   if (panel) closePanel();
-  else if (home) {
-    home = false;
-    page();
-  } else if (!menu) {
+  else if (home) goHome(false);
+  else if (!menu) {
     menu = true;
     page();
   } else return false;

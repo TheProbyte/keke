@@ -78,7 +78,7 @@ with game(init=CLOCK, plain_day=False) as g:
         for(let i=0;i<9000;i++){t+=50;save.stock={'Black Coffee':{n:1,v:1}};updateGuests(t,.05);
           const all=[...waiting,...leaving],ids=all.map(p=>p.id);if(new Set(ids).size<ids.length)bad.push(ids.join());
           const now=waiting.at(-1);if(now&&now!==before&&!now.seen){now.seen=1;came++;if(now.id===last)bad.push('row '+last);last=now.id}before=now}
-        if(came<60)bad.push('slow '+place+open+rush+' '+came)}
+        if(came<45)bad.push('slow '+place+open+rush+' '+came)}
         save.place=save.open=0;save.boosts={};openShop();return bad.slice(0,5)})()""")
     assert twice == [], twice
     assert js("theirDrink(1,'Matcha')==='Espresso' && theirDrink(3,'Matcha')==='Matcha'")

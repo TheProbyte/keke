@@ -47,7 +47,7 @@ with game(init="""window.clock=1800000000000;Date.now=()=>clock;
     assert js("""(()=>{const s=revive(JSON.stringify({...save,cash:null,lv:[5,'x',-3],place:99,claimed:[0,0,999],
         visits:{0:3,50:9},perks:{blend:'<b>'},stock:{Nope:{n:1,v:1}},order:{},apron:4,tapSound:false}));
         return s.cash===0&&s.lv.join()==='5,0,0,0,0,0,0,0,0,0'&&s.place===4&&s.claimed.join()==='0'
-        &&!s.visits[50]&&!s.perks.blend&&!s.stock.Nope&&s.order.goal===25&&s.apron===0&&s.tapSound===0&&revive(JSON.stringify({...s,tapSound:true})).tapSound===1&&revive(JSON.stringify({...s,tapSound:99})).tapSound===3})()""")
+        &&!s.visits[50]&&!s.perks.blend&&!s.stock.Nope&&s.order.goal===25&&s.apron===0&&s.tapSound===0&&revive(JSON.stringify({...s,tapSound:true})).tapSound===1&&revive(JSON.stringify({...s,tapSound:99})).tapSound===4})()""")
     js("window.onpagehide=document.onvisibilitychange=null;persist=()=>{};localStorage.setItem(key,'{oops')")
     tab.reload()
     assert js("localStorage.getItem(key+'.broken')==='{oops' && save.dp===7")

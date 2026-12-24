@@ -459,7 +459,7 @@ function paintRack() {
 function machinesOn(y, s) {
   const big = mainMachine(),
     // A machine hops as it finishes a batch, so you can see what earns.
-    beat = (i) => (save.timers[i] < 0.12 && s > 1 ? -1 : 0);
+    beat = (i) => (save.timers[i] < 0.12 && s > 1 ? -1 : 0) + hopOf("m" + i);
   const put = (i, x, up = 0, size = 1) => {
     machine(i, x, y - up + beat(i), size);
     if (save.timers[i] < 0.1 && performance.now() - puffs[i] > 900) {
@@ -486,18 +486,19 @@ function paintCart(s) {
   c.rect(-W, 100, W * 2, barTop - 99);
   c.clip();
   // Side by side on the same ground: Keke makes room when help arrives.
-  if (save.staff) helper(15, s, barTop + 12);
+  if (save.staff) helper(15, s, barTop + 12 + hopOf("hunter"));
   barista(kekeX(), s, barTop + 15);
   c.restore();
   machinesOn(barTop + 1, s);
-  dripStand(kekeX() - 26, barTop + 1, s);
+  dripStand(kekeX() - 26, barTop + 1 + hopOf("drip", 2), s);
+  tipJar();
   readyCups(s);
 }
 // Finished cups wait on the counter until somebody collects them.
 function readyCups(s) {
   const all = Object.entries(save.stock);
   all.slice(0, 2).forEach(([name], i) => {
-    cup(name, kekeX() + 17 + i * 9, barTop + 4);
+    cup(name, kekeX() + 17 + i * 9, barTop + 4 + hopOf("cups", 2));
     if (hot(name)) wisp(kekeX() + 17 + i * 9, barTop - 13, s, 8);
   });
 }

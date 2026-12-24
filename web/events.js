@@ -9,7 +9,7 @@ let combo = 0,
 const rushPace = () => (today() === "rain" ? 2 : 1);
 // From the third quick tap in a row, every tap is coffee: nobody gets a hello by accident.
 const tappingFast = () => combo > 2 && performance.now() - comboAt < 650;
-function tapCart(x, y) {
+function tapCart(x, y, answered = false) {
   const now = performance.now(),
     gap = now - comboAt;
   if (gap < 35) return;
@@ -20,14 +20,15 @@ function tapCart(x, y) {
   count("taps");
   if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.005 * rushPace());
   const { paid, cup } = tapBrew();
-  tally("tap", paid, kekeX(), 112, "#ffffff");
+  gained(paid);
+  tossCoin(x, y);
   ring(x, y, "#ffffff", 7);
   if (cup) {
     const at = inside() ? [27, 158] : [kekeX() - 26, 158];
     if (!inRush()) sparks(at[0], at[1], 4);
     steam(at[0], at[1] - 8, 2);
     sfx.cup();
-  } else sfx.tap(combo);
+  } else if (!answered) sfx.tap(combo);
   buzz(6);
 }
 function startRush() {

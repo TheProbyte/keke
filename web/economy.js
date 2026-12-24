@@ -110,7 +110,7 @@ function revive(text) {
   s.lv = base.lv.map((n, i) => Math.max(n, Math.floor(+s.lv[i]) || 0));
   s.timers = base.timers.map((n, i) => +s.timers[i] || 0);
   s.place = Math.min(places.length - 1, Math.max(0, Math.floor(s.place)));
-  s.tapSound = Math.min(3, Math.max(0, Math.floor(s.tapSound)));
+  s.tapSound = Math.min(4, Math.max(0, Math.floor(s.tapSound)));
   s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
   s.brew = Math.max(0, Math.min(tapsPerCup - 1, Math.floor(s.brew)));
   s.intros = s.intros.filter((id) => features.some((f) => f[0] === id));
@@ -267,11 +267,18 @@ function earn(offline = false) {
   return total;
 }
 function serveOne() {
-  const drink = Object.keys(save.stock)[0];
+  // With a long menu each guest settles for a third of what's ready, so money
+  // never waits on the counter just because the line is short.
+  const ready = Object.keys(save.stock),
+    drink = ready[0];
   if (!drink) return null;
-  const { n, v } = save.stock[drink],
-    paid = today() === "music" ? v * 1.25 : v;
-  delete save.stock[drink];
+  let n = 0,
+    paid = 0;
+  for (const kind of ready.slice(0, Math.ceil(ready.length / 3))) {
+    n += save.stock[kind].n;
+    paid += save.stock[kind].v * (today() === "music" ? 1.25 : 1);
+    delete save.stock[kind];
+  }
   sellCups(n);
   gainCash(paid);
   return { drink, n, paid };

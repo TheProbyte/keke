@@ -8,7 +8,7 @@ const lines = {
   4: [["Surprise me! But the same surprise.", "Iced. I know it’s cold. Iced."], ["Okay, you will NOT believe this.", "Is there a bestie discount?", "Five more minutes. I said that already?"]],
   5: [["The pretty one, with the foam art!", "Coffee first. Then words."], ["Good coffee, good day. It’s science.", "I came, I saw, I ordered two.", "This cup gets me."]],
   6: [["Quick, dear, my run isn’t over!", "Black. Like my racing shoes."], ["Race you to the counter!", "I did forty lunges in this line.", "Old? I’m just warmed up.", "Try to keep up, sweetheart."]],
-  7: [["Skinny latte, then leg day!", "Extra shot. I teach at six."], ["Are you two drinking water?", "How’s my son? Is he eating?", "Plank while you wait? Just kidding. Or am I?"]],
+  7: [["Skinny latte, then leg day!", "Extra shot. I teach at six.", "It’s lovely, honey. Mine’s better.", "I had mine at home, but... okay!"], ["It’s good! It’s just not MY coffee.", "Have you tried how I make it?", "Next time I’ll bring you my beans.", "Mmm! My kitchen’s is stronger.", "Are you two drinking water?", "How’s my son? Is he eating?", "Plank while you wait? Just kidding. Or am I?"]],
   8: [["Hey.", "Hey... coffee."], ["Hey.", "Hey :)", "...hey.", "Oh, hey."]],
   9: [["One mug of the strong stuff, arr.", "Black as the deep, please."], ["The sea says hi.", "I parked the boat badly."]],
   10: [["Cold brew. Colder. Colder!", "Hold the ice. No, let me hold it."], ["Totally a human. Look: legs!", "Seaweed? In my hair? Fashion."]],
@@ -65,16 +65,17 @@ function tapStaff(x, y) {
   const now = performance.now(),
     say = (who, rest) => {
       const last = staffTalk[who];
-      if (last && now < last.until + rest) return;
+      if (last && now < last.until + rest) return false;
       const text = lineFor(who, 1);
       hush();
       staffTalk[who] = { text, until: now + readingTime(text) };
       sfx.pop();
+      return true;
     };
   const [dx, dy] = destinySpot(),
     hx = inside() ? 36 : 15;
-  if (save.staff > 1 && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) say("destiny", 300);
-  else if (save.staff && Math.abs(x - hx) < 11 && y > barTop - 38 && y < barTop) say("hunter", 9000);
+  if (save.staff > 1 && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) return say("destiny", 300);
+  if (save.staff && Math.abs(x - hx) < 11 && y > barTop - 38 && y < barTop) return say("hunter", 9000);
 }
 function paintStaffTalk(t) {
   const now = performance.now();

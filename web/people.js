@@ -39,7 +39,7 @@ let talking = null;
 const talkBubble = (x, y, text) => (talking = [x, y, text]);
 function showTalk() {
   const el = $("#say"),
-    now = panel || home || menu ? null : talking;
+    now = panel || menu ? null : talking;
   talking = null;
   if (el.hidden === !!now) el.hidden = !now;
   if (!now) return;

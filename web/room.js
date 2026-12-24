@@ -1,7 +1,8 @@
 // Keke's old bedroom: a khaki wall crowded with mushrooms, buses and records, a
 // black futon full of plushies, and one warm lamp. Everything on the wall and
 // round the couch is furniture she collects. She sits on the couch once it's
-// there and waits on the rug until then. Tap things: most of them do something.
+// there and on a floor cushion until then, and some evenings Kade sits with her.
+// Tap things: most of them do something.
 const roomTop = 64,
   couchY = 236;
 const wood2 = "#b98552",
@@ -9,8 +10,7 @@ const wood2 = "#b98552",
 let lampOn = true,
   lipsOn = true,
   signal = 0,
-  fanFast = 0,
-  roomTap = { i: -1, at: -1e4 };
+  fanFast = 0;
 const roomKey = () => save.items.join("-") + lampOn + lipsOn;
 const ledge = (m, x, y, w) => m.next().slab(x, y, w, 5, wood2, { corner: 0, gloss: 1 }).dot(x + 1, y + 4, w - 2, 1, ramp(wood2)[1]);
 function shroom(m, x, y, size, cap, spots = "#fff4e2", stem = "#f0e2c8") {
@@ -177,6 +177,11 @@ const piece = (i, x, y) => stamp("piece" + i, x, y, furnitureBox[i], furnitureMo
 const piecePicture = (i) => picture("piece" + i, furnitureBox[i], furnitureModels[i]);
 // The walls, with everything she has so far, under one lamp.
 function room() {
+  roomWalls();
+  furnitureOrder.forEach(hang);
+  roomLight();
+}
+function roomWalls() {
   const L = Math.ceil(W / 2),
     low = 250;
   seed = 24;
@@ -201,15 +206,22 @@ function room() {
     stamp("floorcushion", 3, 254, [-24, -14, 49, 18], (m) => m.ball(0, -4, 22, 7, "#c9922e", { gloss: 1 }).next().ball(0, -6, 17, 4, "#e0b04c", { soft: 0.7 }));
     stamp("movingbox", 60, 250, [-18, -30, 37, 33], (m) => m.slab(-14, -20, 29, 20, "#c99a63", { round: 0.3 }).dot(-14, -11, 29, 2, solid("#e6c48e")).next().limb(-14, -20, 1.4, -17, -26, 1.2, "#d9ad78").limb(14, -20, 1.4, 17, -26, 1.2, "#d9ad78"));
   }
-  for (const i of furnitureOrder) if (has(i)) {
-    const [x, y] = furnitureSpot[i];
-    if ([1, 14, 16].includes(i)) oval(x, y, Math.round(furnitureBox[i][2] * 0.46), 3, "#2a1c1c50");
-    // Hung things throw a little shadow on the wall.
-    else if (![0, 7, 13].includes(i)) r(x + furnitureBox[i][0] + 4, y + 1, furnitureBox[i][2] - 6, 2, "#5a4a3430");
-    piece(i, x, y);
-  }
-  // Light: dim corners, and a warm pool wherever the lamp hangs.
-  const glowing = has(0) && lampOn,
+}
+function hangShadow(i) {
+  const [x, y] = furnitureSpot[i];
+  if ([1, 14, 16].includes(i)) oval(x, y, Math.round(furnitureBox[i][2] * 0.46), 3, "#2a1c1c50");
+  // Hung things throw a little shadow on the wall.
+  else if (![0, 7, 13].includes(i)) r(x + furnitureBox[i][0] + 4, y + 1, furnitureBox[i][2] - 6, 2, "#5a4a3430");
+}
+function hang(i) {
+  if (!has(i)) return;
+  hangShadow(i);
+  piece(i, ...furnitureSpot[i]);
+}
+// Light: dim corners, and a warm pool wherever the lamp hangs.
+function roomLight() {
+  const L = Math.ceil(W / 2),
+    glowing = has(0) && lampOn,
     dark2 = has(0) && !lampOn,
     shadow = c.createRadialGradient(glowing ? -46 : 0, 165, glowing ? 34 : 50, glowing ? -14 : 0, 180, 190);
   shadow.addColorStop(0, dark2 ? "#9a90b4" : glowing ? "#ffffff" : "#e4d6c4");
@@ -227,15 +239,113 @@ function room() {
     shine(-58, 160, 46, "#ffe6a055");
   }
 }
-// How she sits: hips on the edge of the seat, feet on the rug.
+// ---- A tapped piece really moves. While it does, the room is drawn in three
+// parts: what hangs behind it, the piece itself, and what stands in front.
+const roomMove = { i: -1, at: -1e4, key: "" };
+const moveTime = 950;
+// How each one moves: pictures swing on their nail, tall things sway from the
+// foot, soft things squash, and heavy things only rattle.
+const moveKind = { 2: ["swing", 4], 3: ["swing", 4], 17: ["swing", 3], 4: ["sway", 2.4], 5: ["sway", 2], 6: ["sway", 2], 11: ["sway", 2.4], 7: ["squash", 0.16], 8: ["squash", 0.12], 9: ["sway", 3], 12: ["sway", 4], 13: ["sway", 3], 14: ["rattle", 1], 15: ["sway", 2], 16: ["rattle", 1] };
+function movePiece(i) {
+  if (!moveKind[i]) return;
+  const key = [i, save.items.join(), W, H].join("/");
+  Object.assign(roomMove, { i, at: performance.now() });
+  if (roomMove.key === key) return;
+  roomMove.key = key;
+  const mine = furnitureOrder.indexOf(i),
+    live = [c, shadeNow];
+  shadeNow = "";
+  for (const [name, draw] of [["under", () => (roomWalls(), furnitureOrder.slice(0, mine).forEach(hang), hangShadow(i))], ["over", () => furnitureOrder.slice(mine + 1).forEach(hang)]]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    c = canvas.getContext("2d");
+    c.translate(Math.floor(W / 2), 0);
+    draw();
+    roomMove[name] = canvas;
+  }
+  [c, shadeNow] = live;
+}
+function paintMove(now) {
+  const k = (now - roomMove.at) / moveTime,
+    i = roomMove.i;
+  if (k >= 1 || i < 0 || !has(i)) return;
+  const left = -Math.floor(W / 2),
+    [x, y] = furnitureSpot[i],
+    [bx, by, w, h] = furnitureBox[i].map((v, n) => (n < 2 ? Math.floor(v) : Math.ceil(v))),
+    [kind, much] = moveKind[i],
+    calmDown = (1 - k) ** 1.4,
+    beat = Math.sin(k * Math.PI * (kind === "squash" ? 5 : 6)) * calmDown,
+    X = Math.round(x) + bx,
+    Y = Math.round(y) + by;
+  shadeNow = "";
+  c.drawImage(roomMove.under, left, 0);
+  if (!models.has("piece" + i)) piece(i, x, y);
+  const img = models.get("piece" + i);
+  if (kind === "squash") {
+    const tall = Math.round(h * (1 - beat * much)),
+      wide = Math.round(w * (1 + beat * much * 0.18));
+    c.drawImage(img, X - Math.round((wide - w) / 2), Y + h - tall, wide, tall);
+  } else if (kind === "rattle") c.drawImage(img, X + Math.round(Math.sin(k * 60) * calmDown * much), Y);
+  else for (let j = 0; j < h; j++) {
+    const lever = kind === "swing" ? j / h : 1 - j / h;
+    c.drawImage(img, 0, j, w, 1, X + Math.round(beat * much * lever), Y + j, w, 1);
+  }
+  c.drawImage(roomMove.over, left, 0);
+  roomLight();
+}
+
+// ---- Sitting. On the couch she is either at the edge with her feet hanging, or
+// tucked up cross-legged; on the floor always cross-legged.
 function sitPose(act, f) {
-  const base = { ...rest, sit: 1, footL: [-5, 0, 0], footR: [5, 0, 0], handL: [-6, -13], handR: [6, -13] };
-  if (act === "sip") return { ...base, eyes: "shut", handL: [-5, -15], handR: [6, -21], mug: 1, tip: 0.2 };
-  if (act === "mug") return { ...base, handL: [-5, -14], handR: [5, -14], mug: 1, head: f > 3 ? 1 : 0, turn: 0.2 };
-  if (act === "read") return { ...base, eyes: "down", handL: [-7, -15], handR: [7, -15], book: 1, head: f > 3 ? 1 : 0 };
+  const kick = [0, 1, 1.6, 1, 0, 0, 0, 0][f],
+    base = { ...rest, sit: 1, footL: [-5.4, 4 - kick, 0], footR: [5.4, 4 - [0, 0, 0, 0, 0, 1, 1.6, 1][f], 0], handL: [-6, -10], handR: [6, -10] };
+  if (act === "sip") return { ...base, eyes: "shut", handL: [-5, -14], handR: [6, -21], mug: 1, tip: 0.2 };
+  if (act === "mug") return { ...base, handL: [-4, -13], handR: [4, -13], mug: 1, head: f > 3 ? 1 : 0, turn: 0.2 };
+  if (act === "read") return { ...base, sit: 2, eyes: "down", handL: [-7, -13], handR: [7, -13], book: 1, head: f > 3 ? 1 : 0 };
   if (act === "wave") return { ...base, eyes: "happy", mouth: "open", handR: [[15, 17, 18, 17][f % 4], [-31, -30, -28, -30][f % 4]], head: f % 2 };
-  if (act === "look") return { ...base, turn: -0.4, head: f > 3 ? 1 : 0, handL: [-6, -13] };
-  return { ...base, eyes: "happy", turn: 0.35, handR: [15, -12 + (f % 4 < 2 ? 0 : 1)], head: f > 3 ? 1 : 0 };
+  if (act === "look") return { ...base, turn: -0.4, head: f > 3 ? 1 : 0 };
+  if (act === "lean") return { ...base, sit: 2, eyes: f < 5 ? "happy" : "shut", tip: 1.1, turn: 0.3, head: f > 3 ? 1 : 0, handL: [-5, -11], handR: [4, -11] };
+  return { ...base, sit: 2, eyes: "happy", turn: 0.35, head: f > 3 ? 1 : 0, handR: [12, -9 + (f % 4 < 2 ? 0 : 1)] };
+}
+// Kade, next to her. Mostly he just enjoys the company.
+function kadePose(act, f) {
+  const base = { ...rest, sit: 1, footL: [-5.4, 4, 0], footR: [5.4, 4, 0], handL: [-6, -10], handR: [6, -10], head: f > 3 ? 1 : 0 };
+  if (act === "lean") return { ...base, eyes: f < 5 ? "happy" : "shut", tip: -1.1, turn: -0.3, handL: [-14, -17] };
+  if (act === "sip") return { ...base, eyes: "shut", handR: [6, -21], mug: 1 };
+  if (act === "mug") return { ...base, turn: -0.35, handL: [-4, -13], handR: [4, -13], mug: 1 };
+  if (act === "laugh") return { ...base, turn: -0.25, eyes: "happy", mouth: "open", head: f % 2 };
+  if (act === "wave") return { ...base, eyes: "happy", mouth: "open", handR: [[15, 17, 18, 17][f % 4], [-31, -30, -28, -30][f % 4]], head: f % 2 };
+  return { ...base, turn: -0.5, eyes: "happy" };
+}
+// He is either there when she gets home or he isn't; nobody pops in mid-scene.
+let kadeHome = false,
+  kadeWave = -1e4,
+  kadeSays = null,
+  homecomings = 0;
+function comeHome() {
+  homecomings++;
+  kadeSays = null;
+  kadeHome = !isNamed(3) && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
+}
+const seatY = (sit) => (has(1) ? (sit === 2 ? 231 : 235) : 260);
+const kekeSeat = () => (kadeHome ? -11 : 3);
+const kadeSeat = 17;
+const cosyLines = ["Best seat in the house.", "Movie or nap? Or both?", "Lulu took my spot again.", "I’ll get the lights. In a minute.", "How was the stand today?", "Can we keep the avocado?", "You make the best coffee, you know."];
+let cosyNext = Math.floor(Math.random() * cosyLines.length);
+function sitter(id, look, pose, x, blink) {
+  const y = seatY(has(1) ? pose.sit : 2);
+  if (!has(1)) pose.sit = 2;
+  if (blink && pose.eyes === "open") pose.eyes = "shut";
+  // Where the cushion gives under them
+  oval(x, has(1) ? 228 : y - 1, 12, has(1) ? 2 : 3, "#1c141c66");
+  stamp(id + pose.sit, x, y, [-28, -58, 56, 66], (m) => {
+    pose.after = (n, p, by) => {
+      if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, id[1] === "a" ? "#6f9fc0" : "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
+      if (pose.book) n.next().slab(-8, by - 20, 8, 10, "#3f8f96", { corner: 0 }).slab(1, by - 20, 8, 10, "#3f8f96", { corner: 0 }).dot(0, by - 20, 1, 10, solid("#fff6e6"));
+    };
+    figure(m, look, pose);
+  });
 }
 let waveAt = -1e4;
 function paintRoom(s, dt) {
@@ -243,22 +353,10 @@ function paintRoom(s, dt) {
     lit = has(0) && lampOn,
     footer = $("footer").getBoundingClientRect().top / unit;
   shadeNow = lit || !has(0) ? "room" : "roomDark";
-  // Ceiling fan
-  const spin = s * (now < fanFast ? 15 : 2.6);
-  for (let i = 0; i < 5; i++) {
-    const a = spin + (i * tau) / 5,
-      far = Math.cos(a);
-    line(0, 38, far * 43, 38 + Math.sin(a) * 9, Math.sin(a) < 0 ? "#6e6150" : "#847460", 4);
-  }
-  stamp("ceilingfan", 0, 40, [-20, -18, 41, 36], (m) => {
-    m.limb(0, -16, 1.4, 0, -4, 1.4, "#4a4038").next().ball(0, -2, 8, 4.6, "#5a4d42", { gloss: 1 });
-    for (const x of [-11, 0, 11]) m.next().limb(x * 0.5, 0, 1, x, 4, 1, "#5a4d42").next().limb(x, 4, 2.4, x * 1.1, 11, 4.4, "#efe9d8", { floor: 13 });
-    m.dot(-3, 12, 1, 4, solid("#c9b98a")).dot(4, 12, 1, 3, solid("#c9b98a"));
-  });
-  const full = shadeNow,
-    glint2 = (i) => (now - roomTap.at < 380 && roomTap.i === i ? Math.sin(((now - roomTap.at) / 380) * Math.PI) * 3 : 0);
-  // A tapped piece hops: it is drawn again over its place on the wall.
-  if (now - roomTap.at < 380 && has(roomTap.i)) piece(roomTap.i, furnitureSpot[roomTap.i][0], furnitureSpot[roomTap.i][1] - glint2(roomTap.i));
+  paintMove(now);
+  shadeNow = lit || !has(0) ? "room" : "roomDark";
+  ceilingFan(dt, now);
+  const full = shadeNow;
   shadeNow = "";
   if (has(9)) {
     const [x, y] = furnitureSpot[9],
@@ -306,23 +404,19 @@ function paintRoom(s, dt) {
   }
   if (has(13) && Math.sin(s * 2.4) > 0.7) sparkle(furnitureSpot[13][0] - 4, furnitureSpot[13][1] - 9, "#fff6c8", 2);
   shadeNow = full;
-  // Keke
-  const seated = has(1),
-    f = Math.floor(s * 5) % 8,
-    act = now - waveAt < 1500 ? "wave" : ["mug", "read", "sip", "pet", "mug", "look"][Math.floor(s / 6) % 6],
-    blink = s % 4.3 < 0.14;
-  const ky = seated ? couchY + 12 : 258;
-  if (!seated) oval(3, ky, 11, 3, "#3a223044");
-  const now2 = act === "sip" && s % 6 > 3 ? "mug" : act;
-  stamp(["kekesit", save.apron, now2, f, blink].join(), 3, ky, [-26, -58, 52, 62], (m) => {
-    const pose = sitPose(now2, f);
-    if (blink && pose.eyes === "open") pose.eyes = "shut";
-    pose.after = (n, p, by) => {
-      if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
-      if (pose.book) n.next().slab(-8, by - 21, 8, 10, "#3f8f96", { corner: 0 }).slab(1, by - 21, 8, 10, "#3f8f96", { corner: 0 }).dot(0, by - 21, 1, 10, solid("#fff6e6"));
-    };
-    figure(m, { ...kekeLook(), offDuty: true }, pose);
-  });
+  // Keke, and some evenings Kade beside her
+  const f = Math.floor(s * 5) % 8,
+    beat = Math.floor(s / 6),
+    blink = s % 4.3 < 0.14,
+    sipping = (act, off) => (act === "sip" && (s + off) % 6 > 3 ? "mug" : act),
+    act = now - waveAt < 1500 ? "wave" : kadeHome && beat % 4 === 2 ? "lean" : sipping(["mug", "read", "sip", "pet", "mug", "look"][beat % 6], 0);
+  if (kadeHome) {
+    const his = now - kadeWave < 1500 ? "wave" : beat % 4 === 2 ? "lean" : sipping(["look", "mug", "laugh", "sip", "look"][beat % 5], 2);
+    sitter(["kadesit", his, f, s % 5.1 < 0.14].join(), { ...lookOf(3), offDuty: true }, kadePose(his, f), kadeSeat, s % 5.1 < 0.14);
+  }
+  sitter(["kekesit", save.apron, act, f, blink].join(), { ...kekeLook(), offDuty: true }, sitPose(act, f), kekeSeat(), blink);
+  if (kadeHome && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(5, 184, 1);
+  if (kadeSays?.until > now) talkBubble(kadeSeat, 178, kadeSays.text);
   // Lulu curls up beside her.
   lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
   dog(...roomDog(), s, -1, act === "pet" ? "sit" : "nap");
@@ -340,7 +434,42 @@ function paintRoom(s, dt) {
     oval(x, y - 32, 3, 3, "#3b3644");
   }
 }
-const roomDog = () => (has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
+// Five wooden blades seen almost edge-on, all of them above the lights.
+let fanTurn = 0,
+  fanSpeed = 1.5;
+function ceilingFan(dt, now) {
+  fanSpeed += ((now < fanFast ? 13 : 1.5) - fanSpeed) * Math.min(1, dt * 1.6);
+  fanTurn += fanSpeed * dt;
+  const hub = 30,
+    blades = Array.from({ length: 5 }, (_, i) => fanTurn + (i * tau) / 5).sort((a, b) => Math.sin(a) - Math.sin(b));
+  r(-1, 0, 3, hub - 4, "#4a4038");
+  const blade = (a) => {
+    const far = Math.sin(a);
+    for (let d = 8; d < 47; d++) {
+      const wide = d < 13 ? 1 : 2 + Math.round(Math.abs(Math.cos(a)) * 0.6 + (far > 0 ? 0.6 : 0));
+      const x = Math.round(Math.cos(a) * d),
+        y = Math.round(hub + far * d * 0.13);
+      r(x, y, 2, wide, d < 13 ? "#4a4038" : far < 0 ? "#6e5a48" : "#8a705a");
+      if (d > 12) r(x, y, 2, 1, far < 0 ? "#816b56" : "#a88b70");
+    }
+  };
+  blades.filter((a) => Math.sin(a) <= 0).forEach(blade);
+  stamp("fanhub", 0, hub, [-10, -8, 21, 16], (m) => m.slab(-6, -5, 13, 9, "#5a4d42", { corner: 2, gloss: 1, round: 0.9 }));
+  blades.filter((a) => Math.sin(a) > 0).forEach(blade);
+  // At speed the blades smear into a disc.
+  if (fanSpeed > 6) for (let j = -5; j <= 5; j++) {
+    const w = Math.round(46 * Math.sqrt(1 - (j / 5.6) ** 2));
+    c.globalAlpha = Math.min(0.3, (fanSpeed - 6) * 0.05);
+    r(-w, hub + j, w * 2, 1, "#a08770");
+    c.globalAlpha = 1;
+  }
+  stamp("fanlights", 0, hub + 4, [-20, -2, 41, 32], (m) => {
+    m.slab(-3, 1, 7, 6, "#5a4d42", { corner: 1, gloss: 1 });
+    for (const x of [-11, 0, 11]) m.next().limb(x * 0.3, 6, 1, x, 9, 1, "#5a4d42").next().limb(x, 10, 2.4, x * 1.1, 17, 4.4, "#efe9d8", { floor: 19 });
+    m.dot(-3, 19, 1, 5, solid("#c9b98a")).dot(4, 19, 1, 4, solid("#c9b98a"));
+  });
+}
+const roomDog = () => (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
 // What a tap does. Every piece answers with a hop and its own sound.
 function tapRoom(x, y) {
   const now = performance.now(),
@@ -352,10 +481,18 @@ function tapRoom(x, y) {
     sfx.pet();
     return buzz([8, 30, 8]);
   }
-  if (Math.abs(x - 3) < 14 && y > couchY - 44 && y < couchY + 18) {
+  const top = seatY(1) - 46;
+  if (kadeHome && Math.abs(x - kadeSeat) < 12 && y > top && y < top + 60) {
+    kadeWave = now;
+    const text = noteToday() || cosyLines[cosyNext++ % cosyLines.length];
+    if (!(kadeSays?.until > now + 400)) kadeSays = { text, until: now + readingTime(text) + 600 };
+    sfx.touch("sweet");
+    return buzz(6);
+  }
+  if (Math.abs(x - kekeSeat()) < 14 && y > top && y < top + 62) {
     waveAt = now;
-    hearts(3, couchY - 46, 2);
-    sfx.pop();
+    hearts(kekeSeat(), top - 2, 2);
+    sfx.touch("sweet");
     return;
   }
   if (y < roomTop && y > 24 && Math.abs(x) < 46) {
@@ -368,24 +505,41 @@ function tapRoom(x, y) {
       [l, t, w, h] = furnitureBox[i];
     return i !== 1 && x > px + l && x < px + l + w && y > py + t && y < py + t + h;
   });
-  if (hit === undefined) return;
-  roomTap = { i: hit, at: now };
-  if (hit === 0) {
-    lampOn = !lampOn;
-    sfx.latch();
-  } else if (hit === 10) {
-    lipsOn = !lipsOn;
-    sfx.latch();
-  } else if (hit === 9) {
-    signal++;
-    sfx.latch();
-  } else if (hit === 11) sfx.chime();
-  else if (hit === 7 || hit === 8) {
-    sfx.whoosh();
-    hearts(x, y, 2);
-  } else if (hit === 17) {
-    hearts(...[furnitureSpot[17][0], furnitureSpot[17][1] - 14], 4);
-    sfx.chime();
-  } else sfx.pop();
+  if (hit === undefined) {
+    if (y > 256) dust(x, y, "#d8b8a0"), sfx.touch("pat");
+    return;
+  }
+  movePiece(hit);
+  const [px, py] = furnitureSpot[hit],
+    [, bt, , bh] = furnitureBox[hit];
+  if (hit === 0) lampOn = !lampOn;
+  else if (hit === 10) lipsOn = !lipsOn;
+  else if (hit === 9) signal++;
+  if ([0, 9, 10].includes(hit)) sfx.latch();
+  else if (hit === 17) {
+    hearts(px, py - 14, 3);
+    sfx.touch("sweet");
+  } else if (hit === 7 || hit === 8) {
+    // A puff of fluff
+    for (let i = 0; i < 5; i++) add("fleck", x + spread(6), y, { vx: spread(18), vy: -14 - Math.random() * 12, g: 22, drag: 1.4, life: 0.9, size: 1 + (i % 2), color: "#fff6ea" });
+    sfx.touch("thud");
+  } else if (hit === 5 || hit === 6) {
+    // The little cars rev up
+    for (let i = 0; i < 3; i++) add("puff", px - 12, py - 8, { vx: -12 - i * 5, vy: -5, life: 0.6, wait: i * 0.12, size: 1 });
+    sfx.touch("toot");
+  } else if (hit === 11) {
+    sfx.touch("strum");
+    for (let i = 0; i < 3; i++) add("note", px + 4 + i * 5, py - 24, { vx: spread(8), vy: -16, life: 1.2, wait: i * 0.14, color: ["#ffb3c0", "#ffe08a", "#a9dcff"][i] });
+  } else if (hit === 13) {
+    [[-10, -14], [2, -19], [11, -9], [-3, -8]].forEach(([a, b], i) => add("spark", px + a, py + b, { life: 0.6, wait: i * 0.1, color: "#fff6c8" }));
+    sfx.touch("jingle");
+  } else if (hit === 14) {
+    for (let i = 0; i < 4; i++) add("puff", px - 7 + spread(2), py - 62, { vy: -12 - i * 3, life: 1, wait: i * 0.1, size: 1 });
+    sfx.touch("puff");
+  } else if (hit === 2 || hit === 3) sfx.touch("knock");
+  else {
+    if (hit !== 16) flutter("petal", ["#fff4e2", "#f2c39c"], px, py + bt + bh * 0.4, 2);
+    sfx.touch(hit === 16 ? "click" : "tink");
+  }
   buzz(6);
 }

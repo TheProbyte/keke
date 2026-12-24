@@ -26,9 +26,28 @@ with game(init=CLOCK, plain_day=False) as g:
     js("closePanel()")
     # Small talk leaves long gaps and stops in a rush.
     assert js("(()=>{lastChat=performance.now();const soon=[...Array(50)].some(()=>chatty(performance.now()));lastChat=-1e9;const later=[...Array(50)].some(()=>chatty(performance.now()));boost('rush',3,20);const rush=[...Array(50)].some(()=>chatty(performance.now()));delete save.boosts.rush;return !soon&&later&&!rush})()")
-    # Fast tapping adds up in one label.
-    js("bits=[];for(let i=0;i<30;i++){comboAt=0;tapCart(0,150)}")
-    assert js("bits.filter(b=>b.kind==='text').length") == 1
+    # Tapping adds up under the total, with coins for the jar and no numbers in the way.
+    js("bits=[];income.at=-1e9;window.c0=save.cash;for(let i=0;i<30;i++){comboAt=0;tapCart(0,150)}hudNow()")
+    assert js("bits.filter(b=>b.kind==='text').length===0 && bits.filter(b=>b.kind==='penny').length===1")
+    assert js("Math.abs(justGained()-(save.cash-c0))<1e-6 && document.querySelector('#cash small').textContent[0]==='+'")
+    tab.wait_for_function("jar.coins>0")
+    # A sale never puts a number over anybody's head.
+    js("bits=[];sale({paid:5},16)")
+    assert js("bits.every(b=>b.kind!=='text')")
+    # Every spot in the stand and the shop answers a touch, and every upgrade shows.
+    for shop in ("save.shop=12;save.open=0", "save.open=1;save.cafe=6"):
+        js("(()=>{window.kept=JSON.stringify(save);" + shop + ";save.staff=2;save.lv=Array(10).fill(9);page()})()")
+        hits = js("""(()=>{let n=0;for(let y=0;y<330;y+=9)for(let x=-88;x<90;x+=9)if(touchWorld(x,y))n++;
+            [...Array(10).keys()].forEach(upgraded);['shop','staff','kettle','rank','cafe','open','recipe2'].forEach(upgraded);return n})()""")
+        assert hits > 60, hits
+        tab.wait_for_timeout(500)
+        js("(()=>{save=JSON.parse(kept);bits=[];waved.at=-1e9;openShop();page()})()")
+    # People keep their distance, coming and going.
+    near = js("""(()=>{let low=99,t=performance.now();waiting.length=leaving.length=0;nextArrival=0;save.lv=Array(10).fill(9);
+        for(let i=0;i<9000;i++){t+=33;save.stock={Latte:{n:1,v:1}};updateGuests(t,.033);const all=[...leaving,...waiting].map(p=>p.x).sort((a,b)=>a-b);
+          for(let k=1;k<all.length;k++)low=Math.min(low,all[k]-all[k-1])}
+        save=JSON.parse(kept);openShop();return low})()""")
+    assert near > 24, near
 
     # They speak when they order, and again on every tap.
     js("""openShop();nextArrival=1e12;waiting.push({id:7,x:60,stride:0,readyAt:0,brolly:0});window.realRandom=Math.random;Math.random=()=>0.3;lastChat=-1e9;
@@ -83,7 +102,7 @@ with game(init=CLOCK, plain_day=False) as g:
     assert js("furniture.length===furnitureModels.length && furnitureModels.length===furnitureBox.length && furnitureSpot.length===furniture.length && [...furnitureOrder].sort((a,b)=>a-b).every((v,i)=>v===i)")
     js("paint(performance.now(),.016);save.items=furniture.map((_,i)=>i);paint(performance.now(),.016)")
     js("tapRoom(-56,200)")
-    assert js("!lampOn && roomTap.i===0")
+    assert js("!lampOn")
     js("tapRoom(-56,200);tapRoom(-36,92)")
     assert js("lampOn && !lipsOn")
     js("tapRoom(3,220)")
@@ -109,17 +128,37 @@ with game(init=CLOCK, plain_day=False) as g:
         const at=t=>{Date.now=()=>(430*4e6+t)*1000;const w=wetness();paint(performance.now(),.016);return w};
         home=false;const w=[at(200),at(rainFrom()+7),at(rainFrom()+40),at(30),at(70)];Date.now=now;season=s;save.place=p;save.open=o;home=true;
         return w[0]===0&&w[1]>.3&&w[1]<.7&&w[2]===1&&w[3]===.5&&w[4]===0})()""")
+    # Each piece moves on its own: nothing of it is left behind on the wall.
+    js("save.items=furniture.map((_,i)=>i);home=true;kadeHome=true;page()")
+    left = js("""(()=>{const bad=[];for(const i of Object.keys(moveKind).map(Number)){movePiece(i);const [x,y]=furnitureSpot[i],[a,b,w,h]=furnitureBox[i],
+        bit=k=>k.getContext('2d').getImageData(Math.floor(W/2)+Math.round(x+a),Math.round(y+b),Math.ceil(w),Math.ceil(h)).data.join();
+        if(!roomMove.under||bit(roomMove.under)===bit(layers.back))bad.push(i);paintMove(roomMove.at+200)}return bad})()""")
+    assert left == [], left
+    for i in range(18):
+        js("([x,y])=>tapRoom(x,y)", js("i=>[furnitureSpot[i][0],furnitureSpot[i][1]+furnitureBox[i][1]+furnitureBox[i][3]/2]", i))
+        js("paintRoom(performance.now()/1000,.03)")
+    # Kade keeps her company, and answers when tapped.
+    js("kadeSays=null;tapRoom(kadeSeat,seatY(1)-20)")
+    assert js("cosyLines.includes(kadeSays.text) || kadeSays.text===noteToday()")
+    # A sideways swipe goes home and back; anything else stays put.
+    swipe = """([a,b,dy])=>{const e=(x,y)=>({clientX:x,clientY:y});scene.onpointerdown(e(a,400));for(let i=1;i<7;i++)scene.onpointermove(e(a+(b-a)*i/6,400+dy*i/6));scene.onpointerup();return home}"""
+    js("features.forEach(([id])=>unlockFeature(id));goHome(false)")
+    assert js(swipe, [300, 100, 10]) and not js(swipe, [100, 300, 10])
+    assert not js(swipe, [200, 220, 5]) and not js(swipe, [200, 280, 200])
     # Every recording unpacks, every effect plays, and muting silences them.
     js("home=false;page()")
     tab.mouse.click(200, 500)
     tab.wait_for_function("audio.state==='running' && Object.keys(sounds).length===Object.keys(clips).length")
     js("save.sound=true;startAudio();Object.values(sfx).forEach(f=>f(3));startPourSound();stopPourSound()")
+    js("for(const k of 'rustle page canvas wings crunch knock pat tink click puff bell splash glow sweet jingle thud toot strum'.split(' ')){delete lastPlayed.touch;sfx.touch(k)}")
     js("for(const id of songs.keys()){save.place=id;for(let i=0;i<160;i++)playStep(songs[id],i,audio.currentTime+1+i*.01,.1,i%3===0)}save.place=0")
-    # Fast tapping melts into one trickle, which stops when she does. Each choice plays.
-    js("for(let i=0;i<9;i++)tapRate(1)")
+    # With the coffee sound, fast tapping melts into a trickle, which stops when she does.
+    js("save.tapSound=4;for(let i=0;i<9;i++)tapRate(1)")
     tab.wait_for_function("!!air.pour && air.pour.gain.gain.value>.02")
     tab.wait_for_function("tapRate()<1 && (!air.pour || air.pour.gain.gain.value<.02)")
     js("for(save.tapSound=0;save.tapSound<tapSounds.length;save.tapSound++){tapHeat=0;delete lastPlayed.tap;sfx.tap(3)}save.tapSound=1")
+    # The tune moves on by one note at each tap, but never rattles.
+    assert js("(()=>{tapHeat=0;delete lastPlayed.tap;const a=tapNote;for(let i=0;i<20;i++)sfx.tap(i);return tapNote-a})()") == 1
     # The songs play, skip, stop with the setting and give way to another app.
     tab.wait_for_function("radio && !radio.paused && radio.currentTime>0 && radio.volume>0")
     assert js("(()=>{const a=track()[0];nextSong();return track()[0]!==a})()")

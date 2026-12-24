@@ -107,8 +107,9 @@ function figure(m, look, pose) {
     open = 1 - Math.abs(t) * 0.78,
     profile = Math.abs(t) >= 0.6,
     slim = look.slim || 0;
-  // Sitting brings the hips down to the seat; the thighs come towards us.
-  const tall = p.sit ? -6 : look.tall || 0,
+  // sit 1: on an edge, thighs towards us and lower legs hanging down in front.
+  // sit 2: cross-legged. Either way the hips stay put and the legs fold.
+  const tall = p.sit ? 0 : look.tall || 0,
     by = p.bob - tall,
     hx = p.tip * 2 + t * 1.2,
     hy = by - 36 + p.head;
@@ -119,7 +120,8 @@ function figure(m, look, pose) {
   const far = side;
   const leg = (k) => {
     const [x, y, pitch = 0] = k < 0 ? p.footL : p.footR;
-    if (p.sit) m.next().limb(k * 4.4, by - 13, 3.2, x, y - 7, 3, pants).limb(x, y - 7, 2.8, x, y - 3, 2.4, pants);
+    if (p.sit === 2) return void m.next().limb(k * 4, by - 10, 3.6, k * 10.5, by - 6.4, 3.3, pants).next().limb(k * 10, by - 5.4, 3, k * 1, by - 3.6, 2.6, pants).ball(-k * 2.4, by - 3, 2.6, 2, look.shoes);
+    if (p.sit) m.next().limb(k * 4.2, by - 11, 3.8, k * 5.4, by - 7.6, 3.7, pants, { level: 4 }).next().limb(k * 5.4, by - 6.4, 3, x, y - 3, 2.4, pants);
     else m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6 + tall * 0.5, profile ? -side * 0.7 : -k * 0.12, look.dorito ? 2.4 : 3, look.dorito ? 1.9 : 2.5, pants);
     if (profile) m.limb(x - side * 0.8, y - 1.8 - Math.max(0, pitch), 2.2, x + side * 2.2, y - 1.5 + Math.min(0, pitch), 2.1, look.shoes);
     else m.limb(x - k * 0.2, y - 1.8, 2.3, x + k * 0.8, y - 1.5, 2.2, look.shoes);

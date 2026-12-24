@@ -53,16 +53,6 @@ function ring(x, y, color = "#fff6c8", size = 26) {
 function pop(text, x, y, color = "#fff3a6", big = 1) {
   add("text", x + spread(big > 1 || text.length > 9 ? 0 : 4), y, { text, color, big, vy: -26 / big, drag: 1.2, life: big > 1 ? 1.5 : 0.95 });
 }
-// Repeated earnings add up in one label instead of stacking.
-const tallies = {};
-function tally(name, amount, x, y, color) {
-  let bit = tallies[name];
-  if (!bit || bit.age >= bit.life - 0.25 || !bits.includes(bit)) bit = tallies[name] = Object.assign(add("text", x, y, { color, big: 1, vy: -3, life: 1.2 }), { total: 0 });
-  else bit.age = Math.min(bit.age, 0.2);
-  bit.total += amount;
-  bit.y = Math.max(bit.y, y - 6);
-  bit.text = "+" + cash(bit.total);
-}
 // Coins leap out, hang for a moment, then stream into a counter.
 function coinStream(from, to, n, art = "coin") {
   const target = spotOf(to);
@@ -127,7 +117,8 @@ function paintBits() {
       const turn = Math.floor(b.age * 14 + b.vx) & 3,
         w = coinTurn[turn];
       stamp("coin" + w, x, y, [-7, -7, 15, 15], (m) => m.ball(0, 0, w + 0.6, 4.8, "#ffc93c", { gloss: 1 }));
-    } else if (b.kind === "bean") {
+    } else if (paintTouchBit(b, x, y, left)) continue;
+    else if (b.kind === "bean") {
       beanArt(x, y);
     } else if (b.kind === "dream") {
       stamp("dreamstar", x, y, [-9, -9, 18, 18], iconModels.star);

@@ -109,6 +109,7 @@ function buyStation(i, el, n = batch(i)) {
   buzz(8);
   bump(el);
   sparks(x, y, 5);
+  upgraded(i);
   if (!before) {
     save.dp++;
     celebrate("New: " + stations[i][0]);
@@ -141,6 +142,7 @@ function buyUpgrade(item) {
   const opening = item.id === "open";
   if (["shop", "rank", "cafe", "open"].includes(item.id)) paintLayers(!opening);
   celebrate(item.name + "!");
+  upgraded(item.id);
   if (opening) {
     closePanel();
     openShop();

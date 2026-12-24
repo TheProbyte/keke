@@ -68,7 +68,8 @@ function hiss(bus, at, duration, volume, filter = "highpass", freq = 5000, to = 
   source.stop(at + duration + 0.02);
 }
 // ---- The songs, one after another with a little quiet in between
-const tracks = [["ocean-breeze", "Ocean Breeze"], ["bubbles", "Bubbles"], ["down-time", "Down Time"], ["doodles", "Doodles"], ["saturation", "Saturation"], ["tokyo-sunset", "Tokyo Sunset"]];
+// File, title, and the key it is in: semitones above C.
+const tracks = [["ocean-breeze", "Ocean Breeze", 7], ["bubbles", "Bubbles", 0], ["down-time", "Down Time", 10], ["doodles", "Doodles", 0], ["saturation", "Saturation", 0], ["tokyo-sunset", "Tokyo Sunset", 8]];
 const track = () => tracks[(Math.abs(Math.floor(save.song)) || 0) % tracks.length];
 let radio,
   // "ourPause" marks a pause the game asked for. Any other pause means another app has
@@ -165,9 +166,24 @@ function take(name, volume, options = {}) {
   lastTake[name] = n;
   return play(n, volume * (0.88 + Math.random() * 0.2), { ...options, rate: (options.rate || 1) * (0.96 + Math.random() * 0.08) });
 }
-// C major pentatonic, so any run of taps sounds like a tune.
+// Five notes that always sound right together, in the key of the song that's on.
 const scale = [60, 62, 64, 67, 69];
-const step = (n) => scale[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5);
+function keyNow() {
+  const k = radio && !radio.paused && radio.volume > 0.05 ? track()[2] : 0;
+  return k > 6 ? k - 12 : k;
+}
+const step = (n) => scale[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5) + keyNow();
+// A felt mallet on wood: round, short, no click at the front.
+function mallet(note, volume, delay = 0) {
+  const at = audio.currentTime + delay;
+  voice(sfxBus, hz(note), at, 0.42, volume, "sine", 0.012);
+  // A little of the octave, so small phone speakers still carry the low ones
+  voice(sfxBus, hz(note) * 2, at, 0.2, volume * 0.22, "sine", 0.01);
+  voice(sfxBus, hz(note) * 3.98, at, 0.06, volume * 0.07, "sine", 0.006);
+}
+// The tune her taps play, one note at a time. It waits wherever she stops.
+const tapTune = [0, 2, 3, 4, 3, 2, 1, 2, 0, 2, 4, 5, 4, 3, 2, 3, 1, 3, 4, 6, 5, 4, 3, 4, 2, 3, 2, 1, 0, 1, -1, 0];
+let tapNote = 0;
 // A thumb piano note: every reward in the game is played on it.
 function pluck(note, volume = 0.3, delay = 0, bus = sfxBus) {
   const at = audio.currentTime + delay;
@@ -186,22 +202,48 @@ const sfx = {
   open: () => play("open", 0.45) || sfx.click(),
   close: () => play("close", 0.4) || sfx.click(),
   latch: () => play("click", 1.4, { rate: 0.8 }) || tone(300, 0.06),
-  pop: () => play("pop", 0.7, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
+  pop: () => play("pop", 0.4, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
   no: () => play("no", 0.95) || tone(196, 0.14, 0, "triangle", 0.09),
-  // Tapping is most of the game, so it is barely there: a soft touch that gets
-  // softer the longer she keeps going, and a note only now and then.
-  // Slow taps drip into the cup, a little higher each time as it fills. Fast taps
-  // aren't more drips: they run together into one soft trickle (see playAir).
+  // Tapping is most of the game. By default each tap is the next note of a quiet
+  // tune; tapping fast plays it at an easy pace, softer, never a rattle.
   tap(combo) {
-    const kind = tapSounds[save.tapSound][0];
-    if (!kind) return;
-    const quick = Math.max(0, 1 - tapRate() / 7);
-    if (kind === "drip") every("tap", 120) && take("drip", 0.12 + 0.3 * quick, { rate: 0.86 + (combo % 5) * 0.06 });
+    const kind = tapSounds[save.tapSound][0],
+      quick = Math.max(0, 1 - tapRate() / 7);
+    if (kind === "tune") every("tap", quick > 0.45 ? 100 : 185) && mallet(step(tapTune[tapNote++ % tapTune.length]), 0.03 + 0.045 * quick);
+    else if (kind === "drip") every("tap", 120) && take("drip", 0.12 + 0.3 * quick, { rate: 0.86 + (combo % 5) * 0.06 });
     else if (kind === "pop") every("tap", 90) && play("pop", 0.1 + 0.16 * quick, { rate: 0.7 + Math.random() * 0.25, low: 1800 });
-    else every("tap", 70) && take("key", 0.24 + 0.2 * quick, { low: 2000 });
+    else if (kind === "key") every("tap", 70) && take("key", 0.24 + 0.2 * quick, { low: 2000 });
+  },
+  // Things in the world, when touched. All of them quieter than a sale.
+  touch(kind) {
+    if (!save.tapSound || !every("touch", 90)) return;
+    const at = audio.currentTime,
+      swish = (delay, length, volume, freq) => hiss(sfxBus, at + delay, length, volume, "bandpass", freq);
+    ({
+      rustle: () => [0, 0.06, 0.13].forEach((d) => swish(d, 0.09, 0.05, 2600 + Math.random() * 1200)),
+      page: () => (swish(0, 0.08, 0.05, 3600), swish(0.09, 0.12, 0.035, 2600)),
+      canvas: () => (swish(0, 0.2, 0.07, 700), swish(0.1, 0.24, 0.04, 480)),
+      wings: () => [0, 0.09, 0.18, 0.28].forEach((d) => swish(d, 0.06, 0.04, 1300)),
+      crunch: () => (swish(0, 0.06, 0.09, 1700), swish(0.07, 0.07, 0.06, 1300)),
+      knock: () => (voice(sfxBus, 230, at, 0.09, 0.13, "sine", 0.003, 150), swish(0, 0.03, 0.05, 900)),
+      pat: () => (voice(sfxBus, 128, at, 0.1, 0.16, "sine", 0.004, 74), swish(0, 0.04, 0.03, 500)),
+      tink: () => (voice(sfxBus, 1560, at, 0.22, 0.028), voice(sfxBus, 3630, at, 0.09, 0.01)),
+      click: () => play("click", 0.5, { rate: 0.8 }),
+      puff: () => play("steam", 0.07, { length: 0.35 }) || swish(0, 0.3, 0.04, 3000),
+      bell: () => play("bell", 0.08),
+      splash: () => take("drip", 0.3, { rate: 0.8 }),
+      glow: () => (mallet(step(7), 0.05), mallet(step(9), 0.04, 0.09)),
+      sweet: () => (mallet(step(4), 0.06), mallet(step(7), 0.05, 0.1)),
+      jingle: () => [0, 0.07, 0.15, 0.21].forEach((d, i) => voice(sfxBus, [2093, 2637, 2349, 3136][i], at + d, 0.2, 0.014)),
+      thud: () => (voice(sfxBus, 96, at, 0.13, 0.18, "sine", 0.004, 62), swish(0, 0.07, 0.04, 380)),
+      toot: () => [0, 0.13].forEach((d) => (voice(sfxBus, hz(step(2)), at + d, 0.09, 0.03, "triangle"), voice(sfxBus, hz(step(4)), at + d, 0.09, 0.03, "triangle"))),
+      strum: () => [0, 2, 4, 5].forEach((n, i) => mallet(step(n), 0.05, i * 0.06)),
+    })[kind]?.();
   },
   cup() {
     if (!save.tapSound) return;
+    // A full cup closes the phrase with two notes together.
+    if (save.tapSound === 1) return void (every("cup", 600) && [4, 7].forEach((n) => mallet(step(n), tapRate() > 4 ? 0.035 : 0.06)));
     if (tapRate() > 4) return void (every("cupnote", 6000) && pluck(step(5), 0.1));
     if (every("cup", 1500)) take("cup", 0.26, { low: 3800 });
     if (every("cupnote", 5000)) pluck(step(5 + Math.floor(Math.random() * 4)), 0.16, 0.04);
@@ -280,8 +322,8 @@ function stopPourSound() {
   pourSound?.();
   pourSound = null;
 }
-// Tap sounds to choose from in Settings. The last one is silence.
-const tapSounds = [["", "off"], ["drip", "coffee"], ["pop", "bubbles"], ["key", "soft keys"]];
+// Tap sounds to choose from in Settings.
+const tapSounds = [["", "off"], ["tune", "little tune"], ["pop", "bubbles"], ["key", "soft keys"], ["drip", "coffee drips"]];
 // Taps per second lately, sinking to nothing soon after she stops.
 let tapHeat = 0,
   tapHeatAt = 0;
@@ -296,7 +338,7 @@ function tapRate(hit = 0) {
 const air = {};
 function playAir() {
   const wet = !menu && !home && !save.open && raining();
-  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", save.tapSound === 1 && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
+  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", save.tapSound === 4 && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
     const want = canPlay() ? level : 0;
     if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true, low: name === "pour" ? 1500 : 0 });
     if (!air[name]) continue;

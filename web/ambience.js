@@ -42,7 +42,11 @@ function findGlass() {
 }
 // Everybody keeps their own hours: each window goes on and off by itself.
 const chance = (a, b) => Math.abs(Math.sin(a * 91.7 + b * 47.3) * 9301) % 1;
+// A tapped window stays the way you left it for a while.
+const paneSwitch = new Map();
 function windowOn(i, now) {
+  const mine = paneSwitch.get(save.place + "/" + i);
+  if (mine && now < mine.until) return mine.on && phase() !== "day";
   const sky = phase();
   return sky !== "day" && chance(i + 1, Math.floor((now + i * 17) / (34 + (i % 5) * 9))) > (sky === "night" ? 0.22 : 0.55);
 }
@@ -199,10 +203,10 @@ const bedSpot = () => (inside() ? [0, 213] : [save.staff > 1 ? -13 : -22, 218]);
 const bedWords = ["100 101 100 101", "100 101 100 101", "100 101 100 101", "111 111 111 111"];
 function bedBack([x, y]) {
   sunShadow(x, y, 32, 3);
-  stamp("bedback", x, y, [-19, -14, 39, 18], (m) => m.ball(0, -4, 15.5, 5.6, "#c96f78").next().ball(0, -3.6, 12, 3.8, "#f7dfc8", { soft: 0.7 }));
+  stamp("bedback", x, y + hopOf("bed", 1), [-19, -14, 39, 18], (m) => m.ball(0, -4, 15.5, 5.6, "#c96f78").next().ball(0, -3.6, 12, 3.8, "#f7dfc8", { soft: 0.7 }));
 }
 function bedFront([x, y]) {
-  stamp("bedfront", x, y, [-19, -14, 39, 18], (m) => {
+  stamp("bedfront", x, y + hopOf("bed", 1), [-19, -14, 39, 18], (m) => {
     m.limb(-14, -4, 2.4, -9, -1.4, 3.2, "#d9838a").limb(-9, -1.4, 3.2, 9, -1.4, 3.2, "#d9838a").limb(9, -1.4, 3.2, 14, -4, 2.4, "#d9838a");
     bedWords.forEach((row, j) => [...row].forEach((bit, i) => bit === "1" && m.dot(-7 + i, -3 + j, 1, 1, solid("#fff6e2"))));
   });

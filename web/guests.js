@@ -52,22 +52,29 @@ const lineSize = () => {
 };
 // Umbrellas go up when the rain starts and come down when it stops.
 const brollyStage = (person) => Math.ceil(person.brolly * 3);
-const walkSpeed = () => (inRush() ? 46 : 34);
+const walkSpeed = () => (inRush() ? 36 : 26);
+// Room for one person, elbows included.
+const elbow = 28;
 const stepLength = 20;
 function updateGuests(t, dt) {
   const go = walkSpeed() * dt;
   guestClock += dt;
-  if (t >= nextArrival && waiting.length < lineSize()) {
+  const door = Math.min(125, W / 2 + 16);
+  // Nobody comes in on top of whoever is still walking up.
+  if (t >= nextArrival && waiting.length < lineSize() && !(waiting.at(-1)?.x > door - elbow)) {
     const id = nextGuest();
     if (id !== null) {
-      waiting.push({ id, x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
+      waiting.push({ id, x: door, stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
       if (!home && !menu) sfx.bell();
     }
-    nextArrival = t + (withPartner() ? 500 : inRush() ? 1700 : 3000);
+    nextArrival = t + (withPartner() ? 900 : inRush() ? 2200 : 4200);
   }
   for (const person of [...waiting, ...leaving])
     person.brolly = Math.max(0, Math.min(1, (person.brolly || 0) + (raining() ? dt : -dt) * 4));
   const cafe = inside();
+  // The one just served steps away before the next one steps up.
+  const last = leaving.at(-1),
+    clear = last && last.x > -40 ? last.x + elbow : -1e3;
   waiting.forEach((person, i) => {
     let stop = 16 + 33 * i;
     if (cafe) {
@@ -76,7 +83,7 @@ function updateGuests(t, dt) {
       stop = Math.min(person.x, i ? Math.max(base, waiting[i - 1].x + 34) : base);
     }
     // Everyone has their own pace, but nobody walks through the one in front.
-    const next = Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + 18 : -1e3));
+    const next = Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + elbow : clear));
     // Steps follow the ground covered, so feet never slide.
     person.stride += (person.x - next) / stepLength;
     person.x = next;
@@ -107,17 +114,19 @@ function updateGuests(t, dt) {
       sale(payment, first.x);
     }
   }
-  for (const person of leaving) {
+  leaving.forEach((person, i) => {
     const age = t - person.time;
-    if (age < 700) continue;
+    if (age < 700) return;
     if (age > 1500 && !person.sipped) {
       person.sipped = true;
       if (!home && !menu && !panel) sfx.sip();
     }
-    const pace = go * paceOf(person.id);
+    // Nobody overtakes on the way out either.
+    const ahead = i ? leaving[i - 1].x + elbow : -1e3,
+      pace = Math.max(0, Math.min(go * paceOf(person.id), person.x - ahead));
     person.x -= pace;
     person.stride += pace / stepLength;
-  }
+  });
   while (leaving.length && leaving[0].x < -W / 2 - 24) leaving.shift();
 }
 function welcomeGuest(id) {
@@ -136,14 +145,15 @@ function befriend(id) {
   if (isNew) notice("New guest: " + nameOf(id), portrait(id));
   else if (after > 2) notice(nameOf(id) + " " + "♥".repeat(after), portrait(id));
   else return;
-  if (!home && !panel) hearts(16, 205, 3);
+  if (!home && !panel && !someoneTalks(performance.now())) hearts(16, 205, 3);
 }
 function sale({ paid }, x) {
   lastSale = performance.now();
   if (home || menu || (panel && panel !== "Upgrade")) return;
-  tally("sale", paid, x, guestY() - 62, "#c9ff9a");
+  // The amount shows under the total; over their head there would be words.
+  gained(paid);
+  tossCoin(x, guestY() - 40);
   if (panel || inRush()) return;
-  coinStream([x, guestY() - 40], "#cash", 1);
   sfx.sale();
 }
 const guestY = () => (inside() ? 256 : 252);
@@ -178,22 +188,23 @@ function greet(x, y) {
   if (person.greeted) {
     // They always have something else to say.
     if (!(person.saying?.until > now + 400) && speakUp(person, now)) sfx.pop();
-    return;
+    return true;
   }
   person.greeted = true;
   lastHello = performance.now();
-  hearts(person.x, guestY() - 56, 3);
-  speakUp(person, performance.now());
+  // Hearts or words, never one on top of the other.
+  if (!speakUp(person, performance.now())) hearts(person.x, guestY() - 56, 3);
   sfx.pop();
   count("hellos");
   if (giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
-  if (person.id === "critic") return pop("Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff");
+  if (person.id === "critic") return pop("Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff"), true;
   for (let i = today() === "sunday" ? 2 : 1; i > 0; i--) befriend(person.id);
   const n = save.visits[person.id],
     next = heartVisits.find((v) => v > n);
   // Say what it did: how close this friend is to the next heart.
   const at = Math.max(-W / 2 + 40, Math.min(W / 2 - 40, person.x));
-  if (person.saying) return pop(next ? "♥ " + n + "/" + next : "Best friends", at + 22, guestY() - 30, "#ffb9c6");
+  if (person.saying) return pop(next ? "♥ " + n + "/" + next : "Best friends", at + 22, guestY() - 30, "#ffb9c6"), true;
   pop("Hi " + nameOf(person.id) + "!", at, guestY() - 74, "#ffffff");
   pop(next ? "Next heart " + n + "/" + next : "Best friends", at, guestY() - 63, "#ffb9c6");
+  return true;
 }
