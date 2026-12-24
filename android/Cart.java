@@ -93,6 +93,7 @@ public class Cart extends Activity {
         // Keep the layout stable when the phone uses a large system font.
         game.getSettings().setTextZoom(100);
         game.addJavascriptInterface(new Updates(this, game), "KekeUpdates");
+        game.addJavascriptInterface(new Haptics(this), "KekeTouch");
         setContentView(game);
         game.loadUrl("file:///android_asset/index.html");
     }

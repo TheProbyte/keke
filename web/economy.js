@@ -47,19 +47,19 @@ function fresh() {
     today: { day: "", done: 0 },
     // The last bunch of flowers: which day it came and which kind. See cosy.js.
     flowers: { day: 0, kind: 0 },
-    // Real people, added on this phone. See people.js.
-    people: {},
     // Eric’s snapshots. See talk.js.
     photos: [],
     // Which of them hangs at home; 0 goes through them all
     frame: 0,
-    dates: [],
     intros: [],
     sky: "auto",
     sound: true,
     music: true,
-    buzz: true,
+    // How strong a tap feels: 0 off to 3 strong
+    buzz: 2,
     tapSound: 1,
+    // Which set of tap sounds that number belongs to
+    tapSet: 2,
     outdoors: true,
     song: 0,
   };
@@ -74,39 +74,30 @@ function carryOver(old) {
   s.dp = Math.max(0, +old.dp || 0);
   for (const k of ["items", "wear", "coats"]) if (Array.isArray(old[k])) s[k] = [...old[k]];
   for (const k of ["apron", "coat"]) s[k] = +old[k] || 0;
-  for (const k of ["sound", "music", "buzz"]) s[k] = old[k] !== false;
+  for (const k of ["sound", "music"]) s[k] = old[k] !== false;
+  if (old.buzz === false) s.buzz = 0;
   return revive(JSON.stringify(s));
 }
-// Whatever somebody types or pastes, only plain short text and known looks stay.
-const plain = (text, most) => String(text ?? "").replace(/[<>&"`\\]/g, "").replace(/'/g, "’").replace(/\s+/g, " ").trim().slice(0, most);
-const goodDay = (day) => /^(1[0-2]|[1-9])-(3[01]|[12]\d|[1-9])$/.test(day);
-function cleanPeople(people) {
-  const out = {};
-  for (const [id, who] of Object.entries(people || {})) {
-    if (!(regulars[id] || id === "helper") || !who || typeof who !== "object") continue;
-    const p = {};
-    for (const [k, most] of [["name", 14], ["usual", 44]]) if (plain(who[k], most)) p[k] = plain(who[k], most);
-    for (const [k, most] of [["says", 42], ["notes", 110]]) {
-      const lines = (Array.isArray(who[k]) ? who[k] : []).map((x) => plain(x, most)).filter(Boolean).slice(0, 5);
-      if (lines.length) p[k] = lines;
-    }
-    if (goodDay(who.day)) p.day = who.day;
-    for (const k of ["hair", "skin", "top", "trim"]) if (/^#[0-9a-f]{6}$/i.test(who[k])) p[k] = who[k];
-    for (const k of ["style", "outfit", "extra"]) if (/^[a-z]{0,10}$/.test(who[k] ?? "?")) p[k] = who[k];
-    if (typeof who.glasses === "boolean") p.glasses = who.glasses;
-    if (Object.keys(p).length) out[id] = p;
-  }
-  return out;
+// A real shop comes with a real uniform: the cream apron, put on once. Any other
+// apron can go back on in the wardrobe.
+function dressForWork(s) {
+  const cream = aprons.findIndex((a) => a[0] === "Origin cream");
+  if (!s.open || s.stats.uniform) return;
+  s.stats.uniform = 1;
+  if (!s.wear.includes(cream)) s.wear.push(cream);
+  s.apron = cream;
 }
-const cleanDates = (dates) =>
-  Object.values(Object.fromEntries(dates.filter((x) => goodDay(x?.day) && plain(x.text, 22)).map((x) => [x.day, { day: x.day, text: plain(x.text, 22) }]))).slice(0, 40);
 // Never let a damaged or hand-edited save break the game.
 function revive(text) {
   const data = JSON.parse(text);
   if (!data || data.v !== 3 || !Array.isArray(data.lv)) throw Error("Not a save");
   const base = fresh(),
     s = Object.assign(fresh(), data);
+  // Everyone hears the new soft drop once; whoever had taps silent keeps them silent.
   if (data.tapSound === false) s.tapSound = 0;
+  else if (data.tapSet !== base.tapSet) s.tapSound = data.tapSound ? 1 : 0;
+  s.tapSet = base.tapSet;
+  if (typeof data.buzz === "boolean") s.buzz = data.buzz ? 2 : 0;
   for (const k of Object.keys(base)) {
     const want = base[k];
     if (typeof want === "number" && !Number.isFinite(s[k])) s[k] = want;
@@ -115,7 +106,8 @@ function revive(text) {
   s.lv = base.lv.map((n, i) => Math.max(n, Math.floor(+s.lv[i]) || 0));
   s.timers = base.timers.map((n, i) => +s.timers[i] || 0);
   s.place = Math.min(places.length - 1, Math.max(0, Math.floor(s.place)));
-  s.tapSound = Math.min(4, Math.max(0, Math.floor(s.tapSound)));
+  s.buzz = Math.min(3, Math.max(0, Math.floor(s.buzz)));
+  s.tapSound = Math.min(5, Math.max(0, Math.floor(s.tapSound)));
   s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
   s.brew = Math.max(0, Math.min(tapsPerCup - 1, Math.floor(s.brew)));
   s.intros = s.intros.filter((id) => features.some((f) => f[0] === id));
@@ -133,8 +125,9 @@ function revive(text) {
     s[k] = [...new Set(s[k])].filter((i) => list[i]);
   for (const k of ["apron", "coat"]) if (!s[k === "coat" ? "coats" : "wear"].includes(s[k])) s[k] = 0;
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
-  s.people = cleanPeople(s.people);
-  s.dates = cleanDates(s.dates);
+  // Left over from older versions
+  delete s.people;
+  delete s.dates;
   s.flowers = { day: Math.max(0, Math.floor(+s.flowers?.day) || 0), kind: Math.abs(Math.floor(+s.flowers?.kind) || 0) % 4 };
   s.photos = s.photos.filter((p) => p && p.at > 0 && Array.isArray(p.who) && places[p.place]).slice(-60)
     .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: p.open ? 1 : 0, sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0, ...(p.lulu ? { lulu: 1 } : {}) }));
@@ -410,6 +403,7 @@ function cartUpgrades() {
   if (!save.open && save.shop >= 12)
     put("open", "Open Origin Coffee", "Move indoors! All sales ×2, two new machines and new towns", shopPrice(openCost), () => {
       save.open = 1;
+      dressForWork(save);
       save.stats.opened = 1;
     }, () => perSecond());
   if (save.open && fittings[save.cafe])

@@ -1,3 +1,22 @@
+const nameOf = (id) => (id === "critic" ? "the critic" : regulars[id][0]);
+// ---- Things they say, in a bubble over their head for a moment
+// The bubble is a small label over the scene. Each frame says who is talking.
+let talking = null,
+  sayHalf = 0;
+const talkBubble = (x, y, text) => (talking = [x, y, text]);
+function showTalk() {
+  const el = $("#say"),
+    now = panel || menu || slide ? null : talking;
+  talking = null;
+  if (el.hidden === !!now) el.hidden = !now;
+  if (!now) return;
+  if (el.dataset.text !== now[2]) {
+    setText(el, (el.dataset.text = now[2]));
+    sayHalf = el.offsetWidth / 2 + 6;
+  }
+  const [x, y] = toClient(now[0], now[1]);
+  el.style.transform = "translate3d(" + Math.max(sayHalf, Math.min(innerWidth - sayHalf, x)).toFixed(1) + "px," + y.toFixed(1) + "px,0) translate(-50%,-100%)";
+}
 // What everybody says: something silly when they order, something else when you
 // tap them. "id: [ordering, tapped]", in the same order as the regulars.
 const lines = {
@@ -9,7 +28,7 @@ const lines = {
   5: [["The pretty one, with the foam art!", "Coffee first. Then words."], ["Good coffee, good day. It’s science.", "I came, I saw, I ordered two.", "This cup gets me."]],
   6: [["Quick, dear, my run isn’t over!", "Black. Like my racing shoes."], ["Race you to the counter!", "I did forty lunges in this line.", "Old? I’m just warmed up.", "Try to keep up, sweetheart."]],
   7: [["Skinny latte, then leg day!", "Extra shot. I teach at six.", "It’s lovely, honey. Mine’s better.", "I had mine at home, but... okay!"], ["It’s good! It’s just not MY coffee.", "Have you tried how I make it?", "Next time I’ll bring you my beans.", "Mmm! My kitchen’s is stronger.", "Are you two drinking water?", "How’s my son? Is he eating?", "Plank while you wait? Just kidding. Or am I?"]],
-  8: [["Hey.", "Hey... coffee."], ["Hey.", "Hey :)", "...hey.", "Oh, hey."]],
+  8: [["Hey.", "Hey... coffee.", "Hey. Twelve-hour shift."], ["Hey.", "Hey :)", "...hey.", "Oh, hey.", "Drink water too."]],
   9: [["One mug of the strong stuff, arr.", "Black as the deep, please."], ["The sea says hi.", "I parked the boat badly."]],
   10: [["Cold brew. Colder. Colder!", "Hold the ice. No, let me hold it."], ["Totally a human. Look: legs!", "Seaweed? In my hair? Fashion."]],
   11: [["Something bright. It’s my job.", "One to keep the light on."], ["Blink twice if you need sugar.", "I’m a night person. Literally."]],
@@ -30,6 +49,7 @@ const lines = {
   26: [["Pour it slower. I’m filming.", "Coffee, take one... action!"], ["Hold that pose. Beautiful light!", "That steam? Pure cinema.", "Onward! Right after this coffee."]],
   27: [["Whatever my girl’s pouring.", "Coffee. Strong enough for both legs."], ["That’s my daughter back there.", "This leg? Newer than my truck.", "I’ve got one good knee and one great one.", "Need anything fixed? I brought tools.", "My leg’s charged. Now me."]],
   28: [["Large. It’s a long sermon.", "Something warm, by the grace of beans."], ["Peace be with brew.", "It’s a puffer. I’m never cold.", "I can see your roof from here.", "Shane had how many shots?"]],
+  29: [["Something you’ve never heard of.", "Cold brew. It’s for the aesthetic."], ["Is my brother working?", "I had the mullet first.", "You probably don’t know this band.", "This cup is so lo-fi.", "Hunter’s glasses aren’t even vintage."]],
   critic: [["Impress me.", "I’ll know in one sip."], ["Hmm. Interesting napkins.", "I’m writing that down."]],
   hunter: [[], ["Business in front, barista in back.", "Is Meghan here? How’s my hair?", "The mustache adds flavor.", "Heard! Whatever it was.", "It’s hot as balls out here."]],
   destiny: [[], ["I got this. I got all of this.", "Pink stripe means I’m fast.", "Hot, hot, coming through!", "Employee of the month. Every month."]],
@@ -37,15 +57,14 @@ const lines = {
 // Never the same line twice running.
 const lastLine = {};
 function lineFor(id, kind) {
-  const mine = personOf(id).says,
-    list = mine?.length ? mine : isNamed(id) ? [] : lines[id]?.[kind] || [],
+  const list = lines[id]?.[kind] || [],
     fresh = list.length > 1 ? list.filter((x) => x !== lastLine[id]) : list;
   return (lastLine[id] = fresh[Math.floor(Math.random() * fresh.length)]);
 }
 const readingTime = (text) => 1300 + 48 * text.length;
 // kind: 0 when ordering, 1 when tapped.
 function speakUp(person, now, kind = 1) {
-  const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : kind === 0 && person.special && Math.random() < 0.7 ? monthlyNamed(person.special)[5][Math.floor(Math.random() * monthlyNamed(person.special)[5].length)] : lineFor(person.id, kind);
+  const text = kind === 0 && person.id === 3 && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : kind === 0 && person.special && Math.random() < 0.7 ? monthlyNamed(person.special)[5][Math.floor(Math.random() * monthlyNamed(person.special)[5].length)] : lineFor(person.id, kind);
   // One voice at a time, and nobody talks over the note.
   if (!text || (text !== noteToday() && [...waiting, ...leaving].some((p) => p.saying?.until > now && p.saying.text === noteToday()))) return false;
   hush();
@@ -75,21 +94,21 @@ function tapStaff(x, y) {
       return true;
     };
   const [dx, dy] = destinySpot(),
-    hx = inside() ? 36 : 15;
+    hx = hunterX();
   if (save.staff > 1 && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) return say("destiny", 300);
   if (save.staff && Math.abs(x - hx) < 11 && y > barTop - 38 && y < barTop) return say("hunter", 9000);
 }
 function paintStaffTalk(t) {
   const now = performance.now();
   if (staffTalk.kade?.until > now && onShift()) talkBubble(shiftSpot(), barTop - 40, staffTalk.kade.text);
-  if (staffTalk.hunter?.until > now) talkBubble(inside() ? 36 : 15, barTop - 40, staffTalk.hunter.text);
+  if (staffTalk.hunter?.until > now) talkBubble(hunterX(), barTop - 40, staffTalk.hunter.text);
   if (staffTalk.destiny?.until > now) talkBubble(destinySpot()[0], destinySpot()[1] - 54, staffTalk.destiny.text);
 }
 // ---- A note for one day of the year. Kade brings it in person.
 const dayNotes = { "12-25": "Merry Christmas my love :) Hope you have the best day!" };
 const noteToday = () => dayNotes[monthDay(new Date())];
 // It counts as delivered once it has really been on screen, so it can't be missed.
-const hasNote = (id) => id === 3 && !!noteToday() && save.today.note !== dayKey() && !isNamed(3);
+const hasNote = (id) => id === 3 && !!noteToday() && save.today.note !== dayKey();
 function noteSeen(person, dt) {
   if (panel || person.saying.text !== noteToday()) return;
   person.shown = (person.shown || 0) + dt;

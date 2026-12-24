@@ -10,17 +10,17 @@ function openShop() {
   lastSale = -1e4;
 }
 // Some people only ever order one thing.
-const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 && !isNamed(1) ? "Espresso" : drink);
-const ours = (id) => isFriend(id) || isNamed(id);
+const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 ? "Espresso" : drink);
+const ours = (id) => isFriend(id);
 // New faces turn up slowly as you serve. Each town brings three of its own.
 // Her dad comes early on, and Ben with the first friends.
-const turnUp = (id) => ({ 27: 3.5, 28: 8.5 })[id] ?? id;
+const turnUp = (id) => ({ 27: 3.5, 28: 8.5, 29: 6.5 })[id] ?? id;
 function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
     // Whoever is singing today isn’t in line as well.
-    plazaFolk = regulars.map((_, i) => i).filter((i) => (regulars[i][8] === 0 || isNamed(i)) && !(i === 0 && today() === "music")).sort((a, b) => ours(b) - ours(a) || turnUp(a) - turnUp(b)),
-    locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place && !isNamed(i));
+    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 && !(i === 0 && today() === "music")).sort((a, b) => ours(b) - ours(a) || turnUp(a) - turnUp(b)),
+    locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place);
   if (everyone) return [...plazaFolk, ...locals];
   return [
     ...plazaFolk.slice(0, 3 + Math.floor(Math.sqrt(visits / 1.6))),
@@ -32,7 +32,7 @@ function nextGuest() {
   if (special !== null) return special;
   // Couples come together.
   const other = couples[lastGuest];
-  if (other !== undefined && lastGuest === waiting.at(-1)?.id && !isNamed(other) && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
+  if (other !== undefined && lastGuest === waiting.at(-1)?.id && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
     busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : []),
     away = (id) => id !== lastGuest && !busy.includes(id),
@@ -110,8 +110,8 @@ function updateGuests(t, dt) {
       const served = { ...first, flowers: 0, drink: theirDrink(first.id, payment.drink, first), time: t, from: first.x };
       leaving.push(served);
       guestAhead(first.id, { holding: served.drink });
-      if (first.id === 26 && !isNamed(26)) takePhoto(waiting.map((p) => p.id));
-      if (first.id === 0 && save.staff && !onShift() && !isNamed(0)) hearts((first.x + 15) / 2, 190, 2);
+      if (first.id === 26) takePhoto(waiting.map((p) => p.id));
+      if (first.id === 0 && save.staff && !onShift()) hearts((first.x + 15) / 2, 190, 2);
       welcomeGuest(first.id);
       if (first.special) {
         // A bit extra for the drink of the month
@@ -121,7 +121,6 @@ function updateGuests(t, dt) {
         count("specials");
       }
       if (first.id === "critic") takeGift(first.x, 200, "Five stars!");
-      else if (partyFor(first.id) && giftOpen("birthday")) takeGift(first.x, 200, "Happy birthday!");
       sale(payment, first.x);
       if (first.flowers) giveFlowers(first);
     }
@@ -163,10 +162,8 @@ function sale({ paid }, x) {
   lastSale = performance.now();
   if (home || menu || (panel && panel !== "Upgrade")) return;
   // The amount shows under the total; over their head there would be words.
-  gained(paid);
   if (!someoneTalks(performance.now())) tossCoin(x, guestY() - 40);
   if (panel || inRush()) return;
-  sfx.sale();
 }
 const guestY = () => (inside() ? 256 : 252);
 function queue(t) {
@@ -174,13 +171,13 @@ function queue(t) {
   for (const person of leaving) {
     const age = t - person.time,
       far = Math.min(12, (person.from - person.x) * 0.2);
-    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person), party: partyFor(person.id) });
-    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person), party: partyFor(person.id) });
+    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
+    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
   }
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
       mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    guest(person.id, person.x, y + (near ? 0 : 3), patting(person) ? "pat" : mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person), party: partyFor(person.id) });
+    guest(person.id, person.x, y + (near ? 0 : 3), patting(person) ? "pat" : mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) });
   });
   // What the next guest would like.
   const first = waiting[0];

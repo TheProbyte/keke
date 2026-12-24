@@ -11,7 +11,7 @@ function hopOf(id, high = 3) {
 // Where a machine stands right now, or nothing if it isn't on show.
 function machineSpot(i) {
   if (inside()) {
-    const spot = { 9: [79, 1, 30], 4: [-60, 1, 26], 5: [-32, 1, 24], 6: [-32, 1, 24], 8: [56, 1, 20], 1: [-27, -46, 18], 3: [0, -46, 18], 7: [27, -46, 14] }[i];
+    const spot = { 9: [79, 1, 30], 4: [-60, 1, 26], 5: [-32, 1, 24], 6: [-32, 1, 24], 8: [64, 1, 20], 1: [-27, -46, 18], 3: [0, -46, 18], 7: [27, -46, 14] }[i];
     return spot && (i !== 5 || !owned(6)) && [spot[0], barTop + spot[1], spot[2]];
   }
   if (i === mainMachine()) return [bigX(), barBase, 24];
@@ -24,16 +24,16 @@ function upgraded(id) {
     glint = (x, y, wide = 12) => [[-1, -0.6], [0.9, -1], [0.2, 0.3], [-0.7, 0.5]].forEach(([a, b], k) => add("spark", x + a * wide, y + b * 9, { life: 0.55, wait: k * 0.09, color: "#fff3b0" }));
   if (Number.isInteger(n)) {
     nudge("m" + n);
-    const spot = machineSpot(n) || [kekeX() - 26, barBase, 18];
+    const spot = machineSpot(n) || [dripX(), barBase, 18];
     if (!machineSpot(n)) nudge("drip");
     glint(spot[0], spot[1] - spot[2] * 0.6);
     return steam(spot[0], spot[1] - spot[2] - 4, 2);
   }
-  if (id === "staff") return nudge("hunter"), nudge("destiny"), glint(save.staff > 1 ? destinySpot()[0] : 15, save.staff > 1 ? destinySpot()[1] - 30 : 140);
+  if (id === "staff") return nudge("hunter"), nudge("destiny"), glint(save.staff > 1 ? destinySpot()[0] : hunterX(), save.staff > 1 ? destinySpot()[1] - 30 : 140);
   if (["rank", "shop", "cafe", "open"].includes(id)) return [-54, -18, 18, 54].forEach((x) => glint(x, 92, 14));
   nudge(id === "kettle" ? "drip" : "cups");
   nudge("drip");
-  glint(kekeX() - 26, 150);
+  glint(dripX(), 150);
 }
 
 // ---- The tip jar. Every tap tosses a coin in; a full jar pours into the total.
@@ -62,22 +62,12 @@ function tossCoin(x, y, art = "penny") {
       nudge("jar");
       if (++jar.coins < 24) return;
       jar.coins = 0;
-      coinStream([to[0], to[1] - 10], "#cash", 6);
+      coinStream([to[0], to[1] - 10], "#cash", 6, "coin", true);
     },
   });
 }
-// The money line under the total: what just came in, then the usual rate again.
-const income = { sum: 0, at: -1e9 };
-function gained(amount) {
-  const now = performance.now();
-  if (now - income.at > 1600) income.sum = 0;
-  income.sum += amount;
-  income.at = now;
-}
-const justGained = () => (performance.now() - income.at < 1600 ? income.sum : 0);
-
-// ---- Places to tap. Each answers in its own way; "true" means it made its own
-// sound, so the tap note stays quiet. Fast tapping skips all of this.
+// ---- Places to tap. Each answers in its own way. What stands on the counter only
+// moves: the tap has its own sound already. Fast tapping skips all of this.
 const flutter = (kind, colors, x, y, n = 4) => {
   for (let i = 0; i < n; i++) add("leaf", x + spread(8), y + spread(4), { vx: spread(16), vy: -14 - Math.random() * 16, g: 34, drag: 1, life: 1.1 + Math.random() * 0.6, shape: kind, color: colors[i % colors.length], turn: Math.floor(Math.random() * 4) });
 };
@@ -91,7 +81,6 @@ function touchMachine(x, y) {
     if (!spot || Math.abs(x - spot[0]) > spot[2] * 0.55 + 3 || y > spot[1] || y < spot[1] - spot[2] - 8) continue;
     nudge("m" + i);
     steam(spot[0], spot[1] - spot[2] - 4, 2);
-    sfx.touch(i > 3 ? "puff" : "tink");
     return true;
   }
 }
@@ -102,18 +91,17 @@ function touchKeke(x, y) {
   if (Math.abs(x - at) > 11 || !within(x, y, -99, barTop - 42, 198, 40) || now - waved.at < 3000) return;
   waved.at = lastHello = now;
   hearts(at, barTop - 44, 1);
-  sfx.touch("sweet");
   return true;
 }
 function touchWorld(x, y) {
-  if (touchKeke(x, y) || touchMachine(x, y)) return true;
+  if (touchKeke(x, y) || touchMachine(x, y)) return;
   const say = (sound) => (sfx.touch(sound), true),
-    drip = inside() ? 20 : kekeX() - 26,
+    drip = dripX(),
     [jx, jy] = jarSpot(),
     [bx, by] = bedSpot();
-  if (within(x, y, jx - 6, jy - 16, 12, 18)) return nudge("jar"), say("tink");
-  if (within(x, y, drip - 10, barTop - 22, 20, 24)) return nudge("drip"), steam(drip, barTop - 20, 1), say("tink");
-  if (Object.keys(save.stock).length && within(x, y, (inside() ? pickup - 10 : kekeX() + 12), barTop - 12, 22, 16)) return nudge("cups"), say("tink");
+  if (within(x, y, jx - 6, jy - 16, 12, 18)) return nudge("jar");
+  if (within(x, y, drip - 10, barTop - 22, 20, 24)) return nudge("drip"), steam(drip, barTop - 20, 1);
+  if (Object.keys(save.stock).length && within(x, y, (inside() ? pickup - 10 : kekeX() + 12), barTop - 12, 22, 16)) return nudge("cups");
   if (flowersOut() && within(x, y, vaseSpot()[0] - 8, vaseSpot()[1] - 25, 16, 26)) return nudge("vase"), flutter("petal", bunches[save.flowers.kind], vaseSpot()[0], vaseSpot()[1] - 16, 3), say("rustle");
   if (!lulu.inBed && within(x, y, bx - 15, by - 10, 30, 13)) return nudge("bed"), say("pat");
   return inside() ? touchShop(x, y, say) : touchStreet(x, y, say);
@@ -187,15 +175,7 @@ function touchStreet(x, y, say) {
 function gleam(x, y, w, h) {
   add("gleam", x, y, { life: 0.5, w, h });
 }
-// ---- A tap lands like a drop of coffee: it splashes, crema closes over it, and a
-// little latte picture floats up. Five taps, five pictures, and then the cup is full.
-const tapArt = [
-  [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
-  ["...#...", "..###..", "#######", ".#####.", ".##.##.", ".#...#."],
-  [".#.#.#.", ".#.#.#.", "...#...", "..###..", ".#####.", "..#.#.."],
-  ["..##...", ".####..", "##.###.", "###.##.", ".####..", "..##..."],
-  ["..###..", ".#####.", "#######", "...#...", "..###..", "..###.."],
-];
+// ---- A tap lands like a drop of coffee: a small splash and one ring running out.
 let bloomAt = -1e9;
 function tapSplash(x, y, full) {
   const now = performance.now(),
@@ -206,13 +186,12 @@ function tapSplash(x, y, full) {
   }
   if (now - bloomAt < 95) return;
   bloomAt = now;
-  add("bloom", x, y, { life: full ? 0.85 : 0.6, size: full ? 17 : 12, art: (save.brew + tapsPerCup - 1) % tapsPerCup, full });
+  add("bloom", x, y, { life: full ? 0.85 : 0.6, size: full ? 17 : 12, full });
 }
 function paintBloom(b, x, y) {
   const k = b.age / b.life,
     ease = 1 - (1 - Math.min(1, k * 1.9)) ** 3,
     R = b.size * ease,
-    rows = tapArt[b.art],
     // Two rings of crema run outwards, thinning as they go.
     ringOf = (R, wide, color, alpha) => {
       if (R < 1 || alpha <= 0) return;
@@ -229,25 +208,14 @@ function paintBloom(b, x, y) {
     c.globalAlpha = 1 - k * 2.5;
     oval(x, y, Math.round(R * 0.7), Math.round(R * 0.44), "#7a4531");
   }
-  ringOf(R * 1.25, 2.4 * (1 - k), b.full ? "#ffd257" : "#8a5238", (1 - k) * 1.1);
-  ringOf(R * 0.86, 2 * (1 - k), "#f6d9a6", (1 - k) * 1.2);
-  // The picture floats up out of it, with an outline so it reads on any ground.
-  c.globalAlpha = Math.min(1, (1 - k) * 3);
-  const up = Math.round(ease * 9 + k * 6),
-    big = k < 0.16 ? 1 : 0,
-    at = (i, j) => rows[j]?.[i] === "#";
-  for (let j = -1; j <= rows.length; j++) for (let i = -1; i <= 7; i++) {
-    if (big && (j < 1 || j > 4 || i < 1 || i > 5)) continue;
-    if (at(i, j)) r(x - 3 + i, y - 3 + j - up, 1, 1, b.full ? (j > 3 ? "#ffc94a" : "#ffe693") : j > 3 ? "#f0d3a4" : "#fff8ea");
-    else if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) r(x - 3 + i, y - 3 + j - up, 1, 1, "#6b3a2c");
-  }
+  ringOf(R * 1.1, 2.2 * (1 - k), b.full ? "#ffd98a" : "#f6d9a6", (1 - k) * 1.1);
   c.globalAlpha = 1;
 }
 // A finished cup is flicked over to where the ready ones wait.
 let flight = 0;
 const inTheAir = (name) => name === "Black Coffee" && performance.now() < flight && (save.stock[name]?.n || 0) < 2;
 function serveCup() {
-  const from = inside() ? [20, barBase - 2] : [kekeX() - 26, barBase - 2],
+  const from = [dripX(), barBase - 2],
     to = [inside() ? pickup - 5 : kekeX() + 17, barFront];
   flight = performance.now() + 520;
   add("serve", ...from, { life: 0.52, from, to });

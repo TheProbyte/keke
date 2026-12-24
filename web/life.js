@@ -8,7 +8,7 @@ const shiftLength = 200;
 let nextShift = 420e3 + Math.random() * 240e3,
   shiftSeen = 0;
 const shiftLeft = () => (save.boosts.kade?.until || 0) - Date.now();
-const onShift = () => !isNamed(3) && shiftLeft() > 0;
+const onShift = () => shiftLeft() > 0;
 const kadeApron = { apron: "#4a4458", apronTrim: "#ff9f9a" };
 const shiftLines = [
   "How do I foam?", "I gave someone decaf. Run.", "Is it supposed to smoke?", "I’m basically a barista now.", "The machine beeped at me.",
@@ -19,7 +19,7 @@ const kadeOut = () => ![...waiting, ...leaving].some((p) => p.id === 3) && speci
 function startShift() {
   boost("kade", 1.15, shiftLength);
   shiftSeen = performance.now();
-  kadeTalks(save.staff && !isNamed("helper") ? "Hunter’s on break. I’ve got this." : "Reporting for duty!");
+  kadeTalks(save.staff ? "Hunter’s on break. I’ve got this." : "Reporting for duty!");
   persist();
 }
 function kadeTalks(text = shiftLines[Math.floor(Math.random() * shiftLines.length)]) {
@@ -38,13 +38,13 @@ function runShifts() {
     return;
   }
   shiftSeen = 0;
-  if (now < nextShift || home || menu || panel || pouring || latte || inRush() || isNamed(3)) return;
+  if (now < nextShift || home || menu || panel || pouring || latte || inRush()) return;
   if (!(save.visits[3] > 0) || !owned(1) || stat("cups") < 200 || !kadeOut()) return;
   startShift();
 }
 // Once Hunter works here, Kade covers his break: same spot, one comes up as the
 // other goes down. The counter never gets any fuller.
-const shiftSpot = () => (inside() ? 36 : save.staff ? 15 : -29);
+const shiftSpot = () => (save.staff ? hunterX() : inside() ? 46 : -29);
 const shiftUp = () => (onShift() ? Math.min(1, (performance.now() - shiftSeen) / 420, shiftLeft() / 420) : 0);
 function kadeWorks(s, floor) {
   if (!onShift()) return;
@@ -159,7 +159,7 @@ function tossPopcorn(x, y) {
 // ---- Lulu has favorites. She runs up to them and gets a pat. From somebody she
 // doesn't know yet, she hides behind the chalkboard.
 const lulusFriends = [3, 7, 6];
-const loved = (id) => lulusFriends.includes(id) && !isNamed(id);
+const loved = (id) => lulusFriends.includes(id);
 const strange = (person) => !ours(person.id) && !((save.visits[person.id] || 0) >= 5);
 const pals = { who: null, at: 0, hide: 0, rest: 0 };
 const patting = (person) => pals.who === person && pals.at > 0;
@@ -348,7 +348,7 @@ function pickPhoto(photo) {
 const familyDue = () => Math.max(0, Math.floor(Math.log10(Math.max(1, stat("cups"))) - 2)) + Math.max(0, save.towns.length - 1) + (stat("opened") ? 1 : 0);
 let familyAt = 60000;
 function familyPhoto() {
-  if (isNamed(3) || isNamed(26) || !(save.visits[26] > 0) || !(save.visits[3] > 0)) return;
+  if (!(save.visits[26] > 0) || !(save.visits[3] > 0)) return;
   const due = familyDue();
   if (stat("family") >= due || performance.now() < familyAt || home || menu || panel || inRush() || pouring || latte || someoneTalks(performance.now()) || !$("#wipe").hidden) return;
   familyAt = performance.now() + 180000;

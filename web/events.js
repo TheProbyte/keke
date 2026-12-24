@@ -19,18 +19,16 @@ function tapCart(x, y, answered = false) {
   tapRate(1);
   count("taps");
   if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.005 * rushPace());
-  const { paid, cup } = tapBrew();
-  gained(paid);
+  const { cup } = tapBrew();
   tossCoin(x, y);
   tapSplash(x, y, cup);
   if (cup) {
-    const at = inside() ? [27, 158] : [kekeX() - 26, 158];
-    if (!inRush()) sparks(at[0], at[1], 4);
-    steam(at[0], at[1] - 8, 2);
+    steam(dripX(), 150, 2);
     if (!home && !menu && tapRate() < 9) serveCup();
-    sfx.cup();
-  } else if (!answered) sfx.tap(combo);
-  buzz(6);
+  }
+  // Whoever or whatever was touched may have answered with a sound already.
+  if (!answered) sfx.tap(combo);
+  buzz(tapBuzz);
 }
 function startRush() {
   if (save.meter < 1 || inRush()) return;

@@ -55,7 +55,7 @@ function pop(text, x, y, color = "#fff3a6", big = 1) {
   add("text", x + spread(big > 1 || text.length > 9 ? 0 : 4), y, { text, color, big, vy: -26 / big, drag: 1.2, life: big > 1 ? 1.5 : 0.95 });
 }
 // Coins leap out, hang for a moment, then stream into a counter.
-function coinStream(from, to, n, art = "coin") {
+function coinStream(from, to, n, art = "coin", quiet = false) {
   const target = spotOf(to);
   let landed = 0;
   for (let i = 0; i < n; i++)
@@ -63,7 +63,7 @@ function coinStream(from, to, n, art = "coin") {
       vx: spread(70), vy: -45 - Math.random() * 75, g: 170, drag: 1.2,
       life: 9, wait: i * 0.018, target, homeAt: 0.3 + Math.random() * 0.22,
       done() {
-        if (landed % 2 === 0) sfx.coin(landed / 2);
+        if (!quiet && landed % 2 === 0) sfx.coin(landed / 2);
         if (landed++ % 3 === 0) bump(to);
       },
     });

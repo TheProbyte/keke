@@ -151,7 +151,7 @@ function originFrame(s, t) {
   c.rect(-W, 60, W * 2, barTop - 60);
   c.clip();
   if (owned(9)) machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
-  if (save.staff) helper(36, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
+  if (save.staff) helper(46, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
   kadeWorks(s, barTop + 12);
   barista(0, s, barTop + 15);
   c.restore();
@@ -159,7 +159,7 @@ function originFrame(s, t) {
     beat = (i) => (save.timers[i] < 0.12 ? -1 : 0) + hopOf("m" + i),
     big = owned(6) ? 6 : 5;
   setDown(0, barTop + 1, 18);
-  if (save.staff) setDown(36, barTop + 1, 15);
+  if (save.staff) setDown(46, barTop + 1, 15);
   if (owned(4)) setDown(-60, y, 16), machineLive(4, -60, y + hopOf("m4"), 0.74, s);
   if (save.cafe >= 1) setDown(-77, y, 22);
   if (save.cafe >= 1) stamp("pastries", -77, y, [-13, -27, 27, 30], (m) => {
@@ -171,13 +171,13 @@ function originFrame(s, t) {
     m.dot(-9, -21, 1, 18, glint);
   });
   if (owned(big)) setDown(-32, y, 31), machineLive(big, -32, y + beat(big), 0.84, s);
-  dripStand(20, y, s);
+  dripStand(26, y, s);
   tipJar();
   vase();
   // Card reader
-  setDown(69, y, 13);
-  stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
-  if (owned(8)) setDown(56, y, 12), machineLive(8, 56, y + beat(8), 0.72, s);
+  setDown(79, y, 13);
+  stamp("till", 79, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
+  if (owned(8)) setDown(64, y, 12), machineLive(8, 64, y + beat(8), 0.72, s);
   for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);

@@ -123,6 +123,7 @@ const aprons = [
   ["Honey", 5, "#bd7a1f", "#ffd76a"],
   ["Midnight", 7, "#2e2f55", "#7f86d6"],
   ["Gold", 12, "#c78d1c", "#fff0a0"],
+  ["Origin cream", 0, "#ecdcbb", "#5f7a4c"],
 ];
 // name, cost, wool, trim. Lulu herself is always cream.
 const sweaters = [
@@ -152,8 +153,8 @@ const regulars = [
     ["Keke’s grandma. First in line, every time.", "Jogged here. Wasn’t even breathing hard.", "Challenged Lulu to a race. Won."]],
   ["Kelly", "#ecc873", "#fff0b8", "#ffd0aa", "#2f9a94", "#d6f4ee", "", 7, 0,
     ["Kade’s mom, and Keke’s mother-in-law.", "Has already worked out. Twice.", "Bought the whole stand a round of water."]],
-  ["Jonathan", "#3a2a26", "#6b4a3c", "#e8b48c", "#2f2d38", "#f4f0ea", "", 5, 0,
-    ["An old friend of Keke’s. Says hey.", "Said hey again. Different tone, though.", "Hey."]],
+  ["Jonathan", "#3a2a26", "#6b4a3c", "#ffdcc4", "#3f6fb0", "#6f9bd6", "", 5, 0,
+    ["An old friend of Keke’s. Says hey.", "Comes straight from a shift, in blue scrubs.", "Hey."]],
   ["Captain Io", "#e6e1d4", "#ffffff", "#d99a6c", "#2f4f86", "#f2f2f2", "sailor", 1, 1,
     ["Boat’s called Second Breakfast.", "Navigates by smell. You’re north.", "Renamed the boat after your cart."]],
   ["Marina", "#1f5a66", "#48a3a8", "#f0b78c", "#f08a5d", "#ffd3a8", "flowers", 4, 1,
@@ -195,6 +196,8 @@ const regulars = [
     ["Keke’s dad. One regular leg, one bionic one.", "Beat Nana in a race. Asked her not to tell anyone.", "Tapped the cup and said “that’s my girl.”"]],
   ["Ben", "#5a3b28", "#87603f", "#ffd2ae", "#4f7f4a", "#8fc27a", "", 9, 0,
     ["A pastor, and tall enough to read the menu from the back.", "Never without the green puffer jacket. Even in July.", "Prayed for the espresso machine. It’s been fine since."]],
+  ["Preston", "#7d5230", "#a87748", "#ffd2ae", "#b5654a", "#f0dcb4", "", 4, 0,
+    ["Hunter’s little brother. Same mullet, browner.", "Made you a mixtape. An actual tape.", "Says his band is playing here Friday. There is no band yet."]],
 ];
 const heartVisits = [1, 5, 15, 40, 100];
 

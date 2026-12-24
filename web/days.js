@@ -9,7 +9,6 @@ const dayTypes = {
   lucky: ["Lucky day", "There’s a rainbow. Golden beans come twice as often."],
   sunday: ["Sunday crowd", "Everyone comes by. The line is longer and hellos count double."],
   fair: ["Street fair", "Balloons are up. Big orders pay double."],
-  birthday: ["Birthday", ""],
   date: ["Special day", "Say hello to anyone in line for a gift: 10 minutes of sales."],
 };
 const weekdays = ["music", "market", "rain", "cats", "critic", "lucky"];
@@ -19,10 +18,8 @@ function dayPlan(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
   const md = monthDay(d),
-    special = [...save.dates, ...holidays].find((x) => x.day === md),
-    who = Object.keys(save.people).find((id) => save.people[id].day === md && regulars[id]);
+    special = holidays.find((x) => x.day === md);
   if (special) return { id: "date", title: special.text, text: dayTypes.date[1] };
-  if (who !== undefined) return { id: "birthday", who: +who, title: nameOf(who) + "’s birthday", text: "Serve " + nameOf(who) + " today for 10 minutes of sales." };
   const n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5),
     dow = d.getDay();
   // Weekdays are dealt from a deck shuffled by the week, so none repeats.
@@ -46,7 +43,6 @@ function todayPlan() {
 }
 today = () => todayPlan()?.id || "";
 const giftOpen = (id) => today() === id && save.today.day === dayKey() && !save.today.done;
-const partyFor = (id) => today() === "birthday" && todayPlan().who === id;
 function takeGift(x, y, text) {
   save.today.done = 1;
   const won = goldenPrize() * 5;
@@ -74,7 +70,6 @@ function specialGuest() {
   if (hasNote(3) && !here.includes(3)) return 3;
   if (flowersDue() && !inRush() && lastGuest !== 3 && !here.includes(3)) return 3;
   if (giftOpen("critic") && !here.includes("critic")) return "critic";
-  if (giftOpen("birthday") && !here.includes(todayPlan().who)) return todayPlan().who;
   return null;
 }
 
@@ -219,7 +214,7 @@ function paintDay(s, inFront) {
   }
   if (inFront || inside()) return;
   if (now === "fair") balloons(s, ["#ff8f86", "#ffd25e", "#7cc8f2"]);
-  if (now === "birthday" || now === "date") balloons(s, ["#ffb3c0", "#fff0c9", "#c5a8f0"]);
+  if (now === "date") balloons(s, ["#ffb3c0", "#fff0c9", "#c5a8f0"]);
 }
 function snowfall(s) {
   if (!snowing()) return;

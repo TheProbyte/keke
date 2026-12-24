@@ -68,10 +68,40 @@ function paintLayers(fade) {
         paintTown();
         heaven.on = false;
         paintRainbow();
+        standBack();
       }
-    else paintStand();
+    else (paintStand(), standOut(canvas));
   }
   c = ctx;
+}
+// By day everything is bright at once, so the town steps back behind a light haze
+// and the shade under the tent gets deeper. At night the lamps do this by themselves.
+function standBack() {
+  if (menu || phase() === "night") return;
+  const haze = phase() === "day" ? "#e3edf2" : "#f6c9b4";
+  for (let y = 56; y < 206; y += 2) r(-W, y, W * 2, 2, haze + Math.round(116 * Math.min(1, (y - 56) / 40, (206 - y) / 26)).toString(16).padStart(2, "0"));
+}
+// A thin dark line and a soft shadow all around the stand, against what's behind it.
+function standOut(canvas) {
+  const shape = document.createElement("canvas");
+  shape.width = W;
+  shape.height = H;
+  const g = shape.getContext("2d");
+  g.drawImage(canvas, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = "#2f1c33";
+  g.fillRect(0, 0, W, H);
+  const left = -Math.floor(W / 2);
+  c.save();
+  c.beginPath();
+  c.rect(-W, 0, W * 2, 200);
+  c.clip();
+  c.globalCompositeOperation = "destination-over";
+  for (const [x, y, alpha] of [[-1, 0, 0.5], [1, 0, 0.5], [0, -1, 0.5], [0, 1, 0.5], [2, 2, 0.26], [3, 3, 0.18], [4, 4, 0.12]]) {
+    c.globalAlpha = alpha;
+    c.drawImage(shape, left + x, y);
+  }
+  c.restore();
 }
 function stampLayer(name, old) {
   const left = -Math.floor(W / 2);
@@ -326,10 +356,10 @@ function hudNow() {
   const now = Date.now(),
     lift = boostNow(now),
     left = Math.max(...boostKinds.map((k) => (k !== "kade" && save.boosts[k]?.until) || 0)) - now;
-  setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : cash(tapValue()) + " a tap");
-  const extra = justGained();
-  if (extra) setText($("#cash small"), "+" + cash(extra));
-  $("#cash").classList.toggle("plus", !!extra);
+  // What the machines make on their own, and under it what one tap is worth.
+  setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : "");
+  setText($("#cash i"), "+" + cash(tapValue()) + " per tap");
+  $("#cash").classList.toggle("tapping", performance.now() - comboAt < 900);
   $("#cash").classList.toggle("hot", lift > 1);
   // One chip says what is boosted and for how long.
   // During a rush the bar at the bottom already says it.

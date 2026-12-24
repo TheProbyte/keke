@@ -1,4 +1,4 @@
-"""Daily themes, their gifts and bonuses, and guests turned into real people."""
+"""Daily themes, their gifts and bonuses, and the settings."""
 from game import game
 
 # Noon on a chosen date. "go" moves the calendar.
@@ -86,40 +86,18 @@ with game(init=CLOCK, plain_day=False) as g:
     assert names == ["Hire Hunter", "Hire Destiny", "Train your team"], names
     js("save.staff=2;paint(performance.now(),.016);save.staff=0")
 
-    # ---- Real people, through the real menus
-    js("go(9,16);openPanel('Real people')")
-    tap("Meghan Tap to change")
-    tab.get_by_label("Name", exact=True).fill("Tess <b>")
-    tab.get_by_label("Name", exact=True).press("Tab")
-    assert js("nameOf(0)") == "Tess b" and tab.inner_text("h2") == "Tess b"
-    tab.get_by_label("Things they say").fill("Morning!\nIt's Friday")
-    tab.get_by_label("Things they say").press("Tab")
-    tab.get_by_label("Birthday").fill("9/16")
-    tab.get_by_label("Birthday").press("Tab")
-    tab.get_by_label("Hair #f0cd82").click()
-    tab.get_by_label("Hairstyle").select_option("braids")
-    assert js("JSON.stringify(save.people[0])==='{\"name\":\"Tess b\",\"says\":[\"Morning!\",\"It’s Friday\"],\"day\":\"9-16\",\"hair\":\"#f0cd82\",\"style\":\"braids\"}'"), js("JSON.stringify(save.people[0])")
-    assert js("lookOf(0).hair==='#f0cd82' && lookOf(0).style==='braids'")
-    # Their birthday, with a hat, and they turn up for it.
-    js("closePanel();planned={at:-1};save.today={day:dayKey(),done:0};waiting.length=leaving.length=0")
-    assert js("today()==='birthday' && partyFor(0) && nextGuest()===0") and "Tess b’s birthday" in js("todayPlan().title")
-    js("save.dates=cleanDates([{day:'9-16',text:'Anniversary'},{day:'13-1',text:'No'},{day:'2-3'}]);planned={at:-1}")
-    assert js("save.dates.length===1 && todayPlan().title==='Anniversary'")
-
-    # A code carries people to another phone; rubbish is refused; a reset keeps them.
-    code = js("packPeople()")
-    js("save.people={};save.dates=[];refreshPeople();openPanel('Real people')")
-    tab.get_by_label("People code").fill("nope")
-    tap("Add people from code")
-    assert js("Object.keys(save.people).length===0")
-    tab.get_by_label("People code").fill(code)
-    tap("Add people from code")
-    assert js("nameOf(0)==='Tess b' && save.dates[0].text==='Anniversary'")
     js("openPanel('Reset progress?')")
     tap("Erase all progress")
-    assert js("save.cash===0 && met()===0 && nameOf(0)==='Tess b'")
-    assert js("""(()=>{const s=revive(JSON.stringify({...save,people:{0:{name:7,says:'x',hair:'red',style:'<i>'},99:{name:'A'},helper:{name:'Sam'}},dates:'x',today:3}));
-        return JSON.stringify(s.people)==='{\"0\":{\"name\":\"7\"},\"helper\":{\"name\":\"Sam\"}}'&&s.dates.length===0&&s.today.done===0})()"""), js("1")
+    assert js("save.cash===0 && met()===0")
+    # Settings: every line works, and a choice sticks.
+    js("menu=false;page();openPanel('Settings')")
+    tap("Vibration: Strong")
+    tap("Tap sound: Little tune")
+    tab.get_by_role("switch", name="Birds and waves").click()
+    tap("Time of day: Night")
+    assert js("save.buzz===3 && save.tapSound===2 && !save.outdoors && save.sky==='night'")
+    assert js("(()=>{const sent=[];window.KekeTouch={buzz:(t,p)=>sent.push(t+'/'+p)};buzz(8);buzz([10,30,10]);save.buzz=0;buzz(8);save.buzz=1;buzz(8);delete window.KekeTouch;return sent.join(' ')})()") == "18/255 22,30,22/255 5/70"
+    js("save.sky='auto';save.outdoors=true;closePanel()")
 
     # Every theme and season draws, in and out of the shop, on a short screen too.
     js("menu=false;features.forEach(([id])=>unlockFeature(id));page()")
@@ -127,4 +105,4 @@ with game(init=CLOCK, plain_day=False) as g:
         tab.set_viewport_size({"width": size[0], "height": size[1]})
         js("""()=>{for(const month of [1,4,7,10,12]){go(month,4);for(let i=0;i<8;i++){at+=864e5;planned={at:-1};
             for(const open of [0,1]){save.open=open;paint(performance.now(),.016);paint(performance.now()+2000,.016)}}}save.open=0}""")
-    print("Days, gifts, seasons, real people, codes and reset passed")
+    print("Days, gifts, seasons, settings and reset passed")

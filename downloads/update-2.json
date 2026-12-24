@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "2.15.0",
-  "sha256": "cd7624acebd1cbc71540fb03e30f44e6ced158d1b628055f30ef6173dc90e754",
-  "notes": "Smoother walking, steadier trees and a proper counter with everything standing on it. Taps splash into little latte pictures, and full cups flip over to the pickup spot. Kade\u2019s flowers stay clear of the machines. New soft outdoor sounds: birds, crickets and waves (there\u2019s a switch in Settings)."
+  "versionCode": 30,
+  "versionName": "2.16.0",
+  "sha256": "573ac302096f957bd3471a9e3a35ff6906c33d85f4008559162edd3cfd287e5e",
+  "notes": "Cleaner settings with tap vibration strength, a softer tap with nothing extra on top, a clear price per tap, calmer pouring, a daytime stand that stands out, and new looks for the regulars, with Hunter\u2019s little brother Preston in line."
 }

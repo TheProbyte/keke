@@ -27,9 +27,10 @@ with game(init=CLOCK, plain_day=False) as g:
     # Small talk leaves long gaps and stops in a rush.
     assert js("(()=>{lastChat=performance.now();const soon=[...Array(50)].some(()=>chatty(performance.now()));lastChat=-1e9;const later=[...Array(50)].some(()=>chatty(performance.now()));boost('rush',3,20);const rush=[...Array(50)].some(()=>chatty(performance.now()));delete save.boosts.rush;return !soon&&later&&!rush})()")
     # Tapping adds up under the total, with coins for the jar and no numbers in the way.
-    js("bits=[];income.at=-1e9;window.c0=save.cash;for(let i=0;i<30;i++){comboAt=0;tapCart(0,150)}hudNow()")
+    js("bits=[];window.c0=save.cash;for(let i=0;i<30;i++){comboAt=0;tapCart(0,150)}hudNow()")
     assert js("bits.filter(b=>b.kind==='text').length===0 && bits.filter(b=>b.kind==='penny').length===1")
-    assert js("Math.abs(justGained()-(save.cash-c0))<1e-6 && document.querySelector('#cash small').textContent[0]==='+'")
+    # What one tap is worth is always on show, and matches what a tap pays.
+    assert js("(()=>{const el=document.querySelector('#cash i');return el.textContent==='+'+cash(tapValue())+' per tap' && Math.abs(save.cash-c0-30*tapValue())<1e-6*save.cash})()")
     tab.wait_for_function("jar.coins>0")
     # A sale never puts a number over anybody's head.
     js("bits=[];sale({paid:5},16)")
@@ -234,12 +235,16 @@ with game(init=CLOCK, plain_day=False) as g:
     js("for(const k of 'rustle page canvas wings crunch knock pat tink click puff bell splash glow sweet jingle thud toot strum'.split(' ')){delete lastPlayed.touch;sfx.touch(k)}")
     js("for(const id of songs.keys()){save.place=id;for(let i=0;i<160;i++)playStep(songs[id],i,audio.currentTime+1+i*.01,.1,i%3===0)}save.place=0")
     # With the coffee sound, fast tapping melts into a trickle, which stops when she does.
-    js("save.tapSound=4;for(let i=0;i<9;i++)tapRate(1)")
+    js("save.tapSound=5;for(let i=0;i<9;i++)tapRate(1)")
     tab.wait_for_function("!!air.pour && air.pour.gain.gain.value>.02")
     tab.wait_for_function("tapRate()<1 && (!air.pour || air.pour.gain.gain.value<.02)")
-    js("for(save.tapSound=0;save.tapSound<tapSounds.length;save.tapSound++){tapHeat=0;delete lastPlayed.tap;sfx.tap(3)}save.tapSound=1")
+    js("for(save.tapSound=0;save.tapSound<tapSounds.length;save.tapSound++){tapHeat=0;delete lastPlayed.tap;sfx.tap(3)}save.tapSound=2")
     # The tune moves on by one note at each tap, but never rattles.
     assert js("(()=>{tapHeat=0;delete lastPlayed.tap;const a=tapNote;for(let i=0;i<20;i++)sfx.tap(i);return tapNote-a})()") == 1
+    # Whichever sound is chosen, a tap makes that one and nothing else, on a full cup too.
+    assert js("""(()=>{const made=[],real=play,ring=voice;save.tapSound=0;openShop();play=(n)=>{made.push(n)};voice=()=>{made.push('voice');return audio.createGain()};
+        for(let i=0;i<12;i++){comboAt=0;tapHeat=0;lastPlayed.tap=-1e9;tapCart(0,150)}sale({paid:5},16);const quiet=made.length;save.tapSound=1;comboAt=0;tapHeat=0;delete lastPlayed.tap;tapCart(0,150);
+        const one=made.length-quiet;play=real;voice=ring;return [quiet,one].join()})()""") == "0,2"
     # The songs play, skip, stop with the setting and give way to another app.
     tab.wait_for_function("radio && !radio.paused && radio.currentTime>0 && radio.volume>0")
     assert js("(()=>{const a=track()[0];nextSong();return track()[0]!==a})()")

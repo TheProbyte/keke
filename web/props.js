@@ -223,6 +223,8 @@ function paintStand() {
   for (const x of [-tentHalf + 2, tentHalf - 2]) sunShadow(x, 213, 5, 16);
   sunShadow(85, 211, 24, 14);
   sunShadow(0, 210, barHalf() * 2, 9);
+  // Shade under the canvas, so whoever stands there stands out
+  if (!night && !menu) for (let y = 112; y < barTop; y++) r(-53, y, 106, 1, "#2f2038" + Math.round(150 - (y - 112) * 0.7).toString(16).padStart(2, "0"));
   // Back legs, underside and braces
   for (const x of [-54, 51]) {
     r(x, 112, 3, 90, "#b4bacc");
@@ -470,12 +472,13 @@ function dripStand(x, y, s) {
     m.next().slab(-6, -9, 13, 1, "#d9a24e", { corner: 0 });
   });
   // The more coffee in the glass, the more it steams.
-  const high = tapPour() && highPour() ? 5 : 0;
   if (level > 0.3) wisp(x, y - 18, s, 7 + Math.round(level * 8));
   if (!flowing) return;
   // Water into the cone, coffee into the glass.
-  r(x, y - 21 - high, 1, 5 + high, "#bfe3ef");
-  if (high) r(x + 1, y - 20 - high + (Math.floor(s * 20) % 5), 1, 2, "#ffffff");
+  // The faster the taps, the fuller the stream.
+  const rich = pouring ? 1 : Math.min(2, Math.floor(tapRate() / 2.6));
+  r(x, y - 26, 1 + (rich > 0), 10, "#cdebf5");
+  if (rich > 1) r(x + 1, y - 26 + (Math.floor(s * 20) % 8), 1, 2, "#ffffff");
   // The grounds bloom while she pours.
   r(x - 4, y - 16, 9, 1, "#8a5a3c");
   r(x - 3 + (Math.floor(s * 9) % 3) * 2, y - 17, 2, 1, "#c99a6c");
@@ -487,6 +490,9 @@ function dripStand(x, y, s) {
 // The live part of the cart: people, machines, steam.
 const mainMachine = () => [6, 5, 3, 0].find(owned);
 const puffs = Array(10).fill(0);
+// Where the dripper stands, and where Hunter works.
+const dripX = () => (inside() ? 26 : kekeX() - 26),
+  hunterX = () => (inside() ? 46 : 15);
 const kekeX = () => (save.staff ? -12 : -1);
 const bigX = () => (save.staff ? 45 : 38);
 const bigSize = () => (mainMachine() === 6 ? 0.84 : 0.9);
@@ -546,7 +552,7 @@ function paintCart(s) {
   setDown(kekeX(), barTop + 1, 18);
   if (save.staff) setDown(15, barTop + 1, 15);
   machinesOn(barBase, s);
-  dripStand(kekeX() - 26, barBase, s);
+  dripStand(dripX(), barBase, s);
   tipJar();
   vase();
   readyCups(s);

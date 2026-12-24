@@ -15,7 +15,7 @@ const flowerAge = () => (save.flowers.day ? dayNumber() - save.flowers.day : 1e9
 const flowersOut = () => flowerAge() >= 0 && flowerAge() < 2;
 // Not in the first minute, and only from a Kade she has already met.
 const flowersDue = () =>
-  !isNamed(3) && flowerAge() !== 0 && (!!noteToday() || (save.visits[3] > 0 && guestClock > 50 && stat("kinds") > 1 && (!save.flowers.day || flowerAge() >= 2)));
+  flowerAge() !== 0 && (!!noteToday() || (save.visits[3] > 0 && guestClock > 50 && stat("kinds") > 1 && (!save.flowers.day || flowerAge() >= 2)));
 function bunch(m, x, y, kind, droop = 0) {
   const tones = bunches[kind % bunches.length],
     heads = [[-4.6, -9], [4.6, -9.4], [0, -13], [-2.4, -6.6], [2.8, -6.4]];

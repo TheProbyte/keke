@@ -456,7 +456,7 @@ let kadeHome = false,
 function comeHome() {
   homecomings++;
   kadeSays = null;
-  kadeHome = !isNamed(3) && !onShift() && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
+  kadeHome = !onShift() && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
   // Late in the evening the lights are out already, once a night.
   const night = lateNow() && dayKey(new Date().getHours() < 6 ? -1 : 0);
   if (night && night !== sleptOn) {

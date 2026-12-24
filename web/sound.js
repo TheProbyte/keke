@@ -198,6 +198,15 @@ function mallet(note, volume, delay = 0) {
   voice(sfxBus, hz(note) * 2, at, 0.2, volume * 0.22, "sine", 0.01);
   voice(sfxBus, hz(note) * 3.98, at, 0.06, volume * 0.07, "sine", 0.006);
 }
+// Water into a full cup: the pitch bends up a little and is gone.
+let lastDrop = 0;
+function drop(volume) {
+  const at = audio.currentTime;
+  lastDrop = (lastDrop + 1 + Math.floor(Math.random() * 3)) % 4;
+  const f = hz(step([0, 2, 1, 3][lastDrop])) * (0.99 + Math.random() * 0.02);
+  voice(sfxBus, f * 0.8, at, 0.12, volume, "sine", 0.01, f * 1.12);
+  voice(sfxBus, f * 1.6, at, 0.07, volume * 0.16, "sine", 0.01, f * 2.2);
+}
 // The tune her taps play, one note at a time. It waits wherever she stops.
 // Six short phrases that fit together in any order, so it never becomes one loop.
 const tapPhrases = [[0, 2, 3, 4, 3, 2, 1, 2], [0, 2, 4, 5, 4, 3, 2, 3], [1, 3, 4, 6, 5, 4, 3, 4], [2, 3, 2, 1, 0, 1, -1, 0], [5, 4, 2, 3, 4, 2, 1, 0], [-1, 1, 2, 4, 3, 1, 2, 0]];
@@ -230,12 +239,13 @@ const sfx = {
   latch: () => play("click", 1.4, { rate: 0.8 }) || tone(300, 0.06),
   pop: () => play("pop", 0.4, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
   no: () => play("no", 0.95) || tone(196, 0.14, 0, "triangle", 0.09),
-  // Tapping is most of the game. By default each tap is the next note of a quiet
-  // tune; tapping fast plays it at an easy pace, softer, never a rattle.
+  // Tapping is most of the game, so this is the only sound a tap makes. By default
+  // one low, round drop, a little different each time and softer the faster it goes.
   tap(combo) {
     const kind = tapSounds[save.tapSound][0],
       quick = Math.max(0, 1 - tapRate() / 7);
-    if (kind === "tune") every("tap", quick > 0.45 ? 100 : 185) && mallet(nextTapNote(), 0.03 + 0.045 * quick);
+    if (kind === "drop") every("tap", 75) && drop(0.05 + 0.05 * quick);
+    else if (kind === "tune") every("tap", quick > 0.45 ? 100 : 185) && mallet(nextTapNote(), 0.03 + 0.045 * quick);
     else if (kind === "drip") every("tap", 120) && take("drip", 0.12 + 0.3 * quick, { rate: 0.86 + (combo % 5) * 0.06 });
     else if (kind === "pop") every("tap", 90) && play("pop", 0.1 + 0.16 * quick, { rate: 0.7 + Math.random() * 0.25, low: 1800 });
     else if (kind === "key") every("tap", 70) && take("key", 0.24 + 0.2 * quick, { low: 2000 });
@@ -266,17 +276,8 @@ const sfx = {
       strum: () => [0, 2, 4, 5].forEach((n, i) => mallet(step(n), 0.05, i * 0.06)),
     })[kind]?.();
   },
-  cup() {
-    if (!save.tapSound) return;
-    // A full cup closes the phrase with two notes together.
-    if (save.tapSound === 1) return void (every("cup", 600) && [4, 7].forEach((n) => mallet(step(n), tapRate() > 4 ? 0.035 : 0.06)));
-    if (tapRate() > 4) return void (every("cupnote", 6000) && pluck(step(5), 0.1));
-    if (every("cup", 1500)) take("cup", 0.26, { low: 3800 });
-    if (every("cupnote", 5000)) pluck(step(5 + Math.floor(Math.random() * 4)), 0.16, 0.04);
-  },
   // The pour has reached the green: one soft note, so you can hear when to let go.
   green: () => (mallet(step(5), 0.07), mallet(step(7), 0.05, 0.07)),
-  sale: () => every("sale", 9000) && take("cup", 0.14, { low: 3800 }),
   coin: (n = 0) => every("coin", 110) && take("coin", 0.7, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
   buy(n = 0) {
     play("buy", 0.65);
@@ -351,7 +352,7 @@ function stopPourSound() {
   pourSound = null;
 }
 // Tap sounds to choose from in Settings.
-const tapSounds = [["", "off"], ["tune", "little tune"], ["pop", "bubbles"], ["key", "soft keys"], ["drip", "coffee drips"]];
+const tapSounds = [["", "Off"], ["drop", "Soft drop"], ["tune", "Little tune"], ["pop", "Bubbles"], ["key", "Soft keys"], ["drip", "Coffee drips"]];
 // Taps per second lately, sinking to nothing soon after she stops.
 let tapHeat = 0,
   tapHeatAt = 0;
@@ -368,7 +369,7 @@ function playAir() {
   if (roomSize) roomSize.gain.setTargetAtTime(menu ? 0.1 : home ? 0.2 : inside() ? 0.26 : 0.08, audio.currentTime, 0.5);
   nature();
   const wet = !menu && !home && !save.open && raining();
-  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", save.tapSound === 4 && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
+  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", tapSounds[save.tapSound][0] === "drip" && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
     const want = canPlay() ? level : 0;
     if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true, low: name === "pour" ? 1500 : 0 });
     if (!air[name]) continue;
@@ -436,8 +437,16 @@ function nature() {
   }
   wait(8, 20);
 }
+// Light, medium or strong. The app can set how hard the motor pushes as well as for
+// how long; a browser only knows how long.
+const tapBuzz = 8;
 function buzz(pattern) {
-  if (save.buzz && navigator.vibrate) navigator.vibrate(pattern);
+  if (!save.buzz) return;
+  const long = [0, 0.6, 1, 2.2][save.buzz],
+    push = [0, 70, 150, 255][save.buzz],
+    times = [pattern].flat().map((ms, i) => (i % 2 ? ms : Math.max(3, Math.round(ms * long))));
+  if (window.KekeTouch) KekeTouch.buzz(times.join(), push);
+  else navigator.vibrate?.(times);
 }
 
 // The band: chords as MIDI notes, one loop of four bars per town.

@@ -309,16 +309,14 @@ function showGuest(id) {
   openPanel("Regular");
 }
 sheets.Regular = (list) => {
-  const [, , , , , , , fav, , tales] = regulars[shownGuest],
-    who = personOf(shownGuest),
-    stories = who.name ? who.notes || [] : tales,
+  const [, , , , , , , fav, , stories] = regulars[shownGuest],
     n = heartsOf(shownGuest),
     visits = save.visits[shownGuest] || 0,
     next = heartVisits[n];
   $("h2").textContent = nameOf(shownGuest);
-  list.append(node(portrait(shownGuest) + "<div>" + heartRow(shownGuest) + "<small>" + short(visits) + " visits · " + (who.usual ? "the usual: " + who.usual : "loves " + stations[fav][1]) + "</small>" + (next ? '<div class="bar"><i style="width:' + (visits / next) * 100 + '%"></i><span>next heart at ' + next + "</span></div>" : "") + "</div>", "hero"));
+  list.append(node(portrait(shownGuest) + "<div>" + heartRow(shownGuest) + "<small>" + short(visits) + " visits · " + "loves " + stations[fav][1] + "</small>" + (next ? '<div class="bar"><i style="width:' + (visits / next) * 100 + '%"></i><span>next heart at ' + next + "</span></div>" : "") + "</div>", "hero"));
   stories.forEach((text, i) => {
-    const need = [1, 3, 5, 5, 5][i];
+    const need = [1, 3, 5][i];
     list.append(node(n >= need ? text : "Unlocks at " + "♥".repeat(need), "story" + (n >= need ? "" : " shut")));
   });
   list.append(button("All regulars", () => openPanel("Guests")));
@@ -547,53 +545,75 @@ sheets["Daily treat"] = (list) => {
   list.append(button("Take today’s treat", takeTreat, "action"));
 };
 
+// Settings come in small groups. Each line says what it is on the left and what
+// it's set to on the right.
 sheets.Settings = (list) => {
-  const toggle = (label, k, after) =>
-    list.append(button(label + " " + (save[k] ? "on" : "off"), () => {
-      save[k] = !save[k];
-      after?.();
-      persist();
-      reopen();
-    }));
-  const pair = node("", "pair");
-  list.append(pair);
-  toggle("Sound", "sound");
-  toggle("Music", "music", () => (yielded = false));
-  // Each press moves to the next tap sound and plays it, so they are easy to compare.
-  list.append(button("Tap: " + tapSounds[save.tapSound][1], () => {
-    save.tapSound = (save.tapSound + 1) % tapSounds.length;
+  let group;
+  const section = (title) => {
+      list.append(node(title, "label"));
+      list.append((group = node("", "group")));
+    },
+    line = (label, side, act, note) => {
+      const el = button("<span>" + label + (note ? "<small>" + note + "</small>" : "") + "</span>" + side, act, "line");
+      el.setAttribute("aria-label", label);
+      group.append(el);
+      return el;
+    },
+    saved = (after) => (after?.(), persist(), reopen()),
+    toggle = (label, k, after) => {
+      const el = line(label, "<i></i>", () => ((save[k] = !save[k]), saved(after)));
+      el.classList.add("switch");
+      el.setAttribute("role", "switch");
+      el.setAttribute("aria-checked", !!save[k]);
+    },
+    // A few choices side by side
+    choice = (label, options, now, pick) => {
+      const el = node("<span>" + label + "</span>", "line choice"),
+        set = node("", "choices");
+      for (const [value, text] of options) {
+        const b = button(text, () => saved(() => pick(value)), value === now ? "on" : "");
+        b.setAttribute("aria-label", label + ": " + text);
+        b.setAttribute("aria-pressed", value === now);
+        set.append(b);
+      }
+      el.append(set);
+      group.append(el);
+    },
+    go = (label, act, value = "") => line(label, "<em>" + value + " ›</em>", act),
+    visit = (label) => go(label, () => openPanel(label));
+  if (newVersion) list.append(button("Update to " + newVersion, getUpdate, "action"));
+  section("Tapping");
+  choice("Tap sound", tapSounds.map(([, name], i) => [i, name]), save.tapSound, (i) => {
+    save.tapSound = i;
+    delete lastPlayed.tap;
     sfx.tap(1);
-    persist();
-    reopen();
-  }));
+  });
+  choice("Vibration", ["Off", "Light", "Medium", "Strong"].map((name, i) => [i, name]), save.buzz, (i) => {
+    save.buzz = i;
+    buzz(tapBuzz);
+  });
+  section("Sound");
+  toggle("Sound effects", "sound");
+  toggle("Music", "music", () => (yielded = false));
+  if (!noSongs) line("Song", "<em>" + track()[1] + " ›</em>", () => saved(nextSong));
   toggle("Birds and waves", "outdoors");
-  toggle("Vibration", "buzz", () => buzz(20));
-  const order = ["auto", "day", "dusk", "night"],
-    names = { auto: "changes", day: "day", dusk: "sunset", night: "night" };
-  list.append(button("Sky: " + names[save.sky], () => {
-    save.sky = order[(order.indexOf(save.sky) + 1) % 4];
+  section("Sky");
+  choice("Time of day", [["auto", "Changes"], ["day", "Day"], ["dusk", "Sunset"], ["night", "Night"]], save.sky, (sky) => {
+    save.sky = sky;
     paintLayers(true);
-    persist();
-    reopen();
-  }));
-  pair.append(...[...list.querySelectorAll(":scope > button")]);
-  if (!noSongs) list.append(button("Playing " + track()[1] + " · Skip", () => {
-    nextSong();
-    persist();
-    reopen();
-  }));
-  list.append(button("How to play", () => openPanel("How to play")));
-  list.append(button("Real people", () => openPanel("Real people")));
-  list.append(button("Back up save", () => openPanel("Back up save")));
-  if (!menu) list.append(button("Title screen", () => {
+  });
+  section("Your game");
+  visit("How to play");
+  visit("Statistics");
+  visit("Back up save");
+  if (window.KekeUpdates && !newVersion) go("Check for updates", getUpdate);
+  if (!menu) go("Title screen", () => {
     menu = true;
     home = false;
     page();
-  }));
-  if (newVersion) list.prepend(button("Update to " + newVersion, getUpdate, "action"));
-  else if (window.KekeUpdates) list.append(button("Check for updates", getUpdate));
-  list.append(button("Statistics", () => openPanel("Statistics")));
-  list.append(button("Reset progress", () => openPanel("Reset progress?"), "quiet"));
+  });
+  const wipe = go("Reset progress", () => openPanel("Reset progress?"));
+  wipe.classList.add("danger");
   list.append(button("Secret Dev Settings", () => openPanel("Dev settings"), "secret"));
 };
 sheets["Dev settings"] = (list) => {
@@ -687,130 +707,16 @@ sheets.Today = (list) => {
   if (noteToday()) list.append(node(portrait(3) + "<div><b>" + nameOf(3) + "</b><small>" + noteToday() + "</small></div>", "hero"));
   list.append(node(plan.text, "story"));
   if (specialOut()) list.append(node(picture("month" + special()[0], [-14, -28, 29, 32], (m) => drinkModel(m, special()[0])) + "<div><small>Drink of the month</small><b>" + special()[0] + "</b></div>", "row"));
-  if (["cats", "critic", "birthday", "date"].includes(plan.id)) list.append(node(save.today.done ? "Gift collected. Come back tomorrow." : "Not collected yet.", "empty"));
+  if (["cats", "critic", "date"].includes(plan.id)) list.append(node(save.today.done ? "Gift collected. Come back tomorrow." : "Not collected yet.", "empty"));
   const name = (n) => (n === 1 ? "Tomorrow" : new Date(new Date().setDate(new Date().getDate() + n)).toLocaleDateString("en", { weekday: "long" }));
   for (const n of [1, 2, 3]) list.append(node(icon("Goals") + "<div><b>" + name(n) + "</b><small>" + dayPlan(n).title + "</small></div>", "row"));
   list.append(button("Got it", closePanel, "action"));
-};
-// ---- Turning guests into people you know
-let shownPerson = 0;
-const personPicture = (id) => (id === "helper" ? picture("phelp", [-17, -57, 34, 36], (m) => figure(m, helperNow(), { ...rest, turn: 0.15 }), "portrait") : portrait(id));
-sheets["Real people"] = (list) => {
-  list.append(node("Turn guests into people you know. It all stays on this phone. The people you name visit first, in every town.", "empty"));
-  const grid = node("", "grid");
-  for (const id of ["helper", ...regulars.keys()]) grid.append(button(personPicture(id) + "<b>" + (personOf(id).name || (id === "helper" ? "Hunter" : regulars[id][0])) + "</b><small>" + (isNamed(id) ? "Real person" : "Tap to change") + "</small>", () => {
-    shownPerson = id;
-    openPanel("Edit person");
-  }, "card"));
-  list.append(grid);
-  const dates = document.createElement("textarea");
-  dates.setAttribute("aria-label", "Special days");
-  dates.placeholder = "6-14 Happy anniversary";
-  dates.value = save.dates.map((x) => x.day + " " + x.text).join("\n");
-  dates.onchange = () => {
-    save.dates = cleanDates(dates.value.split("\n").map((row) => ({ day: row.trim().split(" ")[0].replace("/", "-"), text: row.trim().split(" ").slice(1).join(" ") })));
-    planned = { at: -1 };
-    persist();
-    reopen();
-  };
-  list.append(node("<b>Special days</b>, one per line: month-day, then what it is.", "empty"), dates);
-  const code = document.createElement("textarea");
-  code.setAttribute("aria-label", "People code");
-  code.placeholder = "Paste a people code here";
-  list.append(node("<b>People code</b>: copies everyone above to another phone.", "empty"), code);
-  list.append(button("Add people from code", () => {
-    try {
-      unpackPeople(code.value);
-      planned = { at: -1 };
-      notice("People added");
-      reopen();
-    } catch (e) {
-      sfx.no();
-      notice("That isn’t a people code");
-    }
-  }, "action"));
-  list.append(button("Copy people code", () => {
-    code.value = packPeople();
-    code.select();
-    document.execCommand("copy");
-    notice("People code copied");
-  }));
-};
-sheets["Edit person"] = (list) => {
-  const id = shownPerson,
-    who = personOf(id),
-    helper = id === "helper",
-    now = helper ? helperNow() : lookOf(id);
-  $("h2").textContent = who.name || (helper ? "Hunter" : regulars[id][0]);
-  const face = node(personPicture(id), "hero");
-  list.append(face);
-  const change = (what) => {
-    // The first change to a look needs a name to hang it on.
-    setPerson(id, { name: who.name || (helper ? "Hunter" : regulars[id][0]), ...what });
-    reopen();
-  };
-  const field = (label, k, value, hint, many) => {
-    const el = document.createElement(many ? "textarea" : "input");
-    el.value = value;
-    el.placeholder = hint;
-    el.setAttribute("aria-label", label);
-    el.onchange = () => change({ [k]: many ? el.value.split("\n") : k === "day" ? el.value.trim().replace("/", "-") : el.value });
-    const row = node("<b>" + label + "</b>", "field");
-    row.append(el);
-    list.append(row);
-  };
-  field("Name", "name", who.name || "", helper ? "Hunter" : regulars[id][0]);
-  if (!helper) {
-    field("The usual", "usual", who.usual || "", "Oat milk latte, extra hot");
-    field("Things they say", "says", (who.says || []).join("\n"), "One per line, up to 42 letters", true);
-    field("About them", "notes", (who.notes || []).join("\n"), "One per line. They show up as hearts grow.", true);
-    field("Birthday", "day", who.day || "", "Month-day, like 6-14");
-  }
-  const swatches = (label, k, tones) => {
-    const row = node("<b>" + label + "</b>", "field"),
-      set = node("", "swatches");
-    for (const tone of tones) {
-      const b = button("", () => change({ [k]: tone }), now[k] === tone ? "on" : "");
-      b.style.background = tone;
-      b.setAttribute("aria-label", label + " " + tone);
-      set.append(b);
-    }
-    row.append(set);
-    list.append(row);
-  };
-  const choice = (label, k, options) => {
-    const row = node("<b>" + label + "</b>", "field"),
-      el = document.createElement("select");
-    el.setAttribute("aria-label", label);
-    if (!options.some(([v]) => v === (now[k] || ""))) options = [[now[k], "As it is"], ...options];
-    for (const [value, text] of options) el.append(new Option(text, value, false, value === (now[k] || "")));
-    el.onchange = () => change({ [k]: el.value });
-    row.append(el);
-    list.append(row);
-  };
-  swatches("Skin", "skin", skinTones);
-  swatches("Hair", "hair", hairTones);
-  choice("Hairstyle", "style", hairStyles);
-  if (!helper) {
-    swatches("Clothes", "top", clothTones);
-    choice("Outfit", "outfit", outfits);
-  }
-  choice("Wearing", "extra", extras);
-  list.append(button("Glasses: " + (now.glasses ? "yes" : "no"), () => change({ glasses: !now.glasses })));
-  if (save.people[id]) list.append(button("Change back", () => {
-    delete save.people[id];
-    refreshPeople();
-    persist();
-    openPanel("Real people");
-  }, "quiet"));
-  list.append(button("Done", () => openPanel("Real people"), "action"));
 };
 sheets["Reset progress?"] = (list) => {
   list.append(node("This erases your cart, towns, regulars and home for good.", "story"));
   list.append(button("Keep playing", closePanel, "action"));
   list.append(button("Erase all progress", () => {
     menu = true;
-    // The people you added stay; only progress goes.
-    restore({ ...fresh(), people: save.people, dates: save.dates });
+    restore(fresh());
   }, "quiet"));
 };

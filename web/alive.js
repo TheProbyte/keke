@@ -184,7 +184,7 @@ const habits = {
 const habitLength = 2.6;
 const habitEvery = (n) => 11 + ((n * 7) % 6);
 function habitOf(id, seconds) {
-  if (typeof id !== "number" || isNamed(id)) return;
+  if (typeof id !== "number") return;
   const t = (seconds + id * 3.7) % habitEvery(id);
   if (t > habitLength) return;
   const f = Math.floor(t * 6.2) % 8,
