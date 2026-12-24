@@ -155,6 +155,35 @@ const finds = [
 // How many can stand on the shelf, once this many different ones are found
 const shelfRoom = [0, 0, 4, 10, 18];
 
+// ---- The bakery next door. It makes treats of its own, which buy more bakes and better
+// tools, and it stays when you move. Name, treats a second, first price.
+const bakes = [
+  ["Cookies", 0.2, 10],
+  ["Muffins", 1, 120],
+  ["Croissants", 5, 1500],
+  ["Cinnamon rolls", 26, 20e3],
+  ["Macarons", 130, 270e3],
+  ["Fruit tarts", 700, 6e6],
+  ["Pies", 3600, 180e6],
+  ["Celebration cakes", 19e3, 5e9],
+];
+const bakeGrowth = 1.19,
+  bakeMost = 100;
+const bakeSteps = [10, 25, 50, 75];
+// Name, price, whether it helps the oven or your own two hands, and how much
+const bakeTools = [
+  ["Marble counter", 250, "tap", 3],
+  ["Bigger oven", 3e3, "all", 2],
+  ["Stand mixer", 90e3, "all", 2],
+  ["Copper cutters", 900e3, "tap", 4],
+  ["Stone oven", 40e6, "all", 2],
+  ["Cooling racks", 2e9, "all", 2],
+  ["Early shift", 90e9, "all", 2],
+  ["Wedding orders", 4e12, "all", 3],
+  ["Golden rolling pin", 60e12, "tap", 10],
+  ["A second kitchen", 900e12, "all", 3],
+];
+
 // What Golden Beans buy. id, name, description per level, levels, first cost, cost
 // growth, shelf. The shelves open one after another as more is bought.
 const shelves = [["Perks", 0], ["Drinks", 15], ["Team", 28], ["Extras", 40], ["Legends", 75]];
@@ -429,5 +458,6 @@ const features = [
   ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Swipe sideways to go home and back. Spend Dream Points on things for her room, aprons and sweaters for Lulu. Each piece of furniture adds 5% to all sales."],
   ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],
   ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales. Now and then a special one turns up instead."],
+  ["bakery", () => stat("opened") >= 1 && (save.cafe >= 1 || save.trips > 0), "bakery", "The bakery", "There’s a second counter next door! Swipe left to see it. Brady, Mikayla and Gabby bake there day and night, and everything they learn adds to all sales, in every town."],
   ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Finish the shop here first; Travel shows what’s left. Then move to a new town and earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
 ];

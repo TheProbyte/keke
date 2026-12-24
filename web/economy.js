@@ -41,6 +41,8 @@ function fresh() {
     finds: {},
     shown: [],
     secrets: [],
+    // Next door: treats in hand and ever made, levels, tools, and when it last counted
+    bakery: { n: 0, all: 0, lv: bakes.map(() => 0), tools: 0, at: 0 },
     perks: {},
     stock: {},
     jar: 0,
@@ -136,6 +138,12 @@ function revive(text) {
   s.lv = base.lv.map((n, i) => Math.max(n, Math.floor(+s.lv[i]) || 0));
   s.timers = base.timers.map((n, i) => +s.timers[i] || 0);
   s.place = Math.min(places.length - 1, Math.max(0, Math.floor(s.place)));
+  const oven = s.bakery;
+  s.bakery = {
+    n: Math.max(0, +oven.n || 0), all: Math.max(0, +oven.all || 0),
+    lv: base.bakery.lv.map((_, i) => Math.min(bakeMost, Math.max(0, Math.floor(+oven.lv?.[i]) || 0))),
+    tools: Math.min(bakeTools.length, Math.max(0, Math.floor(+oven.tools) || 0)), at: +oven.at || 0,
+  };
   s.buzz = Math.min(3, Math.max(0, Math.floor(s.buzz)));
   s.tapSound = Math.min(5, Math.max(0, Math.floor(s.tapSound)));
   s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
@@ -253,8 +261,66 @@ function lifeMult(have = save.perks) {
   return (
     1.5 ** (have.blend || 0) * (have.tips ? 1.25 : 1) * 1.25 ** (have.fame || 0) * (1 + save.allBeans * 0.1) * townBonus(save.place) *
     (1 + allHearts() * heartShare(have)) * (1 + (save.items.length + save.flat.length) * homeShare(have)) *
-    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes()
+    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes() * bakeryMult()
   );
+}
+
+// ---- The bakery: goes by the clock, day and night, whatever else is going on
+const toolMult = (kind) => bakeTools.reduce((m, t, i) => (i < save.bakery.tools && t[2] === kind ? m * t[3] : m), 1);
+const bakeSpeed = (i, lv = save.bakery.lv[i]) => lv * bakes[i][1] * 2 ** bakeSteps.filter((n) => lv >= n).length * toolMult("all");
+const bakeRate = () => bakes.reduce((n, _, i) => n + bakeSpeed(i), 0);
+const bakeCost = (i) => Math.ceil(bakes[i][2] * bakeGrowth ** save.bakery.lv[i]);
+const bakeTap = () => toolMult("tap") * (1 + bakeRate() * 0.04);
+// What each bake adds to all sales: 5% for knowing it, and 5% more with every ten levels
+const bakeBonus = (i, lv = save.bakery.lv[i]) => (lv ? 0.05 + 0.05 * Math.floor(lv / 10) : 0);
+function bakeryMult() {
+  let sum = 1;
+  for (let i = 0; i < bakes.length; i++) sum += bakeBonus(i);
+  return sum;
+}
+const bakeSeen = (i) => !i || save.bakery.lv[i - 1] > 0;
+function gainTreats(n) {
+  save.bakery.n += n;
+  save.bakery.all += n;
+}
+function bakeAlong(now = Date.now()) {
+  const b = save.bakery,
+    seconds = Math.max(0, now - (b.at || now)) / 1000;
+  b.at = now;
+  if (seconds) gainTreats(bakeRate() * seconds);
+}
+function buyBake(i) {
+  const cost = bakeCost(i);
+  if (!bakeSeen(i) || save.bakery.lv[i] >= bakeMost || save.bakery.n < cost) return false;
+  save.bakery.n -= cost;
+  // A new one to learn is worth celebrating.
+  if (++save.bakery.lv[i] === 1) save.dp += 2;
+  return true;
+}
+function buyTool() {
+  const tool = bakeTools[save.bakery.tools];
+  if (!tool || save.bakery.n < tool[1]) return false;
+  save.bakery.n -= tool[1];
+  save.bakery.tools++;
+  return true;
+}
+// The next thing worth buying there: a bake by its number, or "tool"
+function nextBake() {
+  const rate = bakeRate() + bakeTap() * 1.5,
+    worth = (cost, gain) => cost / rate + cost / Math.max(1e-9, gain),
+    tool = bakeTools[save.bakery.tools];
+  let best = null, least = Infinity;
+  for (let i = 0; i < bakes.length; i++) {
+    const lv = save.bakery.lv[i];
+    if (!bakeSeen(i) || lv >= bakeMost) continue;
+    const w = worth(bakeCost(i), bakeSpeed(i, lv + 1) - bakeSpeed(i, lv) || bakes[i][1]);
+    if (w < least) (least = w), (best = i);
+  }
+  if (tool) {
+    const w = worth(tool[1], tool[2] === "all" ? bakeRate() * (tool[3] - 1) : bakeTap() * (tool[3] - 1));
+    if (w < least) best = "tool";
+  }
+  return best;
 }
 const homeyCost = () => 8 + save.homey * 4;
 const drinkBonus = (i, have = save.perks) => 1 + (have["drink" + i] || 0) * 0.5;

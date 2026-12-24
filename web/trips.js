@@ -1,6 +1,6 @@
 // The van: somebody takes it out, it comes back with things they found along the way, and
 // the best of those stand on the shelf in the shop. Counting happens in economy.js.
-const vanFolk = () => Object.keys(save.visits).map(Number).filter((id) => !retired(id) && id !== 3 && id !== 42 && heartsOf(id) >= 1 && ![...waiting, ...leaving].some((p) => p.id === id));
+const vanFolk = () => Object.keys(save.visits).map(Number).filter((id) => !retired(id) && id !== 3 && id !== 42 && heartsOf(id) >= 1 && ![...waiting, ...leaving].some((p) => p.id === id) && !browser().includes(id));
 const driving = () => (vanOut() ? save.trip.who : -1);
 let vanSeen = false,
   vanRide = null;

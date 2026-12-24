@@ -242,6 +242,79 @@ header.tight {
   width: 20px;
   height: 20px;
 }
+/* The bakery */
+#treats {
+  display: none;
+}
+.bakery #cash,
+.bakery #dream,
+.bakery #beans,
+.bakery #side {
+  display: none;
+}
+.bakery #treats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 7px;
+}
+#treats .icon {
+  grid-row: 1/4;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+}
+#treats b {
+  font: 700 24px/1 Round;
+}
+#treats small {
+  font-size: 12px;
+  line-height: 1.1;
+}
+#treats i {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 1px 7px 2px;
+  border-radius: 9px;
+  background: #ffe2b8;
+  color: #8a4f1c;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.bakery .actions .action {
+  font-size: 15px;
+}
+#next-door {
+  position: absolute;
+  right: calc(-1 * max(3vw, 50vw - 255px));
+  top: 42px;
+  pointer-events: auto;
+  width: 40px;
+  height: 42px;
+  padding: 0 0 0 3px;
+  border: 2px solid var(--edge);
+  border-right: 0;
+  border-radius: 13px 0 0 13px;
+  background: #fff6e6;
+}
+#next-door[hidden] {
+  display: none;
+}
+#next-door .icon {
+  width: 30px;
+  height: 30px;
+}
+#next-door i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: #ff6257;
+}
 .medals {
   display: flex;
   gap: 4px;
@@ -604,61 +677,61 @@ footer {
   border-radius: 18px;
 }
 /* Next up fills with green as you save */
-#next {
+:is(#next, #bake-next) {
   justify-content: flex-start;
   touch-action: none;
   background: linear-gradient(90deg, #dff3b0 var(--fill, 0%), #f3e0bf var(--fill, 0%));
 }
-#next:enabled {
+:is(#next, #bake-next):enabled {
   background: var(--leaf);
   box-shadow:
     inset 0 -5px var(--leaf-dark),
     inset 0 4px #dcf89b,
     0 4px #523036;
 }
-#next > span {
+:is(#next, #bake-next) > span {
   flex: 1;
   min-width: 0;
 }
-#next small {
+:is(#next, #bake-next) small {
   font-size: 12px;
 }
-#next:enabled small,
-#next:enabled em {
+:is(#next, #bake-next):enabled small,
+:is(#next, #bake-next):enabled em {
   color: #2c5133;
 }
-#next b,
-#next em {
+:is(#next, #bake-next) b,
+:is(#next, #bake-next) em {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-#next b {
+:is(#next, #bake-next) b {
   font-size: 17px;
 }
-#next em {
+:is(#next, #bake-next) em {
   font: 700 12px/1.2 Round;
   color: #7d4a3c;
 }
-#next strong {
+:is(#next, #bake-next) strong {
   font: 700 19px Round;
 }
-.two #next {
+.two :is(#next, #bake-next) {
   gap: 7px;
   padding: 5px 9px 10px 6px;
 }
-.two #next small {
+.two :is(#next, #bake-next) small {
   display: none;
 }
-.two #next b {
+.two :is(#next, #bake-next) b {
   font-size: 15px;
   white-space: normal;
 }
-.two #next em {
+.two :is(#next, #bake-next) em {
   font-size: 11.5px;
 }
-.two #next strong {
+.two :is(#next, #bake-next) strong {
   font-size: 17px;
 }
 #pour {
@@ -905,10 +978,10 @@ article {
   height: 31px;
   margin-bottom: 11px;
 }
-#next .tile {
+:is(#next, #bake-next) .tile {
   background: #fffaf0cc;
 }
-#next .tile em {
+:is(#next, #bake-next) .tile em {
   font: 700 11px/14px Round;
   color: #fff;
 }
@@ -1541,7 +1614,7 @@ aside.show {
   }
 }
 @media (max-width: 355px) {
-  .two #next .tile {
+  .two :is(#next, #bake-next) .tile {
     display: none;
   }
   #pour b {

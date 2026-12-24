@@ -40,6 +40,12 @@ function play(P) {
         }
         if (localLevels() >= localTiers[1] && t % 290 === 0) boost("local", eventMult(), 25);
         if (t % 20 === 0) earnMedals();
+        // Looks in next door now and then, taps a little and buys what it says
+        if (unlocked("bakery") && t % 60 === 0) {
+          bakeAlong();
+          gainTreats(bakeTap() * 12);
+          for (let k = 0, i; k < 40 && (i = nextBake()) !== null && (i === "tool" ? buyTool() : buyBake(i)); k++);
+        }
         claimOrder();
         if (t % 45 === 0) { const f = features.find(([id, when]) => !unlocked(id) && when()); if (f) unlockFeature(f[0]); }
         if (t % 5 === 0) {

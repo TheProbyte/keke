@@ -139,6 +139,7 @@ const art = {
 };
 // Most icons are lit models, like everything in the scene.
 const iconModels = {
+  bakery: (m) => m.limb(-7, 3, 1.6, -4, 0, 3, "#d58a3c").limb(7, 3, 1.6, 4, 0, 3, "#d58a3c").next().ball(-3, -1, 3.4, 4.2, "#e8a24e", { gloss: 1 }).next().ball(3, -1, 3.4, 4.2, "#e8a24e", { gloss: 1 }).next().ball(0, -2, 3.3, 5, "#f0b45e", { gloss: 1 }),
   ball: (m) => m.ball(0, 0, 6.6, 6.6, "#cfe255", { gloss: 1 }).dot(-4, -4, 1, 8, solid("#fbffe0")).dot(4, -4, 1, 8, solid("#fbffe0")),
   coin: (m) => m.ball(0, 0, 6.5, 6.5, "#f5b52e", { gloss: 1 }).next().ball(0, 0, 4.4, 4.4, "#ffd257", { soft: 0.6 }).dot(-1, -3, 2, 6, solid("#c97f1d")).dot(-2, -2, 1, 1, solid("#c97f1d")).dot(1, 1, 1, 1, solid("#c97f1d")),
   star(m, color = "#b58af0") {

@@ -35,19 +35,22 @@ for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, () => 
   pressed = null;
 }, { capture: true, passive: true });
 
-// ---- Pages. Home and the stand lie side by side, on either side of each other.
+// ---- Pages. Home and the stand lie side by side, on either side of each other, until
+// the bakery opens: then home is to the left of the stand and the bakery to the right.
+// "home" says which page is up: false for the stand, true for home, or "bakery".
 // "from" is the one a slide began on, x how far it has moved, in CSS pixels.
 let slide = null,
   // Who's home is settled at the first peek, and kept if the finger goes back.
   peeked = false;
 const spring = { pull: 210, damp: 28 };
 const pageWide = () => innerWidth;
+// The page a slide is heading for
+const slideTo = () => (slide.from ? false : bakeryOpen() && (slide.x || slide.goal) < 0 ? "bakery" : true);
 function beginSlide() {
   slide = { from: home, x: 0, v: 0, way: 1, held: false, goal: 0, flipped: false, at: 0, trail: [] };
-  if (!home && !peeked) comeHome();
-  peeked = !home;
+  if (home) peeked = false;
   // Lulu is not there yet when the page comes into view.
-  Object.assign(chase, { on: true, view: !home, x: 999, wait: 1e9 });
+  Object.assign(chase, { on: true, view: slideTo(), x: 999, wait: 1e9 });
   for (const el of [$("header"), $("#side"), $("footer")]) el.style.willChange = "transform, opacity";
 }
 function release() {
@@ -63,11 +66,11 @@ function release() {
   if (slide.goal) {
     count("swipes");
     sfx.whoosh();
-    luluFollows(!slide.from, -Math.sign(x));
+    luluFollows(slideTo(), -Math.sign(x));
   }
 }
 // The button does the same as a swipe.
-function goHome(there, way = there ? 1 : -1) {
+function goHome(there, way = (there || home) === "bakery" || !bakeryOpen() ? (there ? 1 : -1) : there ? -1 : 1) {
   if (slide || home === there) return;
   if (calm || document.hidden) return arrive(there);
   beginSlide();
@@ -78,7 +81,7 @@ function goHome(there, way = there ? 1 : -1) {
 // The buttons change over while neither set is showing.
 function arrive(there) {
   if (home === there) return;
-  if (there && !peeked) comeHome();
+  if (there === true && !peeked) comeHome();
   peeked = false;
   home = there;
   bits = [];
@@ -95,11 +98,15 @@ function moveSlide(dt) {
     if (slide.goal && Math.abs(slide.x) >= wide) slide.x = slide.goal;
     if (Math.abs(slide.goal - slide.x) < 0.6 && (slide.x === slide.goal || Math.abs(slide.v) < 30)) return endSlide();
   }
+  // Springing back it stops at the edge, so the page on the other side never shows.
+  if (!slide.held && !slide.goal && slide.x * slide.way < 0) slide.x = 0;
   if (slide.x) slide.way = Math.sign(slide.x);
+  if (chase.wait > 1e8) chase.view = slideTo();
+  if (slideTo() === true && slide.x && !peeked && !slide.flipped) comeHome(), (peeked = true);
   const gone = Math.min(1, Math.abs(slide.x) / wide);
   if (slide.goal && !slide.held && gone > 0.5 && !slide.flipped) {
     slide.flipped = true;
-    arrive(!slide.from);
+    arrive(slideTo());
   }
   // Which set of buttons is out, and how far it has to go
   const mine = slide.flipped ? 1 - gone : gone,
@@ -110,7 +117,7 @@ function moveSlide(dt) {
   }
 }
 function endSlide() {
-  if (slide.goal && !slide.flipped) arrive(!slide.from);
+  if (slide.goal && !slide.flipped) arrive(slideTo());
   if (!slide.goal) chase.on = false;
   slide = null;
   for (const el of [$("header"), $("#side"), $("footer")]) el.style.opacity = el.style.transform = el.style.willChange = "";
@@ -119,7 +126,7 @@ function endSlide() {
 // A second finger at the stand means she's tapping, not swiping: the page goes back
 // where it was. Taps count while it does.
 function tapsDuringSlide() {
-  if (slide.from || slide.flipped || (!slide.held && slide.goal)) return false;
+  if (slide.from === true || slide.flipped || (!slide.held && slide.goal)) return false;
   slide.held = false;
   slide.v = slide.goal = 0;
   crowded = performance.now();
@@ -132,7 +139,7 @@ function catchSlide(x, finger) {
     slide.x -= slide.way * pageWide();
     slide.from = home;
     slide.flipped = false;
-    chase.view = !home;
+    chase.view = slideTo();
     chase.wait = 1e9;
   }
   slide.held = true;
@@ -149,11 +156,13 @@ function dragSlide(x) {
 // ---- Painting one page or two
 // What is painted once and kept: one set for home, one for the stand.
 let layers = { back: document.createElement("canvas"), front: document.createElement("canvas"), oldBack: null, oldFront: null, fade: 0, seen: "" };
-const pages = { true: layers, false: { ...layers, seen: "" } };
+const pages = { true: layers, false: { ...layers, seen: "" }, bakery: { ...layers, seen: "" } };
 function paintPage(there, t, dt) {
   const was = home;
   home = there;
   layers = pages[there];
+  // A page that was never up before is painted whole, not faded in.
+  if (slide && layers.seen !== layerKey()) paintLayers(false);
   paint(t, dt);
   home = was;
   layers = pages[was];
@@ -167,7 +176,7 @@ function draw(t, dt) {
   } else {
     const wide = pageWide(),
       px = (x) => Math.round(x * devicePixelRatio);
-    for (const [there, x] of [[slide.from, slide.x], [!slide.from, slide.x - slide.way * wide]]) {
+    for (const [there, x] of [[slide.from, slide.x], [slideTo(), slide.x - slide.way * wide]]) {
       if (Math.abs(x) >= wide) continue;
       paintPage(there, t, dt);
       screen.drawImage(frame, px(x), 0, outputWidth, outputHeight);
@@ -202,11 +211,16 @@ function workAhead(spent) {
   // Nothing to do: have the other page ready for the next swipe.
   if (!unlocked("home") || panel || performance.now() - lastTouch < 1200) return;
   if (!home && (!shellStep() || warmPiece())) return;
-  home = !home;
-  layers = pages[home];
-  if (layers.seen !== layerKey()) paintLayers(false);
-  home = !home;
-  layers = pages[home];
+  const here = home;
+  for (const there of here ? [false] : bakeryOpen() ? [true, "bakery"] : [true]) {
+    home = there;
+    layers = pages[there];
+    const due = layers.seen !== layerKey();
+    if (due) paintLayers(false);
+    home = here;
+    layers = pages[here];
+    if (due) return;
+  }
 }
 
 // ---- Sheets. Push one down by its top edge, or tap beside it, and it slides away.

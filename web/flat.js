@@ -435,7 +435,7 @@ function visitRoom() {
 }
 function showVisit() {
   const b = $("#visit");
-  b.hidden = !home || !save.moved;
+  b.hidden = home !== true || !save.moved;
   setText(b, visiting ? "‹ Apartment" : "Old room ›");
   b.onclick = visitRoom;
 }

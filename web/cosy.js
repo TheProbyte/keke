@@ -71,9 +71,9 @@ function giveFlowers(person) {
 // in after it.
 const chase = { on: false, view: true, x: 0, y: 0, wait: 0 };
 function luluFollows(there, way) {
-  Object.assign(chase, { on: true, view: there, x: -way * (W / 2 + 16), y: there ? 268 : 232, wait: 0.34 });
+  Object.assign(chase, { on: true, view: there, x: -way * (W / 2 + 16), y: there === true ? 268 : there ? 244 : 232, wait: 0.34 });
   lulu.stride = 0;
-  if (!there) Object.assign(lulu, { inBed: false, tired: false, mood: "sit" });
+  if (there !== true) Object.assign(lulu, { inBed: false, tired: false, mood: "sit" });
 }
 // Runs her towards a spot. True while she is still on her way.
 function running([tx, ty], dt) {
@@ -97,8 +97,8 @@ function running([tx, ty], dt) {
 let dimAt = -1e9,
   stirAt = -1e9;
 const lateNow = () => new Date().getHours() >= 22 || new Date().getHours() < 6;
-const dozing = () => home && !lampOn && performance.now() - dimAt > 2600;
-const yawning = () => home && !lampOn && !dozing();
+const dozing = () => home === true && !lampOn && performance.now() - dimAt > 2600;
+const yawning = () => home === true && !lampOn && !dozing();
 const sleepyLines = ["Shh. She just fell asleep.", "Five more minutes...", "Mmf. Night, beautiful.", "Lulu is snoring again.", "Is it morning? No? Good."];
 function setLights(on) {
   if (lampOn === on) return;

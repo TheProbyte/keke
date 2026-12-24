@@ -14,7 +14,7 @@ with game(init=CLOCK, plain_day=False) as g:
     assert js("Object.values(lines).flat(2).concat(Object.values(dayNotes)).filter(t=>t.length>62)") == []
     # Never the same line twice running.
     assert js("(()=>{let last;for(let i=0;i<200;i++){const x=lineFor(8,1);if(x===last)return false;last=x}return true})()")
-    js("features.forEach(([id])=>unlockFeature(id));save.lv=[9,9,9,9,9,9,9,0,0,0];save.sky='day';save.staff=2;lastIntro=1e12;page()")
+    js("features.forEach(([id])=>id!=='bakery'&&unlockFeature(id));save.lv=[9,9,9,9,9,9,9,0,0,0];save.sky='day';save.staff=2;lastIntro=1e12;page()")
     # One small bubble, whoever talks, and it closes with the next voice or a menu.
     js("openShop();nextArrival=1e12;waiting.push({id:7,x:16,readyAt:1e12},{id:8,x:49,readyAt:1e12});speakUp(waiting[0],performance.now());speakUp(waiting[1],performance.now())")
     assert js("waiting.filter(p=>p.saying.until>performance.now()).length") == 1
@@ -142,7 +142,7 @@ with game(init=CLOCK, plain_day=False) as g:
     js("danceAt=-1e9;kadeSays=null;tapRoom(kadeSeat(),seatY(1)-20)")
     assert js("cosyLines.includes(kadeSays.text) || kadeSays.text===noteToday()")
     # The page follows the finger. Far enough or fast enough and it goes over; else it springs back.
-    js("features.forEach(([id])=>unlockFeature(id));goHome(false)")
+    js("features.forEach(([id])=>id!=='bakery'&&unlockFeature(id));goHome(false)")
     tab.wait_for_function("!slide && !home")
     cdp = tab.context.new_cdp_session(tab)
 

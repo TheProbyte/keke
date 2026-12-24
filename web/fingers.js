@@ -19,7 +19,7 @@ function fingerDown(e) {
   if (e.isPrimary !== false) letGo();
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, fromX: e.clientX, fromY: e.clientY, at: now, home,
     // In the middle of quick tapping a swipe has to be a big, clear one.
-    far: !home && (steady || now - comboAt < 700 || now - crowded < 900) ? 90 : 14, swipes: true });
+    far: home !== true && (steady || now - comboAt < 700 || now - crowded < 900) ? 90 : 14, swipes: true });
   if (fingers.size > 1) {
     crowded = now;
     for (const f of fingers.values()) f.swipes = false;
@@ -54,10 +54,10 @@ function letGo() {
 // ---- Hold to brew
 function keepBrewing(dt) {
   const now = performance.now();
-  if (home || menu || slide || pouring || latte || fun || (panel && panel !== "Upgrade")) return void (steady = null);
+  if (home === true || menu || slide || pouring || latte || fun || (panel && panel !== "Upgrade")) return void (steady = null);
   for (const f of fingers.values()) {
     if ((steady?.length || 0) >= holdHands()) break;
-    if (f.home || now - f.at <= holdAfter || isHeld(f)) continue;
+    if (f.home !== home || now - f.at <= holdAfter || isHeld(f)) continue;
     (steady ??= []).push({ finger: f, since: now, owed: 0 });
     count("holds");
   }
@@ -69,7 +69,8 @@ function keepBrewing(dt) {
       hand.owed--;
       const [x, y] = toScene(hand.finger.x, hand.finger.y);
       // No tap sound and no buzz: this goes on for as long as she likes.
-      if (brewOnce(x, y)) tapSplash(x, y, true);
+      if (home) bakeOnce(x, y);
+      else if (brewOnce(x, y)) tapSplash(x, y, true);
     }
   }
 }

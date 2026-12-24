@@ -71,7 +71,8 @@ with game() as g:
         const order=[],s=stampLayer,q=queue;stampLayer=(n)=>order.push(n);queue=()=>order.push('queue');paint(performance.now(),.016);stampLayer=s;queue=q;const ok=has(layers.front,lamp,y)>200&&has(layers.front,0,240)===0&&order.join()==='back,queue,front';save=revive(kept);page();paintLayers(false);return ok})()""")
 
     # The crew takes turns: one behind the counter, one on the floor, everybody in time.
-    crew = js("""(()=>{const kept=JSON.stringify(save),seen=new Set(),doubles=[];save.staff=5;for(let i=0;i<900;i++){rota.from=i*1.7;const b=crewAt('bar'),f=crewAt('floor');if(b)seen.add(b.id);if(f)seen.add(f.id);if(b&&b===f)doubles.push(b.id);if(i%9===0){save.open=i%2;barHand(15,i/7,184);floorHand(i/7)}}
+    # That is before three of them move next door, see bakery.py.
+    crew = js("""(()=>{const kept=JSON.stringify(save),seen=new Set(),doubles=[];save.staff=5;save.intros=save.intros.filter(id=>id!=='bakery');for(let i=0;i<900;i++){rota.from=i*1.7;const b=crewAt('bar'),f=crewAt('floor');if(b)seen.add(b.id);if(f)seen.add(f.id);if(b&&b===f)doubles.push(b.id);if(i%9===0){save.open=i%2;barHand(15,i/7,184);floorHand(i/7)}}
         for(const w of crew)if(!(lines[w.id][1].length>1))doubles.push(w.id);save.staff=1;const alone=[...Array(50).keys()].every(i=>{rota.from=i*31;return crewAt('bar').id==='hunter'&&!crewAt('floor')});rota.from=0;save=revive(kept);return [[...seen].sort().join(),doubles.length,alone]})()""")
     assert crew == ["brady,destiny,gabby,hunter,mikayla", 0, True], crew
 

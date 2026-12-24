@@ -6,9 +6,9 @@ let edgeNow = "";
 const edgeSide = { c: [0, 1], l: [1, 1], r: [-1, 1] },
   edgeTone = { warm: ["#ffc584", 0.85, 0.4], gold: ["#ffdca0", 0.7, 0.36], moon: ["#b4c2ff", 0.5, 0.22], earth: ["#a8e0ff", 0.55, 0.2] };
 function edgeFor(x) {
-  if (home) return lampLit() ? (atFlat() ? "warm-r" : "warm-l") : "";
+  if (home === true) return lampLit() ? (atFlat() ? "warm-r" : "warm-l") : "";
   // Outdoors and in the shop the light hangs overhead, so it stays put as they walk by.
-  if (inside() && !menu) return phase() === "night" ? "warm-c" : "";
+  if ((inside() || home) && !menu) return phase() === "night" ? "warm-c" : "";
   if (save.place === 4) return "earth-l";
   if (phase() === "night") return save.shop >= 4 ? "warm-c" : "moon-l";
   return phase() === "dusk" ? "gold-l" : "";
@@ -51,7 +51,7 @@ function paintRim(g, img) {
   g.globalAlpha = 1;
 }
 function paintEdge(g, img) {
-  if (!home) return paintRim(g, img);
+  if (home !== true) return paintRim(g, img);
   const [tone, side] = edgeNow.split("-"),
     [color, strong, weak] = edgeTone[tone],
     [dx, dy] = edgeSide[side];
@@ -118,7 +118,7 @@ function daylight() {
 const hex2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
 // Dust turning over in the light: in the shop's sunbeams, and round her lamp.
 function motes(s) {
-  const lamp = home;
+  const lamp = home === true;
   if (lamp ? !lampLit() : !inside() || phase() !== "day") return;
   for (let i = 0; i < (lamp ? 9 : 20); i++) {
     const life = (s * (0.05 + (i % 4) * 0.012) + i * 0.37) % 1,

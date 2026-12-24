@@ -8,7 +8,7 @@ trap 'kill $server' EXIT
 sleep 1
 export GAME_URL=http://localhost:$PORT
 logs=$(mktemp -d)
-names=(play journey saves update days friends life alive light places luck beans maps balance towns)
+names=(play journey saves update days friends life alive light places luck beans maps bakery balance towns)
 for name in "${names[@]}"; do
  if [ -f "$name.js" ]; then node "$name.js" >"$logs/$name" 2>&1 &
  else timeout 120 "${PYTHON:-python3}" "$name.py" >"$logs/$name" 2>&1 & fi

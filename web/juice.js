@@ -148,7 +148,8 @@ function paintBit(b, x, y, left) {
     c.globalAlpha = Math.min(1, left * 3);
     stamp("heart", x + Math.sin(b.age * 5) * 2, y, [-6, -6, 12, 12], (m) => m.ball(-2, -1, 2.3, 2.2, "#ff6277", { gloss: 1 }).ball(2, -1, 2.3, 2.2, "#ff6277").limb(-1.6, 0, 2, 0, 3, 0.7, "#ff6277").limb(1.6, 0, 2, 0, 3, 0.7, "#ff6277"));
     c.globalAlpha = 1;
-  } else if (b.kind === "spark") sparkle(x, y, b.color, left > 0.5 ? 2 : 1);
+  } else if (b.kind === "treat") stamp("flying" + b.kindOf, x, y, [-11, -18, 23, 20], bakeArt[b.kindOf]);
+  else if (b.kind === "spark") sparkle(x, y, b.color, left > 0.5 ? 2 : 1);
   else if (b.kind === "ring") {
     const s = Math.round(b.size * (1 - left * left));
     for (let i = 0; i < 28; i++) {

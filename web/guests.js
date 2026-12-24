@@ -36,7 +36,7 @@ function nextGuest() {
   const other = couples[lastGuest];
   if (other !== undefined && lastGuest === waiting.at(-1)?.id && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
-    busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : [], driving()),
+    busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : [], driving(), browser()),
     away = (id) => id !== lastGuest && !busy.includes(id) && (id !== 42 || (cindyDue() && Math.random() < 0.2)),
     free = pool.filter(away),
     unmet = free.filter((id) => !save.visits[id]);

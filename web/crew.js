@@ -13,7 +13,8 @@ const rota = { every: 110, from: 0 };
 const crewTime = () => performance.now() / 1000 + rota.from;
 // Who's on at this spot, who was on before, and how long ago they swapped.
 function onDuty(spot) {
-  const team = crew.filter((w, i) => w.spot === spot && i < save.staff),
+  // Once the bakery is open, three of them work there.
+  const team = crew.filter((w, i) => w.spot === spot && i < save.staff && !(bakeryOpen() && bakers.includes(w.id))),
     turn = Math.floor(crewTime() / rota.every),
     now = team[turn % team.length];
   return { now, before: team.length > 1 && turn ? team[(turn - 1) % team.length] : null, since: crewTime() - turn * rota.every };

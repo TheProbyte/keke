@@ -43,10 +43,10 @@ function resize() {
   }
   logo();
   measureFloor();
-  pages[!home].seen = "";
+  for (const there of [false, true, "bakery"]) if (there !== home) pages[there].seen = "";
   paintLayers(false);
 }
-const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home && roomKey()].join();
+const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home === true && roomKey(), atBakery() && bakeKey()].join();
 function paintLayers(fade) {
   layers.oldBack = fade ? layers.back : null;
   layers.oldFront = fade ? layers.front : null;
@@ -60,7 +60,7 @@ function paintLayers(fade) {
     c = canvas.getContext("2d");
     c.translate(Math.floor(W / 2), 0);
     if (home) {
-      if (name === "back") room();
+      if (name === "back") atBakery() ? bakeryRoom() : room();
     } else if (inside() && !menu) {
       if (name === "back") interior();
       else shopFront(canvas);
@@ -113,7 +113,7 @@ function stampLayer(name, old, top = 0) {
   lay(layers[name]);
   c.globalAlpha = 1;
 }
-const lightNow = () => (home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place < 4 && phase() !== "day" ? phase() : "");
+const lightNow = () => (atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place < 4 && phase() !== "day" ? phase() : "");
 function paint(t, dt) {
   const s = t / 1000,
     inShop = inside() && !menu && !home;
@@ -128,6 +128,13 @@ function paint(t, dt) {
   airTime = calm ? 0 : s;
   wetNow = home || inShop ? 0 : wetness();
   stampLayer("back", "oldBack");
+  if (atBakery()) {
+    shadeNow = lightNow();
+    paintBakery(s, dt);
+    shadeNow = "";
+    showTalk();
+    return;
+  }
   if (home) {
     paintRoom(s, dt);
     shadeNow = "";
@@ -222,13 +229,13 @@ function page(quick) {
   waveAt = arrivedAt = performance.now();
   closePanel();
   endFun();
-  document.body.className = menu ? "menu" : home ? "home" : "play";
+  document.body.className = menu ? "menu" : atBakery() ? "play bakery" : home ? "home" : "play";
   showVisit();
   const f = $("footer");
   f.replaceChildren();
   $("#brand").hidden = !menu;
   const gear = $("#gear");
-  gear.innerHTML = home ? icon("Home") + "<span>Back</span>" : icon("gear");
+  gear.innerHTML = home ? icon(atBakery() ? "cup" : "Home") + "<span>Back</span>" : icon("gear");
   gear.setAttribute("aria-label", home ? "Back to work" : "Settings");
   gear.onclick = () => {
     if (home) goHome(false);
@@ -246,7 +253,8 @@ function page(quick) {
     }, "action play");
     play.setAttribute("aria-label", "Play");
     f.append(play);
-  } else if (home) {
+  } else if (atBakery()) bakeryDock(f);
+  else if (home) {
     f.append(node("", "pair"));
     f.firstChild.append(
       button(icon("star") + "Furnish", () => openPanel("Furnish"), "action"),
@@ -369,7 +377,10 @@ function hudNow() {
   setText($("#beans span"), brief(save.beans));
   $("header").className = save.allBeans ? "tight" : "";
   $("#dream").hidden = !home && !unlocked("goals") && !save.dp;
+  bakeryTab.hidden = menu || !!home || !bakeryOpen();
+  if (atBakery()) bakeryHud();
   if (menu || home) return coach();
+  bakeryTab.lastChild.hidden = !bakeryCalls();
   if (dockKey() !== (dockSeen === "none" ? "" : dockSeen) && !pouring) dock();
   introduce();
   showNext();
@@ -457,7 +468,7 @@ scene.onpointerup = (e) => {
     if (slide.finger !== e.pointerId) return;
     dragSlide(e.clientX);
     release();
-  } else if (f?.home && home && !panel && !slide) tapRoom(...toScene(f.fromX, f.fromY));
+  } else if (f?.home && home === true && !panel && !slide) tapRoom(...toScene(f.fromX, f.fromY));
 };
 scene.onpointercancel = (e) => {
   fingerUp(e);
@@ -472,7 +483,8 @@ scene.onpointerdown = (e) => {
   if (slide && !tapsDuringSlide()) return slide.held || catchSlide(e.clientX, e.pointerId);
   fingerDown(e);
   // At home a tap waits for the finger to lift, in case it turns into a swipe.
-  if (home) return;
+  if (home === true) return;
+  if (home) return tapBakery(...toScene(e.clientX, e.clientY));
   const [x, y] = toScene(e.clientX, e.clientY);
   if (tapBean(x, y)) return;
   // Hellos, pets and playing with things never cost you a tap.
@@ -584,6 +596,7 @@ function loop(t) {
     // A frozen app that skipped its sleep call still counts as time away.
     if (Date.now() - save.time > 90000) wake();
     else earn();
+    if (bakeryOpen()) bakeAlong();
     greetDay();
     runShifts();
     watchVan(performance.now());

@@ -122,7 +122,7 @@ function paintDance(s) {
 // ---- Movie night, about every other evening. We are where the screen is.
 const movieLines = ["No spoilers. I mean it.", "You’re asleep, aren’t you?", "I’m not crying. It’s the popcorn.", "Wait, who is that guy?", "He was in that other thing!", "Lulu picked this one.", "Okay, one more. ONE.", "This is the good part."];
 const movieNight = () => kadeHome && lampOn && !noteToday() && new Date().getHours() >= 18 && new Date().getHours() < 22 && Math.floor(chance(dayNumber(), 5) * 100) < 55;
-const watching = () => home && movieNight() && !dancing();
+const watching = () => home === true && movieNight() && !dancing();
 function moviePose(his, f, s) {
   const munch = (s + (his ? 2.4 : 0)) % 5 < 1.1,
     base = { ...rest, sit: 1, footL: [-5.4, 4, 0], footR: [5.4, 4, 0], turn: his ? -0.12 : 0.12, head: f > 3 ? 1 : 0, handL: [-6, -10], handR: [6, -10] };

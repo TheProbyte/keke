@@ -241,7 +241,7 @@ function dropNeedle() {
   boost("record", 1.2, recordTime);
   count("spins");
   playSong(fun.song);
-  if (home) startDance();
+  if (home === true) startDance();
   sfx.touch("sweet");
   buzz([12, 30, 24]);
   funOver("Perfect. The mood adds 20% to sales for 10 minutes");
