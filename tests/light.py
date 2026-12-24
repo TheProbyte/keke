@@ -68,4 +68,28 @@ with game() as g:
 
     # Her room is painted in small steps, to the same picture as all at once.
     assert js("(()=>{shell.key='';let n=0;while(!shellStep())n++;return n>15})()")
+    # Eight latte patterns, each with milk in it and room around it, none alike.
+    assert js("lattes.map((_,i)=>artMap(i).reduce((a,b)=>a+b)/artSide**2).filter(k=>k<.12||k>.6)") == []
+    assert js("new Set(lattes.map((_,i)=>artMap(i).join())).size===lattes.length&&lattes.length===8")
+
+    # While a cup is out, nothing lies over it: messages wait, tips and talk step aside.
+    assert js("(()=>{let n=0;while(warmCup())n++;return n<9&&!!cupSet&&models.has('steeljug5')})()")
+    js("save.spilt=0;notices.length=0;document.querySelector('aside').className='';notice('Kept for later')")
+    assert js("document.querySelector('aside').className") == "show"
+    js("startPour('t');pouring.start=performance.now();notice('And this one')")
+    hidden = "['aside','#say','#coach'].every(q=>getComputedStyle(document.querySelector(q)).display==='none')"
+    assert js(hidden) and js("coachStep()===null && notices.length===2 && !document.querySelector('aside').className")
+    for width, height in ((320, 568), (412, 915)):
+        tab.set_viewport_size({"width": width, "height": height})
+        tab.wait_for_timeout(120)
+        js("pouring||startPour('t');pouring.start=performance.now()")
+        assert js("cupSpot()[1]+boardSize<floorLine && cupSpot()[1]-boardSize>60"), width
+    js("pouring.start=performance.now()-pouring.mid*1000*pouring.round[2];stopPour('t')")
+    assert js("latte.good&&notices.length") == 2 and js(hidden)
+    js("latte.at-=5000")
+    tab.wait_for_timeout(150)
+    assert js("!latte && document.querySelector('aside').textContent==='Kept for later'") and not js(hidden)
+    # Every way a cup can end draws.
+    for end in ("good:true,fill:.7", "fill:.3", "fill:.95", "fill:1.1,spilt:true"):
+        js(f"for(const age of [0,.2,.6,1.2]){{latte={{art:3,at:performance.now()-age*1000,zone:[.6,.8],{end}}};c=fxCtx;paintPour();c=ctx}}latte=null;quiet()")
     print("light ok")

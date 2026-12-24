@@ -1186,6 +1186,12 @@ body:has(aside.show) #coach {
 aside.show {
   animation: toast 2.6s;
 }
+/* Nothing lies over the cup while you pour */
+.pouring #say,
+.pouring #coach,
+.pouring aside {
+  display: none;
+}
 /* What somebody says: one small bubble at a time */
 #say {
   position: fixed;

@@ -41,9 +41,21 @@ function startPour(id) {
     art: Math.floor(stat("perfect") % lattes.length), ticked: false,
   };
   latte = null;
+  quiet();
   lastPress = performance.now();
   startPourSound();
   buzz(8);
+}
+// Nothing else may lie over the cup: messages wait until it's gone.
+let hushed = false;
+function quiet() {
+  const now = !!(pouring || latte);
+  if (now === hushed) return;
+  hushed = now;
+  document.body.classList.toggle("pouring", now);
+  coach();
+  if (now) holdNotice();
+  else if (!$("aside").classList.contains("show")) nextNotice();
 }
 function cancelPour() {
   pouring = null;
@@ -56,18 +68,18 @@ function stopPour(id) {
     [from, to] = greenZone(),
     [x, y] = cupSpot();
   cancelPour();
-  if (progress < 0.12) return notice("Keep holding, then let go in the green");
+  if (progress < 0.12) return quiet(), notice("Keep holding, then let go in the green");
   if (progress >= from && progress <= to) {
     save.streak = n + 1;
     count("perfect");
     save.stats.bestStreak = Math.max(stat("bestStreak"), save.streak);
     boost("pour", pourMult(save.streak), boostTime);
     if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.06);
-    latte = { art, at: performance.now(), good: true };
-    ring(x, y, "#fff6c8", 44);
+    latte = { art, at: performance.now(), good: true, fill: progress, zone: [from, to] };
+    ring(x, y, "#fff6c8", 58);
     sparks(x, y, 10);
-    pop("Sales ×" + short(pourMult(save.streak)) + "!", x, y - 40, "#c9ff9a", 2);
-    pop(["Good pour", "Two in a row", "Three in a row!", "Four in a row!", "Five in a row!"][n] || save.streak + " in a row!", x, y + 40, "#ffffff");
+    pop("Sales ×" + short(pourMult(save.streak)) + "!", x, y - 68, "#c9ff9a", 2);
+    pop(["Good pour", "Two in a row", "Three in a row!", "Four in a row!", "Five in a row!"][n] || save.streak + " in a row!", x, y - 86, "#ffffff");
     sfx.perfect(save.streak);
     buzz([12, 30, 24]);
     lastCheer = performance.now();
@@ -79,11 +91,11 @@ function stopPour(id) {
     lastOops = performance.now();
     delete save.boosts.pour;
     save.spilt = Date.now() + spillTime * 1000;
-    latte = { art, at: performance.now(), fill: progress, spilt };
+    latte = { art, at: performance.now(), fill: progress, spilt, zone: [from, to] };
     if (spilt) for (let i = 0; i < 26; i++)
       add("dot", x + spread(18), y, { vx: spread(80), vy: -30 - Math.random() * 60, g: 260, life: 0.8, color: i % 2 ? "#8a4b34" : "#f3dcb8", size: 2 });
-    pop(spilt ? "Spilled!" : progress < from ? "Too soon!" : "Too late!", x, y - 40, "#ffb09a", 2);
-    pop(had ? "Boost lost" : "Try again soon", x, y + 40, "#ffffff");
+    pop(spilt ? "Spilled!" : progress < from ? "Too soon!" : "Too late!", x, y - 68, "#ffb09a", 2);
+    pop(had ? "Boost lost" : "Try again soon", x, y - 86, "#ffffff");
     sfx.spill();
     buzz(40);
   }
@@ -101,68 +113,86 @@ function showPour() {
   setText(el.querySelector("b"), wash ? "Washing up" : n ? (n >= rounds.length ? "Keep ×4" : "Risk it: ×" + pourMult(n + 1)) : "Hold to pour");
   setText(el.querySelector("small"), wash ? "Ready in " + wash + "s" : n ? "or lose ×" + pourMult(n) : "Sales ×" + pourMult(1));
 }
-const cupSpot = () => [0, Math.min(H - 60, floorLine - 47)];
+const cupSpot = () => [0, Math.round(Math.min(H - 60, floorLine - boardSize - 3))];
+// The rest of the stand steps back while there's a cup in front of it.
+function dimBehind(x, y, k) {
+  const shadow = c.createRadialGradient(x, y, 40, x, y, 150);
+  shadow.addColorStop(0, "#1c1020" + hex2(150 * k));
+  shadow.addColorStop(0.5, "#1c1020" + hex2(90 * k));
+  shadow.addColorStop(1, "#1c102000");
+  c.fillStyle = shadow;
+  // The buttons below stay bright.
+  c.fillRect(-W, 0, W * 2, Math.floor(floorLine));
+}
 function paintPour() {
   if (pouring && elapsed() > 1.02) stopPour(pouring.id);
   if (!pouring && !latte) return;
-  let progress = pouring ? pourProgress() : 0.7,
-    art = (pouring || latte).art,
-    age = latte ? (performance.now() - latte.at) / 1000 : 0;
-  if (latte && age > 1.25) {
+  const now = performance.now(),
+    s = now / 1000,
+    age = latte ? (now - latte.at) / 1000 : 0,
+    stay = latte?.good ? 1.5 : 1.3;
+  if (latte && age > stay) {
     latte = null;
+    quiet();
     return;
   }
-  if (latte && !latte.good) progress = Math.min(1, latte.fill);
-  const [x, y0] = cupSpot(),
-    lift = latte ? Math.max(0, age - 0.95) * 90 : 0,
-    pulse = latte?.good && age < 0.16 ? 1 : 0,
-    y = Math.round(y0 - lift + (pouring ? Math.sin(performance.now() / 40) * 0.6 : 0));
+  const it = pouring || latte,
+    progress = pouring ? Math.min(1, pourProgress()) : Math.min(1, latte.fill),
+    zone = pouring ? greenZone() : latte.zone,
+    [x, y0] = cupSpot(),
+    since = pouring ? now - pouring.start : 1e4,
+    // Up from the counter, and away again at the end
+    show = Math.min(1, since / 110, latte ? (stay - age) * 5 : 1),
+    y = y0 + Math.round((1 - Math.min(1, since / 130)) * 7) - (latte?.good && age < 0.12 ? 1 : 0) - Math.round(Math.max(0, age - stay + 0.25) * 34),
+    // How fast the milk comes right now, so an uneven pour can be seen as well
+    force = pouring ? Math.max(0.35, Math.min(1.5, (pourProgress() - (it.was ?? 0)) / Math.max(1e-4, elapsed() - (it.wasAt ?? -1e-3)))) : 0,
+    spin = 0.6 + progress * 5.5 + (latte ? 1.4 * (1 - Math.exp(-age * 2)) : 0),
+    hit = [Math.sin(s * 5.2) * (2 + 6 * easeIn(progress / 0.5)), -3 + Math.cos(s * 2.6) * 2];
+  if (pouring) (it.was = pourProgress()), (it.wasAt = elapsed());
   c.save();
-  if (latte) c.globalAlpha = Math.min(1, (1.25 - age) * 4);
-  oval(x, y + 6, 37, 30, "#2b172433");
-  stamp("latte cup", x, y - pulse, [-40, -40, 82, 82], (m) => {
-    m.ball(0, 0, 34, 33, "#8fc0a4", { soft: 0.8 }).next().ball(0, 1, 28, 27, "#a9d4ba", { soft: 0.5 });
-    m.next().limb(20, 0, 5, 35, 2, 4.4, "#fff6e6", { gloss: 1 }).next().ball(0, 0, 25, 24, "#fff6e6", { soft: 0.9 }).next().ball(0, 0, 21, 20, "#4a261f", { level: 3 });
-  });
-  const fill = Math.min(1, progress / 0.62);
-  oval(x, y, Math.round(8 + 12 * fill), Math.round(7 + 12 * fill), "#8a4b34");
-  oval(x, y, Math.round(6 + 11 * fill), Math.round(5 + 11 * fill), "#b0693f");
-  // Milk pattern blooms from the middle outwards.
-  const rows = lattes[art][1];
-  rows.forEach((row, j) =>
-    [...row].forEach((k, i) => {
-      if (k !== "#") return;
-      const d = Math.hypot(i - 6.5, j - 5.5) / 8.6;
-      if (d < (progress - 0.12) * 1.75) r(x + (i - 7) * 2, y + (j - 6) * 2, 2, 2, d > (progress - 0.2) * 1.75 ? "#f0cfa0" : "#fff8ea");
-    }),
-  );
-  if (pouring) {
-    const [from, to] = greenZone(),
-      // A drifting green has to glide, so the ring is drawn fine enough to show it.
-      beads = 72;
-    for (let i = 0; i < beads; i++) {
-      const k = i / beads,
-        a = -Math.PI / 2 + k * Math.PI * 2,
-        good = k >= from && k <= to,
-        on = k <= progress,
-        px = Math.round(x + Math.cos(a) * 41),
-        py = Math.round(y + Math.sin(a) * 40);
-      r(px - 2, py - 2, 5, 5, ink);
-      r(px - 1, py - 1, 3, 3, good ? (on ? "#eaffb0" : "#5fc34f") : on ? "#ffc64a" : k > to ? "#e07a62" : "#f7e6c8");
+  c.globalAlpha = 1;
+  dimBehind(x, y0, show);
+  c.globalAlpha = show;
+  oval(x + 3, y + 3, boardSize, boardSize - 2, "#1c102055");
+  const n = boardSize + 4;
+  c.drawImage(crockery(), x - n, y - n);
+  const { canvas, g, data, out, band, pool } = liveCup();
+  out.fill(0);
+  paintGauge(out, band, progress, zone, s);
+  paintCoffee(out, pool, artMap(it.art), { progress, over: Math.max(0, progress - zone[1]), hit, force, spin }, s);
+  g.putImageData(data, 0, 0);
+  c.drawImage(canvas, x - boardSize, y - boardSize);
+  paintFoam(x, y, spin, cupSize - 1);
+  // The bead that runs round the gauge
+  const a = -Math.PI / 2 + progress * tau,
+    bx = x + Math.cos(a) * 46.4, by = y + Math.sin(a) * 46.4;
+  if (pouring || !latte.good) {
+    afloat(bx, by, () => stamp("gauge bead", 0, 0, [-7, -7, 15, 15], (m) => m.ball(0, 0, 4.8, 4.8, "#fff4e0", { gloss: 1 })));
+  }
+  if (latte?.spilt) paintSpill(x, y, age);
+  if (latte?.good) {
+    // A glint runs once round the rim
+    for (let i = 0; i < 12; i++) {
+      const b = -2.2 + age * 7 - i * 0.07;
+      if (age < 0.95) r(Math.round(x + Math.cos(b) * 29), Math.round(y + Math.sin(b) * 29), i < 5 ? 2 : 1, i < 5 ? 2 : 1, "#ffffff");
     }
-    const a = -Math.PI / 2 + Math.min(1, progress) * Math.PI * 2;
-    oval(x + Math.cos(a) * 41, y + Math.sin(a) * 40, 4, 4, ink);
-    oval(x + Math.cos(a) * 41, y + Math.sin(a) * 40, 3, 3, "#ffffff");
-    if (!pouring.ticked && progress >= from) {
+  }
+  if (pouring) {
+    if (!pouring.ticked && progress >= zone[0]) {
       pouring.ticked = true;
       buzz(10);
       tone(1319, 0.12, 0, "sine", 0.06);
     }
-    // The jug
-    const jx = x + 15, jy = y - 40;
-    line(jx - 10, jy + 5, x + Math.sin(performance.now() / 130) * 3, y - 2, "#fff8ea", 3);
-    stamp("jug", jx, jy, [-16, -20, 36, 34], (m) => m.limb(11, -8, 1.6, 16, 0, 1.6, "#8a95a6").limb(16, 0, 1.6, 10, 6, 1.6, "#8a95a6").next().limb(6, -8, 8, 1, 3, 9, "#c3cdd8", { gloss: 1 }).limb(-3, -4, 5, -11, 3, 1.6, "#c3cdd8").next().ball(4, -13, 7, 2.4, "#fff8ea", { tilt: 0.4 }));
+    const reach = easeIn(since / 160),
+      jx = x + 22 + hit[0] * 0.45 + (1 - reach) * 26, jy = y - 43 + Math.sin(s * 3) * 0.8 - (1 - reach) * 14;
+    if (reach > 0.6) milkStream(jx - 12.5, jy + 2, x + hit[0], y + hit[1], force, s);
+    afloat(jx, jy, () => jug(0, 0, Math.min(5, Math.floor(progress * 7))));
+  } else if (age < 0.4) {
+    c.globalAlpha = show * (1 - age / 0.4);
+    afloat(x + 22 + age * 90, y - 43 - age * 60, () => jug(0, 0, 0));
   }
+  c.globalAlpha = show;
+  for (const [dx, off] of [[-9, 0], [6, 1.3], [0, 2.4]]) if (!pouring) wisp(x + dx, y - 12, s + off, 15);
   c.restore();
 }
 function pourControl() {
@@ -181,7 +211,7 @@ function pourControl() {
   };
   b.onpointerup = (e) => stopPour(e.pointerId);
   b.onlostpointercapture = b.onpointercancel = (e) => {
-    if (pouring?.id === e.pointerId) cancelPour();
+    if (pouring?.id === e.pointerId) cancelPour(), quiet();
   };
   b.onkeydown = (e) => {
     if (["Enter", " "].includes(e.key)) {
@@ -193,7 +223,7 @@ function pourControl() {
     if (["Enter", " "].includes(e.key)) stopPour("key");
   };
   b.onblur = () => {
-    if (pouring?.id === "key") cancelPour();
+    if (pouring?.id === "key") cancelPour(), quiet();
   };
   return b;
 }

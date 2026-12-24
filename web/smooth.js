@@ -187,6 +187,7 @@ function workAhead(spent) {
     [c, shadeNow] = before;
     return;
   }
+  if (!home && !pouring && !latte && warmCup()) return;
   // Nothing to do: have the other page ready for the next swipe.
   if (!unlocked("home") || panel || performance.now() - lastTouch < 1200) return;
   if (!home && (!shellStep() || warmPiece())) return;
