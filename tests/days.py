@@ -82,9 +82,10 @@ with game(init=CLOCK, plain_day=False) as g:
         save.place=save.open=0;save.boosts={};openShop();return bad.slice(0,5)})()""")
     assert twice == [], twice
     assert js("theirDrink(1,'Matcha')==='Espresso' && theirDrink(3,'Matcha')==='Matcha'")
-    names = js("[0,1,2].map(n=>{save.staff=n;save.lv[1]=1;return cartUpgrades().find(u=>u.id==='staff').name})")
-    assert names == ["Hire Hunter", "Hire Destiny", "Train your team"], names
+    names = js("[0,1,2,3,4].map(n=>{save.staff=n;save.lv[1]=1;return cartUpgrades().find(u=>u.id==='staff').name})")
+    assert names == ["Hire Hunter", "Hire Destiny", "Hire Brady", "Hire Mikayla", "Hire Gabby"], names
     js("save.staff=2;paint(performance.now(),.016);save.staff=0")
+    assert js("(()=>{save.staff=5;const none=!cartUpgrades().some(u=>u.id==='staff');save.staff=0;return none})()")
 
     js("openPanel('Reset progress?')")
     tap("Erase all progress")

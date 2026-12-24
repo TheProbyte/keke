@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.18.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.19.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -30,7 +30,7 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Lulu** runs up to the people she loves for a pat, and hides behind the chalkboard from strangers.
 - **The drink of the month** follows the calendar, from cocoa in January to peppermint in December. It has its own cup and pays a bit extra.
 - **Eric’s photos** take turns in the frame at home, until you tap one you like.
-- **43 regulars**, some with their kids, 40 goals, 18 things for Keke’s room, 21 for the apartment, 8 aprons and 4 sweaters for Lulu the dog.
+- **31 regulars**, some with their kids: a handful at the plaza, and more in every town after it, 40 goals, 18 things for Keke’s room, 21 for the apartment, 8 aprons and 4 sweaters for Lulu the dog.
 
 Origin sells at half speed while the app is closed. Progress is saved on the phone. **Settings → Back up save** gives you a code that restores it anywhere.
 
@@ -53,7 +53,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `rig.js` | The renderer that shades every character and object from simple parts |
 | `places.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
 | `flat.js`, `games.js` | The apartment and everything in it; the three mini games |
-| `cast.js`, `kids.js`, `guests.js` | Keke, Lulu, the regulars, their little ones and the queue |
+| `cast.js`, `kids.js`, `crew.js`, `guests.js` | Keke, Lulu, the regulars, their little ones, the baristas and the queue |
 | `ambience.js` | Lit windows, falling leaves, steam and Lulu’s bed |
 | `touch.js`, `cosy.js`, `life.js` | What answers a tap; flowers, Lulu’s runs and lights out; Kade’s shifts, dances, films, monthly drinks and the photo frame |
 | `alive.js` | Drifting clouds, machines at work, what people do while they wait, and the ground textures |

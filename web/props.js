@@ -84,8 +84,6 @@ function machineModel(m, id, k = -1, beat = 0) {
     for (let i = 0; i < 7; i++) m.slab(-10 + i * 0.7, -41 + i, 13 - i * 1.4, 1, steelTone, { corner: 0, level: i < 2 ? 4 : 3 });
   } else if (id === "kettle") kettle(m, [6, -9], 0, -1, kettles[Math.min(save.kettle + 1, kettles.length - 1)]);
   else if (id === "sign") signModel(m);
-  else if (id === "helper") figure(m, helperLook, { ...rest, turn: 0.2 });
-  else if (id === "destiny") figure(m, destinyLook, { ...rest, turn: 0.2 });
 }
 const machineArea = [-24, -53, 48, 58];
 const machine = (id, x, y, size = 1, k = -1, beat = 0) => stamp(["machine", id, size, k, beat, id === "kettle" ? save.kettle : ""].join(), x, y, machineArea, (m) => {
@@ -545,7 +543,7 @@ function paintCart(s) {
   c.rect(-W, 100, W * 2, barTop - 100);
   c.clip();
   // Side by side on the same ground: Keke makes room when help arrives.
-  if (save.staff) helper(15, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
+  barHand(15, s, barTop + 12 + shiftUp() * 46);
   kadeWorks(s, barTop + 12);
   barista(kekeX(), s, barTop + 15);
   c.restore();
@@ -662,7 +660,7 @@ const upgradeModels = {
 };
 function upgradePicture(id) {
   if (id === "kettle") return machinePicture("kettle");
-  if (id === "staff") return machinePicture(save.staff ? "destiny" : "helper");
+  if (id === "staff") return crewPicture(Math.min(save.staff, crew.length - 1));
   if (id.startsWith("recipe")) return drinkPicture(+id.slice(6));
   const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : id === "decor" ? "decor" + save.decor : id,
     area = k === "rank" ? [-9, -9, 18, 18] : [-18, -29, 37, 33];

@@ -9,8 +9,11 @@ with game() as g:
     g.play()
     js(START)
 
-    # Lamps light the side of you that faces them, and only where there are lamps.
-    assert js("[edgeFor(-50),edgeFor(0),edgeFor(50)]") == ["warm-r", "warm-c", "warm-l"]
+    # Lamps hang overhead, so their light never jumps sides as you walk, and it's only where there are lamps.
+    assert js("[edgeFor(-50),edgeFor(0),edgeFor(50)]") == ["warm-c", "warm-c", "warm-c"]
+    # It sits on head and shoulders: hands and feet that swing don't twinkle.
+    assert js("""(()=>{edgeNow='';const m=()=>stamp('rimtest',0,100,[-24,-64,48,68],n=>figure(n,lookOf(3),walkPose(.2)));m();const img=models.get('rimtest'),px=(i)=>i.getContext('2d').getImageData(0,0,48,68).data,a=px(inShade(img));
+        edgeNow='warm-c';const b=px(inShade(img));edgeNow='';let high=0,low=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])i/4/48<44?high++:low++;return high>60&&!low})()""")
     assert js("(()=>{save.shop=2;const e=edgeFor(50);save.shop=12;return e})()") == "moon-l"
     assert js("(()=>{save.sky='day';const e=edgeFor(50);save.sky='night';return e})()") == ""
     lit = """(()=>{const m=()=>stamp('edgetest',0,100,[-17,-57,34,60],n=>figure(n,lookOf(0),rest));shadeNow='night';edgeNow='';m();const img=models.get('edgetest');

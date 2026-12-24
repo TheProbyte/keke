@@ -193,11 +193,6 @@ function interior() {
   }
   if (save.decor >= 3) for (const s of [-1, 1]) pottedTree(s * (L - 1), 224);
   polish(L, night);
-  // Along the front, out of everybody's way
-  const front = Math.min(H - 6, Math.max(296, Math.round(floorLine) - 5));
-  if (save.decor >= 4) recordCorner(-L + 17, front - 4);
-  if (save.decor >= 6) readingNook(L - 19, front - 2);
-  if (save.decor >= 9) longTable(0, front);
   if (night) {
     c.save();
     c.globalCompositeOperation = "multiply";
@@ -206,6 +201,27 @@ function interior() {
   }
   for (const x of [-60, -21, 21, 60]) pendant(x, 48);
   if (save.decor >= 10) glow(-70, 104, 22, night ? "#ff7fae80" : "#ff9fc040");
+}
+// What stands along the front, on a layer of its own so people walk behind it.
+function shopFront(canvas) {
+  const L = Math.ceil(W / 2),
+    front = Math.min(H - 6, Math.max(296, Math.round(floorLine) - 5));
+  if (save.decor >= 4) recordCorner(-L + 17, front - 4);
+  if (save.decor >= 6) readingNook(L - 19, front - 2);
+  if (save.decor >= 9) longTable(0, front);
+  if (phase() === "night") {
+    const shape = document.createElement("canvas");
+    shape.width = W;
+    shape.height = H;
+    shape.getContext("2d").drawImage(canvas, 0, 0);
+    c.save();
+    c.globalCompositeOperation = "multiply";
+    r(-W, 0, W * 2, H, "#c4aec8");
+    c.globalCompositeOperation = "destination-in";
+    c.drawImage(shape, -Math.floor(W / 2), 0);
+    c.restore();
+  }
+  if (save.decor >= 6) glow(L - 6, front - 42, 20, "#ffe2a060");
 }
 function wallShelf(x, y, w) {
   const wood = "#b07a4a";
@@ -267,7 +283,6 @@ function readingNook(x, y) {
     m.next().slab(-14, -14, 20, 9, "#79a06e", { corner: 3, round: 0.7 }).next().slab(-8, -25, 11, 11, "#e6a24c", { corner: 3, round: 0.8 });
     m.next().slab(-11, -16, 7, 3, "#fff6e6", { corner: 0 }).slab(-4, -16, 7, 3, "#f0e6d2", { corner: 0 }).dot(-4, -16, 1, 3, solid("#c9573f"));
   });
-  glow(x + 13, y - 40, 20, "#ffe2a060");
 }
 function longTable(x, y) {
   oval(x, y, 34, 4, "#23202a60");
@@ -339,7 +354,7 @@ function originFrame(s, t) {
   c.rect(-W, 60, W * 2, barTop - 60);
   c.clip();
   if (owned(9)) machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
-  if (save.staff) helper(46, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
+  barHand(46, s, barTop + 12 + shiftUp() * 46);
   kadeWorks(s, barTop + 12);
   barista(0, s, barTop + 15);
   c.restore();

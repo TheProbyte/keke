@@ -34,6 +34,38 @@ with game() as g:
     js("queue(performance.now());showTalk()")
     # Ezra can't stand still; the others can.
     assert js("""(()=>{waiting.length=leaving.length=0;const p={id:25,x:16,walking:false},seen=new Set();for(let i=0;i<400;i++){guestClock+=.016;kidsAlong(p,.016);seen.add(Math.round(p.kids[0].x))}return seen.size>20})()""")
+    # Everybody has a town: a handful at the plaza, a few more with each move, and the
+    # made-up guests stay away while their hearts still count.
+    assert js("""(()=>{const kept=JSON.stringify(save),sizes=[];for(let p=0;p<5;p++){save.place=p;save.visits=Object.fromEntries(regulars.map((_,i)=>[i,9]));const all=guestPool(true);
+        if(all.some(retired)||all.some(i=>regulars[i][8]>p)||new Set(all).size<all.length||all.some(i=>!guestPool().includes(i)))return 'town '+p;sizes.push(all.length)}
+        save.place=0;const m=met(),h=allHearts(),who=[...Array(60).keys()].every(n=>regulars[guestFor(n)][8]===0);save=revive(kept);
+        return m===regulars.filter(r=>r[8]>=0).length&&h>m*2&&who&&sizes})()""") == [14, 18, 22, 26, 31]
+    assert js("Object.entries(couples).every(([a,b])=>regulars[a][8]===regulars[b][8])")
+
+    # Whoever moves takes steps; whoever is held up stands. In the shop the whole line moves up at once.
+    slid = js("""(()=>{const draw=guest,seen={},bad=[],kept=JSON.stringify(save);let n=0;guest=(id,x,y,mode)=>{if(floorPass==='mirror')return;const l=seen[id];if(l&&l.n===n-1&&Math.abs(l.x-x)>.06&&Math.abs(l.x-x)<9&&mode!=='walk')bad.push(id+mode);seen[id]={x,n}};
+        for(const open of [0,1]){save.open=open;save.lv=Array(10).fill(9);openShop();let at=performance.now();for(n+=9;n%6000<5990;n++){at+=16.7;if(!Object.keys(save.stock).length)save.stock={Mocha:{n:9,v:9}};updateGuests(at,.0167);queue(at)}}
+        guest=draw;save=revive(kept);openShop();return bad.slice(0,5)})()""")
+    assert slid == [], slid
+
+    # A reflection fades to nothing below the face, and lies under everybody's feet.
+    assert js("""(()=>{const order=[],real=[mirrored,litBy],kept=[save.open,save.sky];save.open=1;save.sky='day';mirrored=()=>order.push('m');litBy=()=>order.push('b');waiting.length=leaving.length=0;[34,33,3].forEach((id,i)=>waiting.push({id,x:16+i*34,stride:0,brolly:0,still:1}));for(const p of waiting)kidsAlong(p,.016);queue(1e9);
+        [mirrored,litBy]=real;const list=order.join('');const pic=document.createElement('canvas');pic.width=48;pic.height=68;const g=pic.getContext('2d');g.fillRect(0,0,48,68);const keep=c,out=document.createElement('canvas');out.width=48;out.height=68;c=out.getContext('2d');mirrorNow=1;const f=fine;reflect(pic,0,0,[0,-64,48,68],0);mirrorNow=0;c=keep;
+        const d=out.getContext('2d').getImageData(20,0,1,68).data,a=[...Array(68).keys()].map(y=>d[y*4+3]);[save.open,save.sky]=kept;waiting.length=0;
+        return list==='mmmmmbbbbb'&&a[1]>60&&a.slice(1,26).every((v,i,l)=>!i||v<=l[i-1]+1)&&a[24]<8&&a.slice(27).every(v=>!v)})()""")
+
+    # The shop's front furniture is on the front layer, painted after the people.
+    assert js("""(()=>{const kept=JSON.stringify(save);Object.assign(save,{open:1,decor:10});page();paintLayers(false);const has=(l,x,y)=>l.getContext('2d').getImageData(Math.floor(W/2)+x,y,1,1).data[3];const y=Math.min(H-6,Math.max(296,Math.round(floorLine)-5))-20,lamp=Math.ceil(W/2)-6;
+        const order=[],s=stampLayer,q=queue;stampLayer=(n)=>order.push(n);queue=()=>order.push('queue');paint(performance.now(),.016);stampLayer=s;queue=q;const ok=has(layers.front,lamp,y)>200&&has(layers.front,0,240)===0&&order.join()==='back,queue,front';save=revive(kept);page();paintLayers(false);return ok})()""")
+
+    # The crew takes turns: one behind the counter, one on the floor, everybody in time.
+    crew = js("""(()=>{const kept=JSON.stringify(save),seen=new Set(),doubles=[];save.staff=5;for(let i=0;i<900;i++){rota.from=i*1.7;const b=crewAt('bar'),f=crewAt('floor');if(b)seen.add(b.id);if(f)seen.add(f.id);if(b&&b===f)doubles.push(b.id);if(i%9===0){save.open=i%2;barHand(15,i/7,184);floorHand(i/7)}}
+        for(const w of crew)if(!(lines[w.id][1].length>1))doubles.push(w.id);save.staff=1;const alone=[...Array(50).keys()].every(i=>{rota.from=i*31;return crewAt('bar').id==='hunter'&&!crewAt('floor')});rota.from=0;save=revive(kept);return [[...seen].sort().join(),doubles.length,alone]})()""")
+    assert crew == ["brady,destiny,gabby,hunter,mikayla", 0, True], crew
+
+    # Joe's hair is behind his ear, never beside an eye.
+    assert js("""(()=>{const count=(turn)=>{const m=new Model();figure(m,lookOf(35),{...rest,turn});const tones=[.62,.42].map(k=>solid(between(lookOf(35).skin,lookOf(35).thinning,k)));return m.parts.filter(p=>p.kind===3&&tones.includes(p.color)&&p.y>-44).map(p=>p.x)};return [-.8,-.35,.35,.8].every(t=>{const xs=count(t);return xs.length>4&&xs.every(x=>x*Math.sign(t)<-4)})})()""")
+
     # Santa: December only, once a day, and he pays in presents.
     assert js("""(()=>{const R=Date;let day='2026-12-20T12:00';window.Date=class extends R{constructor(...a){super(...(a.length?a:[day]))}static now(){return new R(day).getTime()}};
         save.santa=0;const dec=santaDue();day='2026-07-20T12:00';const july=santaDue();day='2026-12-20T12:00';const dp=save.dp;santaGift(0);const once=save.dp===dp+1&&!santaDue();window.Date=R;return dec&&!july&&once})()""")

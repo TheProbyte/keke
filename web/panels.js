@@ -271,12 +271,15 @@ sheets.Upgrade = (list) => {
 };
 
 sheets.Guests = (list) => {
-  list.append(node("<b>" + met() + "</b> of " + regulars.length + " regulars met · <b>" + allHearts() + "</b> hearts · all sales +" + allHearts() * 2 + "%", "empty"));
+  list.append(node("<b>" + met() + "</b> of " + regulars.filter((_, id) => !retired(id)).length + " regulars met · <b>" + allHearts() + "</b> hearts · all sales +" + allHearts() * 2 + "%", "empty"));
   list.append(node("Hearts come from visits. Tap a guest in line to say hello: it counts as an extra visit.", "empty"));
   if (save.photos.length) list.append(button("Photos by Eric (" + save.photos.length + ")", () => openPanel("Photos")));
   const grid = node("", "grid");
-  regulars.forEach((person, id) => {
-    const known = !!save.visits[id],
+  // Town by town, in the order you'll meet them
+  const byTown = [...regulars.keys()].filter((id) => !retired(id)).sort((a, b) => regulars[a][8] - regulars[b][8]);
+  byTown.forEach((id) => {
+    const person = regulars[id],
+      known = !!save.visits[id],
       b = button(portrait(id, known) + "<b>" + (known ? nameOf(id) : "???") + "</b><small>" + (known ? heartRow(id) : places[person[8]][0]) + "</small>", () => {
         sfx.click();
         if (known) showGuest(id);
@@ -621,8 +624,9 @@ sheets.Settings = (list) => {
   });
   choice("Vibration", ["Off", "Light", "Medium", "Strong"].map((name, i) => [i, name]), save.buzz, (i) => {
     save.buzz = i;
-    buzz(tapBuzz);
+    buzz([tapBuzz]);
   });
+  if (!save.tapSound) group.append(node("With the tap sound off, plain taps don’t vibrate either: you can hear the motor.", "hint"));
   section("Sound");
   toggle("Sound effects", "sound");
   toggle("Music", "music", () => (yielded = false));

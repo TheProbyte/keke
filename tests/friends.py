@@ -58,7 +58,7 @@ with game(init=CLOCK, plain_day=False) as g:
     assert js("lines[7][1].includes(waiting[0].saying.text) && save.visits[7]===1")
     js("tapStaff(15,barTop-20)")
     assert js("lines.hunter[1].includes(staffTalk.hunter.text)")
-    js("tapStaff(...destinySpot().map((v,i)=>v-i*10))")
+    js("tapStaff(...floorSpot().map((v,i)=>v-i*10))")
     assert js("!staffTalk.hunter && lines.destiny[1].includes(staffTalk.destiny.text)")
 
     # Couples walk in one after the other.
@@ -245,6 +245,8 @@ with game(init=CLOCK, plain_day=False) as g:
     assert js("""(()=>{const made=[],real=play,ring=voice,air=hiss;play=(n)=>{made.push(n)};voice=()=>{made.push('voice');return audio.createGain()};hiss=()=>{made.push('hiss')};
         const poke=()=>{Object.keys(lastPlayed).forEach(k=>delete lastPlayed[k]);for(const n of fingerSounds)sfx[n](n==='touch'?'knock':3)};
         save.tapSound=0;poke();const off=made.length;save.tapSound=1;poke();play=real;voice=ring;hiss=air;return off===0&&made.length>4})()""")
+    # And the motor, which you can hear, rests too on a plain tap. Big moments still buzz.
+    assert js("""(()=>{const felt=[];window.KekeTouch={buzz:(t)=>felt.push(t)};save.buzz=2;save.tapSound=0;for(let i=0;i<8;i++){comboAt=0;tapCart(0,150)}const off=felt.length;buzz([20,40,20]);const big=felt.length;save.tapSound=1;comboAt=0;tapCart(0,150);delete window.KekeTouch;return off===0&&big===1&&felt.length===2})()""")
     # Whichever sound is chosen, a tap makes that one and nothing else, on a full cup too.
     assert js("""(()=>{const made=[],real=play,ring=voice;save.tapSound=0;openShop();play=(n)=>{made.push(n)};voice=()=>{made.push('voice');return audio.createGain()};
         for(let i=0;i<12;i++){comboAt=0;tapHeat=0;lastPlayed.tap=-1e9;tapCart(0,150)}sale({paid:5},16);const quiet=made.length;save.tapSound=1;comboAt=0;tapHeat=0;delete lastPlayed.tap;tapCart(0,150);

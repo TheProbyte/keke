@@ -446,6 +446,9 @@ function nature() {
 const tapBuzz = 8;
 function buzz(pattern) {
   if (!save.buzz) return;
+  // The motor ticks loud enough to hear, so with the tap sound off a plain tap
+  // leaves it alone too. Only the big moments still buzz.
+  if (!save.tapSound && typeof pattern === "number" && pattern <= 10) return;
   const long = [0, 0.6, 1, 2.2][save.buzz],
     push = [0, 70, 150, 255][save.buzz],
     times = [pattern].flat().map((ms, i) => (i % 2 ? ms : Math.max(3, Math.round(ms * long))));

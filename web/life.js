@@ -19,7 +19,7 @@ const kadeOut = () => ![...waiting, ...leaving].some((p) => p.id === 3) && speci
 function startShift() {
   boost("kade", 1.15, shiftLength);
   shiftSeen = performance.now();
-  kadeTalks(save.staff ? "Hunter’s on break. I’ve got this." : "Reporting for duty!");
+  kadeTalks(onDuty("bar").now ? onDuty("bar").now.name + "’s on break. I’ve got this." : "Reporting for duty!");
   persist();
 }
 function kadeTalks(text = shiftLines[Math.floor(Math.random() * shiftLines.length)]) {
@@ -160,7 +160,7 @@ function tossPopcorn(x, y) {
 // doesn't know yet, she hides behind the chalkboard.
 const lulusFriends = [3, 7, 6];
 const loved = (id) => lulusFriends.includes(id);
-const strange = (person) => !ours(person.id) && !((save.visits[person.id] || 0) >= 5);
+const strange = (person) => regulars[person.id]?.[8] !== 0 && !((save.visits[person.id] || 0) >= 5);
 const pals = { who: null, at: 0, hide: 0, rest: 0 };
 const patting = (person) => pals.who === person && pals.at > 0;
 function luluCares(dt, s) {

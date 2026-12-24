@@ -266,6 +266,7 @@ function stamp(id, x, y, area, build, options, feet = 0) {
     models.set(id, (img = m.render(area, options)));
   }
   img = inShade(img);
+  if (mirrorNow) return reflect(img, x, y, area, feet);
   if (!feet) return void c.drawImage(img, snap(x) + area[0], snap(y) + area[1]);
   const cut = -area[1] - 5;
   c.drawImage(img, 0, 0, area[2], cut, snap(x) + area[0], snap(y) + area[1], area[2], cut);

@@ -418,10 +418,11 @@ function figure(m, look, pose) {
     if (style === "keke") m.ball(hx + t * 1.8, hy + 4.5, 11.8 - Math.abs(t) * 0.8, 7.4, skin, { soft: 0.6 });
     if (bald && extra !== "alien") m.ball(hx, hy - 2, 12.4, 11.6, skin, { soft: 0.75 });
     if (look.thinning) {
-      // What's left of it: a low band round the back, and a brave few on top
-      const tone = solid(between(skin, look.thinning, 0.78)), few = solid(between(skin, look.thinning, 0.5)), cx = Math.round(hx);
-      for (let y = -6; y < 4; y++) for (let x = -12; x <= 12; x++) {
-        const e = (x / 12.2) ** 2 + ((y + 2) / 11.6) ** 2, near = Math.abs(x + t * 5) > 9.4 - (y > 0 ? 0.6 : 0);
+      // What's left of it: a low band round the back, behind the ear and never beside the
+      // eyes, and a brave few on top
+      const tone = solid(between(skin, look.thinning, 0.62)), few = solid(between(skin, look.thinning, 0.42)), cx = Math.round(hx);
+      for (let y = -4; y < 3; y++) for (let x = -12; x <= 12; x++) {
+        const e = (x / 12.2) ** 2 + ((y + 2) / 11.6) ** 2, near = Math.abs(t) < 0.2 ? Math.abs(x) > 10.6 : -x * Math.sign(t) > 13.2 - Math.abs(t) * 6.5;
         if (e < 0.98 && near) m.dot(cx + x, hy + y, 1, 1, (x * 2 + y * 3 + 60) % 5 ? tone : few);
       }
       for (const x of [-5, -2, 1, 4]) m.dot(cx + x + Math.round(t * 2), hy - 11 + Math.abs(x + 0.5) * 0.4, 2, 1, few);
@@ -841,7 +842,7 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
     blink = (seconds + n * 0.7) % 3.7 < 0.14;
   // The hand on our side of them once they turn to walk.
   const near = way < 0 ? "handR" : "handL";
-  let pose, slot, feet = 0;
+  let pose, slot, feet = 0, lift = 0;
   if (mode === "walk") {
     // One picture for every pixel walked.
     const at = k * stepLength,
@@ -862,7 +863,7 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
       dip = [1, 2, 0, 0, 0, 0, 2, 1][f],
       up = [-22, -20, -31, -34, -34, -32, -27, -24][f];
     pose = { ...rest, eyes: "happy", mouth: "open", bob: dip, head: f === 6 ? 1 : 0, sway: [0, 0, -1, 0, 1, 1, 0, 0][f], handL: [-13 - (f > 1 && f < 6 ? 1 : 0), up + 5], handR: [13 + (f > 1 && f < 6 ? 2 : 0), up], footL: [f > 1 && f < 6 ? -5 : -4, 0], footR: [f > 1 && f < 6 ? 5 : 4, 0] };
-    c.translate(0, -snap(jump));
+    lift = snap(jump);
     slot = "h" + f;
   } else if (mode === "order") {
     const f = Math.floor(k * 4) % 4;
@@ -942,11 +943,12 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
     slot += "c" + Math.round(swing);
   }
   pose.k = k;
-  sunShadow(0, 0, 20, 14);
   // Everyone bounds along on the Moon.
-  if (save.place === 4 && mode === "walk") c.translate(0, -snap(Math.abs(Math.sin(k * Math.PI)) * 9));
+  if (save.place === 4 && mode === "walk") lift = snap(Math.abs(Math.sin(k * Math.PI)) * 9);
   const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose), undefined, feet);
-  mirrored(body);
+  if (floorPass !== "body") sunShadow(0, 0, 20, 14), mirrored(body, lift);
+  if (floorPass === "mirror") return c.restore();
+  c.translate(0, -lift);
   litBy(x, body);
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
   if (holding && hot(holding) && mode === "walk" && pose[near][1] > -20) wisp(pose[near][0], pose[near][1] - 8, seconds, 11);
@@ -1066,37 +1068,6 @@ function barista(x, s, floor = 180) {
   litBy(0, () => stamp(["keke", save.apron, save.kettle, inside(), kind, f, blink, air, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
     kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween], air)));
 }
-// Hunter, the first barista you hire, and Destiny, the second.
-const destinyLook = { hair: "#2b2230", skin: "#d99a6c", top: "#f4f0ea", trim: "#e7b7c4", pants: "#3f4a6b", shoes: "#f4ead8", style: "waves", outfit: "tee", extra: "", blush: "#e8806c", streak: "#ff6fae", apron: "#4f7a5c", apronTrim: "#ffcb76" };
-const helperLook = { hair: "#e3ba66", skin: "#ffd0aa", top: "#5c9a94", trim: "#ffdf95", pants: "#4a4060", shoes: "#f4ead8", style: "mullet", outfit: "tee", extra: "", glasses: true, rim: "#3b3350", stache: "#8a5524", blush: "#ff9d8c", apron: "#6b4a3c", apronTrim: "#ffcb76" };
-function helper(x, s, floor) {
-  // Somebody special at the front of the line gets a wave.
-  const wife = waiting[0]?.id === 0 && !waiting[0].walking,
-    f = Math.floor(s * 5) % 8,
-    busy = s % 9 < 5 && !wife;
-  litBy(0, () => stamp(["helper", wife, busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
-    figure(m, helperLook, wife ? kekeAct("wave", f % 4) : busy ? { ...rest, turn: 0.08, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" })));
-}
-
-// Destiny works the floor beside the pickup side, wiping down a tray.
-const destinySpot = () => (inside() ? [-73, 238] : [-46, 234]);
-function destiny(x, y, s) {
-  const f = Math.floor(s * 5) % 8,
-    busy = (s + 4) % 11 < 5,
-    way = Math.sin((f / 8) * tau) * 2.5;
-  sunShadow(x, y, 18, 13);
-  litBy(x, () => stamp(["destiny", busy, f, s % 4.3 < 0.14].join(), x, y, [-26, -60, 52, 62], (m) =>
-    figure(m, destinyLook, {
-      ...(busy ? { ...rest, turn: 0.25, eyes: "down", head: f % 4 === 1 ? 1 : 0 } : { ...idlePose(f / 8), turn: 0.2, eyes: s % 4.3 < 0.14 ? "shut" : "open" }),
-      handL: [-6, -15], handR: busy ? [5 + way, -18] : [7, -15],
-      after: (n, p, by) => {
-        n.next().slab(-11, by - 15, 23, 3, "#a8683f", { corner: 1, gloss: 1 });
-        if (busy) n.next().slab(2 + way, by - 18, 7, 3, "#fff4e2", { corner: 1 });
-        else for (const [k, color] of [[-4, "#b9693e"], [5, "#7ab459"]]) cupInHand(n, k, by - 14, color);
-      },
-    })));
-}
-
 // ---- Drinks
 const shortCups = ["Espresso", "Moka", "Flat White"];
 function drinkModel(m, name) {

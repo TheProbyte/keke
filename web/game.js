@@ -63,6 +63,7 @@ function paintLayers(fade) {
       if (name === "back") room();
     } else if (inside() && !menu) {
       if (name === "back") interior();
+      else shopFront(canvas);
     } else if (name === "back") {
         heaven.on = true;
         paintTown();
@@ -103,11 +104,13 @@ function standOut(canvas) {
   }
   c.restore();
 }
-function stampLayer(name, old) {
-  const left = -Math.floor(W / 2);
-  if (layers[old]) c.drawImage(layers[old], left, 0);
+// top: nothing is painted above this line, so don't spend time on it.
+function stampLayer(name, old, top = 0) {
+  const left = -Math.floor(W / 2),
+    lay = (img) => c.drawImage(img, 0, top, W, H - top, left, top, W, H - top);
+  if (layers[old]) lay(layers[old]);
   c.globalAlpha = layers.fade;
-  c.drawImage(layers[name], left, 0);
+  lay(layers[name]);
   c.globalAlpha = 1;
 }
 const lightNow = () => (home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place < 4 && phase() !== "day" ? phase() : "");
@@ -153,9 +156,13 @@ function paint(t, dt) {
   if (hiding()) chalkboard();
   if (!menu) {
     paintDay(s, false);
-    if (save.staff > 1) destiny(...destinySpot(), s);
+    floorHand(s);
+    // The board on the pavement is nearer than whoever passes behind it.
+    if (!inShop && save.staff > 1) chalkboard();
     queue(t);
     paintDay(s, true);
+    // The shop's furniture along the front stands nearest to us.
+    if (inShop && save.decor >= 4) stampLayer("front", "oldFront", layers.oldFront ? 0 : 220);
     paintStaffTalk(t);
   }
   shadeNow = "";

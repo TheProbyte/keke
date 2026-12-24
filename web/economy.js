@@ -123,7 +123,7 @@ function revive(text) {
   s.intros = s.intros.filter((id) => features.some((f) => f[0] === id));
   s.shop = Math.min(improvements.length, s.shop);
   s.rank = Math.min(5, s.rank);
-  s.staff = Math.min(4, s.staff);
+  s.staff = Math.min(staffCosts.length, s.staff);
   s.cafe = Math.min(fittings.length, s.cafe);
   s.decor = Math.min(comforts.length, Math.max(0, Math.floor(s.decor)));
   const numbers = (map, ok = () => true) =>
@@ -173,7 +173,7 @@ const milestoneCount = (lv) => milestones.filter((n) => lv >= n).length;
 const nextMilestone = (lv) => milestones.find((n) => n > lv);
 const heartsOf = (id) => heartVisits.filter((n) => (save.visits[id] || 0) >= n).length;
 const allHearts = () => Object.keys(save.visits).reduce((n, id) => n + heartsOf(id), 0);
-const met = () => Object.keys(save.visits).length;
+const met = () => Object.keys(save.visits).filter((id) => !retired(id)).length;
 
 function shopMult() {
   return (
@@ -318,7 +318,7 @@ function tapBrew() {
 
 // The regular behind each order, always someone you've met.
 function guestFor(n) {
-  const known = Object.keys(save.visits);
+  const known = Object.keys(save.visits).filter((id) => !retired(id) && regulars[id][8] <= save.place);
   return known.length ? +known[(n * 7) % known.length] : 0;
 }
 function orderReward() {
@@ -418,7 +418,7 @@ function cartUpgrades() {
     }, () => perSecond() * 0.1);
   }
   if (staffCosts[save.staff] && owned(1))
-    put("staff", ["Hire Hunter", "Hire Destiny"][save.staff] || "Train your team", "All sales ×" + (1 + save.staff * 0.5) + " → ×" + (1.5 + save.staff * 0.5), shopPrice(staffCosts[save.staff]), () => save.staff++, () => (perSecond() * 0.5) / (1 + save.staff * 0.5));
+    put("staff", "Hire " + ["Hunter", "Destiny", "Brady", "Mikayla", "Gabby"][save.staff], "All sales ×" + (1 + save.staff * 0.5) + " → ×" + (1.5 + save.staff * 0.5), shopPrice(staffCosts[save.staff]), () => save.staff++, () => (perSecond() * 0.5) / (1 + save.staff * 0.5));
   if (owned(5) && save.rank < 5)
     put("rank", "Canopy star " + (save.rank + 1), "New trim colour · all sales ×" + (1 + save.rank * 0.25) + " → ×" + (1.25 + save.rank * 0.25), shopPrice(rankCosts[save.rank]), () => save.rank++, () => (perSecond() * 0.25) / (1 + save.rank * 0.25));
   recipes.forEach(([name, drink], i) => {

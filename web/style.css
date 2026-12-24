@@ -1138,6 +1138,12 @@ article {
   font-size: 15px;
   color: #a06a4c;
 }
+.group .hint {
+  padding: 0 14px 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #a06a4c;
+}
 .group .choice {
   display: grid;
   gap: 7px;

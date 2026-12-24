@@ -55,7 +55,7 @@ const lines = {
   32: [["Got anything on tap?", "I’ll have a beer. She’ll have the coffee."], ["It’s five o’clock at the stand.", "Coffee’s alright. If you like coffee.", "Yep.", "Poopsie’s driving."]],
   33: [["The biggest one. I have two kids.", "One coffee, before it gets cold again."], ["Yes, it’s a Christmas sweater. Always.", "Harrison, don’t build on that.", "Emry, inside voice, honey.", "I hear nothing. It’s lovely."]],
   34: [["Two, please. One’s for Ashley.", "Something strong. We were up at five."], ["Harrison, five more minutes.", "I’ve got snacks in every pocket.", "I’m the family luggage.", "Good coffee. Really good coffee."]],
-  35: [["The family special, please!", "What’s new? I’ll take that."], ["That’s my sister’s shop!", "I taught her everything. Kidding.", "Got a cookie for your brother?", "Morgan’s smiling. On the inside."]],
+  35: [["Sing to me, Paolo!", "One coffee. This is what dreams are made of."], ["Hey now. Hey now.", "In Rome I’m basically famous.", "That latte is so fetch.", "You’re killing me, Smalls."]],
   36: [["Black. No small talk.", "Coffee. Correctly."], ["I am smiling.", "The line should be straighter.", "That was four grams too many.", "Hm."]],
   37: [["Something with a kick, please.", "A big one. For the hair."], ["See you Sunday?", "It’s humid. The hair knows.", "Kate, did you get the good one?", "Save me a seat up front."]],
   38: [["One for me, one for Tomas.", "Something light, please."], ["He styles it himself, you know.", "Are you coming Sunday?", "This is my favorite stop."]],
@@ -67,6 +67,9 @@ const lines = {
   critic: [["Impress me.", "I’ll know in one sip."], ["Hmm. Interesting napkins.", "I’m writing that down."]],
   hunter: [[], ["Business in front, barista in back.", "Is Meghan here? How’s my hair?", "The mustache adds flavor.", "Heard! Whatever it was.", "It’s hot as balls out here."]],
   destiny: [[], ["I got this. I got all of this.", "Pink stripe means I’m fast.", "Hot, hot, coming through!", "Employee of the month. Every month."]],
+  brady: [[], ["Oh. Hey. You too. Wait.", "It’s chill. I’m chill. Is it chill?", "I waved back. They weren’t waving at me.", "Nice. ...Nice.", "Cool cool cool."]],
+  mikayla: [[], ["Already on it!", "I labeled everything. Twice.", "Destiny taught me the tray thing.", "Fresh one, coming up!"]],
+  gabby: [[], ["Who needs a refill?", "I can carry four. Watch me.", "Turn this song up!", "Smells like a good day in here."]],
 };
 // Never the same line twice running.
 const lastLine = {};
@@ -87,14 +90,14 @@ function speakUp(person, now, kind = 1) {
   return true;
 }
 let lastChat = -1e6;
-const someoneTalks = (t) => staffTalk.hunter?.until > t || staffTalk.destiny?.until > t || [...waiting, ...leaving].some((p) => p.saying?.until > t);
+const someoneTalks = (t) => crew.some((w) => staffTalk[w.id]?.until > t) || [...waiting, ...leaving].some((p) => p.saying?.until > t);
 function hush() {
   for (const p of [...waiting, ...leaving]) if (p.saying) p.saying.until = 0;
-  staffTalk.hunter = staffTalk.destiny = null;
+  for (const w of crew) staffTalk[w.id] = null;
 }
 // Now and then somebody says something while ordering. Never in a rush.
-const chatty = (t) => !inRush() && !pouring && t - lastChat > (tappingFast() ? 45000 : 28000) && Math.random() < 0.6;
-// Hunter and Destiny answer too, but not to every tap on the counter.
+const chatty = (t, id) => (id !== 35 || Math.random() < 0.4) && !inRush() && !pouring && t - lastChat > (tappingFast() ? 45000 : 28000) && Math.random() < 0.6;
+// The crew answers too, but not to every tap on the counter.
 const staffTalk = {};
 function tapStaff(x, y) {
   const now = performance.now(),
@@ -107,16 +110,19 @@ function tapStaff(x, y) {
       sfx.pop();
       return true;
     };
-  const [dx, dy] = destinySpot(),
-    hx = hunterX();
-  if (save.staff > 1 && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) return say("destiny", 300);
-  if (save.staff && Math.abs(x - hx) < 11 && y > barTop - 38 && y < barTop) return say("hunter", 9000);
+  const [dx, dy] = floorSpot(),
+    onFloor = crewAt("floor"),
+    atBar = crewAt("bar");
+  if (onFloor && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) return say(onFloor.id, 300);
+  if (atBar && Math.abs(x - hunterX()) < 11 && y > barTop - 38 && y < barTop) return say(atBar.id, 9000);
 }
 function paintStaffTalk(t) {
   const now = performance.now();
   if (staffTalk.kade?.until > now && onShift()) talkBubble(shiftSpot(), barTop - 40, staffTalk.kade.text);
-  if (staffTalk.hunter?.until > now) talkBubble(hunterX(), barTop - 40, staffTalk.hunter.text);
-  if (staffTalk.destiny?.until > now) talkBubble(destinySpot()[0], destinySpot()[1] - 54, staffTalk.destiny.text);
+  for (const { id, spot } of crew) if (staffTalk[id]?.until > now && crewAt(spot)?.id === id) {
+    if (spot === "bar") talkBubble(hunterX(), barTop - 40, staffTalk[id].text);
+    else talkBubble(floorSpot()[0], floorSpot()[1] - 54, staffTalk[id].text);
+  }
 }
 // ---- A note for one day of the year. Kade brings it in person.
 const dayNotes = { "12-25": "Merry Christmas my love :) Hope you have the best day!" };

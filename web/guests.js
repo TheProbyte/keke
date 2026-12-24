@@ -11,20 +11,22 @@ function openShop() {
 }
 // Some people only ever order one thing.
 const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 ? "Espresso" : id === 32 ? "Beer" : drink);
-const ours = (id) => isFriend(id);
-// New faces turn up slowly as you serve. Each town brings three of its own.
+// New faces turn up slowly as you serve. The plaza has its own crowd, and each town
+// after it brings a few more, who keep coming along from then on.
 // Her dad comes early on, and Ben with the first friends.
-const turnUp = (id) => ({ 27: 3.5, 28: 8.5, 29: 6.5, 30: 4.5, 31: 5.5, 32: 5.6, 35: 6.6, 36: 6.7 })[id] ?? id;
+const turnUp = (id) => ({ 27: 3.5, 28: 8.5 })[id] ?? id;
 function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
     // Whoever is singing today isn’t in line as well.
-    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 && !(i === 0 && today() === "music")).sort((a, b) => ours(b) - ours(a) || turnUp(a) - turnUp(b)),
+    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 && !(i === 0 && today() === "music")).sort((a, b) => turnUp(a) - turnUp(b)),
+    along = regulars.map((_, i) => i).filter((i) => regulars[i][8] > 0 && regulars[i][8] < save.place && save.visits[i]),
     locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place);
-  if (everyone) return [...plazaFolk, ...locals];
+  if (everyone) return [...plazaFolk, ...along, ...locals];
   return [
     ...plazaFolk.slice(0, 3 + Math.floor(Math.sqrt(visits / 1.6))),
-    ...locals.slice(0, here ? 1 + Math.floor(Math.sqrt(here / 40)) : 1),
+    ...along,
+    ...locals.filter((id, i) => i < 1 + Math.floor(Math.sqrt(here / 40)) || save.visits[id]),
   ];
 }
 function nextGuest() {
@@ -102,16 +104,17 @@ function updateGuests(t, dt) {
     const next = Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + elbow : clear));
     // Steps follow the ground covered, so feet never slide.
     person.stride += (person.x - next) / stepLength;
+    person.still = person.x - next > dt * 2 ? 0 : (person.still ?? 1) + dt;
     person.x = next;
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
       if (person.x === register && !person.orderUntil) {
         person.orderUntil = t + (hasNote(person.id) ? 6000 : person.flowers ? 2400 : inRush() ? 300 : 1200);
-        if (hasNote(person.id) || person.flowers || chatty(t)) speakUp(person, t, 0);
+        if (hasNote(person.id) || person.flowers || chatty(t, person.id)) speakUp(person, t, 0);
       }
     } else if (!i && !person.walking && !person.readyAt) {
       const note = hasNote(person.id),
-        spoke = (note || person.flowers || chatty(t)) && speakUp(person, t, 0);
+        spoke = (note || person.flowers || chatty(t, person.id)) && speakUp(person, t, 0);
       person.readyAt = t + (note ? 6000 : person.flowers ? 2400 : inRush() ? 300 : spoke ? 1100 : 550);
     }
   });
@@ -124,7 +127,7 @@ function updateGuests(t, dt) {
       leaving.push(served);
       guestAhead(first.id, { holding: served.drink, treat: treatFor(first.id) });
       if (first.id === 26) takePhoto(waiting.map((p) => p.id));
-      if (first.id === 0 && save.staff && !onShift()) hearts((first.x + 15) / 2, 190, 2);
+      if (first.id === 0 && crewAt("bar")?.id === "hunter" && !onShift()) hearts((first.x + 15) / 2, 190, 2);
       welcomeGuest(first.id);
       if (first.special) {
         // A bit extra for the drink of the month
@@ -150,6 +153,7 @@ function updateGuests(t, dt) {
     // Nobody overtakes on the way out either.
     const ahead = i ? leaving[i - 1].x + elbow : -1e3,
       pace = Math.max(0, Math.min(go * paceOf(person.id), person.x - ahead));
+    person.still = pace > dt * 2 ? 0 : (person.still ?? 1) + dt;
     person.x -= pace;
     person.stride += pace / stepLength;
   });
@@ -182,20 +186,27 @@ function sale({ paid }, x) {
   if (panel || inRush()) return;
 }
 const guestY = () => (inside() ? 256 : 252);
+// Those on their way out walk a little nearer to us.
+const farOf = (person) => (person.time === undefined ? 0 : Math.min(12, (person.from - person.x) * 0.2));
 function queue(t) {
-  const y = guestY();
+  const y = guestY(),
+    all = kidSprites(t);
   for (const person of leaving) {
     const age = t - person.time,
-      far = Math.min(12, (person.from - person.x) * 0.2);
-    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, treat: person.treat, brolly: brollyStage(person) });
-    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, treat: person.treat, brolly: brollyStage(person) });
+      mode = age < 700 ? "happy" : person.still > 0.12 ? "idle" : "walk",
+      with_ = { seconds: guestClock, holding: person.drink, treat: person.treat, brolly: brollyStage(person) };
+    all.push([y + farOf(person), () => guest(person.id, person.x, y + farOf(person), mode, mode === "happy" ? age / 700 : mode === "walk" ? person.stride : guestClock, with_)]);
   }
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
-      mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    guest(person.id, person.x, y + (near ? 0 : 3), patting(person) ? "pat" : mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) });
+      // Whoever moves takes steps, and whoever is held up stands still.
+      steps = person.still < 0.12,
+      mode = steps ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
+    all.push([y + (near ? 0 : 3), () => guest(person.id, person.x, y + (near ? 0 : 3), patting(person) && !steps ? "pat" : mode, steps ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) })]);
   });
-  paintKids(t);
+  all.sort((a, b) => a[0] - b[0]);
+  for (floorPass of ["mirror", "body"]) for (const [, draw] of all) draw();
+  floorPass = "";
   // What the next guest would like.
   const first = waiting[0];
   if (first && !inRush() && !first.walking && !patting(first) && !someoneTalks(t) && (!inside() || !first.ordered))

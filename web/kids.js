@@ -101,9 +101,11 @@ function kidsAlong(person, dt) {
     } else k.still += dt;
   }
 }
-function paintKids(t) {
-  const y = guestY() + 6;
+// Each as [how near, how to draw], for the queue to put in order.
+function kidSprites(t) {
+  const list = [];
   for (const person of [...leaving, ...waiting]) for (const k of person.kids || []) {
+    const y = guestY() + 6 + farOf(person);
     const { kid } = k,
       s = guestClock + kid.of,
       walking = k.still < 0.08,
@@ -124,15 +126,18 @@ function paintKids(t) {
       pose = { turn: [-0.3, 0, 0.3][Math.floor(s * 0.35) % 3], bob: low, eyes: s % 3.3 < 0.14 ? "shut" : "open", hold: !!kid.blocks, hands: [[-6.4, -8], wave ? [7.4, -17 + (f % 2)] : kid.blocks ? [7, -11] : [6.4, -8]] };
       slot = "i" + low + pose.turn + pose.eyes + wave;
     }
+    list.push([y, () => {
     c.save();
-    c.translate(snap(k.x), y);
-    sunShadow(0, 0, 13, 9);
+    c.translate(snap(k.x), snap(y));
+    if (floorPass !== "body") sunShadow(0, 0, 13, 9);
     const body = () => stamp("kid" + kid.name + slot, 0, 0, [-18, -44, 36, 48], (m) => littleOne(m, kid, pose));
-    mirrored(body);
-    litBy(k.x, body);
+    if (floorPass !== "body") mirrored(body);
+    if (floorPass !== "mirror") litBy(k.x, body);
     c.restore();
     if (talks) talkBubble(k.x, y - 36 - kid.tall, person.kidSaying.text);
+    }]);
   }
+  return list;
 }
 // They answer when they're the one who was tapped, and Opal does too.
 function greetKid(x, y) {

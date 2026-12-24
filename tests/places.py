@@ -12,9 +12,9 @@ with game() as g:
     assert js("[...document.querySelectorAll('.town button')].every(b=>b.disabled)")
     js("closePanel()")
     # Every comfort can be bought, shows in the shop and raises sales.
-    seen = js("""(()=>{const out=[];for(let i=0;i<comforts.length;i++){const before=perSecond(),u=cartUpgrades().find(u=>u.id==='decor'),had=layers.back.toDataURL();
+    seen = js("""(()=>{const out=[];for(let i=0;i<comforts.length;i++){const before=perSecond(),u=cartUpgrades().find(u=>u.id==='decor'),look=()=>layers.back.toDataURL()+layers.front.toDataURL(),had=look();
         if(u.name!==comforts[i][0]||!upgradePicture('decor'))out.push('list '+i);buyUpgrade(u);paintLayers(false);
-        if(Math.abs(perSecond()/before-1.15)>1e-6)out.push('sales '+i);if(layers.back.toDataURL()===had)out.push('look '+i)}return out})()""")
+        if(Math.abs(perSecond()/before-1.15)>1e-6)out.push('sales '+i);if(look()===had)out.push('look '+i)}return out})()""")
     assert seen == [], seen
     assert js("!cartUpgrades().some(u=>u.id==='decor') && shopReady()")
     js("openPanel('Travel')")

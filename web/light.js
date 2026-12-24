@@ -6,11 +6,11 @@ let edgeNow = "";
 const edgeSide = { c: [0, 1], l: [1, 1], r: [-1, 1] },
   edgeTone = { warm: ["#ffc584", 0.85, 0.4], gold: ["#ffdca0", 0.7, 0.36], moon: ["#b4c2ff", 0.5, 0.22], earth: ["#a8e0ff", 0.55, 0.2] };
 function edgeFor(x) {
-  const side = Math.abs(x) < 16 ? "c" : x > 0 ? "l" : "r";
   if (home) return lampLit() ? (atFlat() ? "warm-r" : "warm-l") : "";
+  // Outdoors and in the shop the light hangs overhead, so it stays put as they walk by.
   if (inside() && !menu) return phase() === "night" ? "warm-c" : "";
   if (save.place === 4) return "earth-l";
-  if (phase() === "night") return save.shop >= 4 ? "warm-" + side : "moon-l";
+  if (phase() === "night") return save.shop >= 4 ? "warm-c" : "moon-l";
   return phase() === "dusk" ? "gold-l" : "";
 }
 function litBy(x, draw, flip) {
@@ -20,7 +20,38 @@ function litBy(x, draw, flip) {
   draw();
   edgeNow = before;
 }
+// On people who walk, only the outline of head and shoulders catches it. Light on every
+// swinging hand and foot would flicker with each step.
+function paintRim(g, img) {
+  const [tone, side] = edgeNow.split("-"),
+    [color, strong, weak] = edgeTone[tone],
+    { width: w, height: h } = img,
+    data = img.getContext("2d").getImageData(0, 0, w, h).data,
+    full = (x, y) => data[(y * w + x) * 4 + 3] > 200;
+  let top = 0;
+  while (top < h && ![...Array(w).keys()].some((x) => full(x, top))) top++;
+  const low = top + (h - top) * 0.46,
+    put = (x, y, k) => {
+      if (!full(x, y)) return;
+      g.globalAlpha = k * Math.min(1, (low - y) / 7);
+      g.fillRect(x, y, 1, 1);
+    };
+  g.fillStyle = color;
+  for (let x = 0; x < w; x++) {
+    if (side === "l" && x > w * 0.56) break;
+    let y = top;
+    while (y < low && !full(x, y)) y++;
+    if (y < low) put(x, y, strong * 0.72), y + 1 < low && put(x, y + 1, weak * 0.6);
+  }
+  if (side === "l") for (let y = top + 6; y < low; y++) {
+    let x = 0;
+    while (x < w && !full(x, y)) x++;
+    put(x, y, strong * 0.72);
+  }
+  g.globalAlpha = 1;
+}
 function paintEdge(g, img) {
+  if (!home) return paintRim(g, img);
   const [tone, side] = edgeNow.split("-"),
     [color, strong, weak] = edgeTone[tone],
     [dx, dy] = edgeSide[side];
@@ -224,23 +255,43 @@ function water(s) {
   }
   c.drawImage(pool.sheet, -L, top);
 }
-// Draws what stands here once more, upside down below its feet.
-function mirrored(draw) {
+// Draws what stands here once more, upside down below its feet. It thins out evenly and
+// is gone before the face, so nothing is ever cut in half. lift: how high they're off the ground.
+let mirrorNow = 0;
+function mirrored(draw, lift = 0) {
   // The shop has a polished floor, so everybody shows in it a little.
-  const shiny = home ? 0 : inside() ? 0.62 : wetNow;
-  if (!shiny) return;
-  for (const [from, to, alpha] of [[0, 16, 0.34], [16, 36, 0.15]]) {
-    c.save();
-    c.beginPath();
-    c.rect(-40, from, 80, to - from);
-    c.clip();
-    c.globalAlpha *= alpha * shiny;
-    c.translate(0, 1);
-    c.scale(1, -1);
-    draw();
-    c.restore();
-  }
+  mirrorNow = home ? 0 : inside() ? 0.62 : wetNow;
+  if (!mirrorNow) return;
+  c.save();
+  c.translate(0, lift + 1);
+  draw();
+  c.restore();
+  mirrorNow = 0;
 }
+const reflections = new WeakMap();
+function reflect(img, x, y, [left, top, w], feet) {
+  let sheet = reflections.get(img);
+  const long = Math.min(26, Math.round(-top * 0.42));
+  if (!sheet) {
+    reflections.set(img, (sheet = document.createElement("canvas")));
+    sheet.width = w;
+    sheet.height = long;
+    const g = sheet.getContext("2d");
+    for (let k = 0; k < long; k++) {
+      g.globalAlpha = 0.42 * (1 - k / long) ** 1.3;
+      g.drawImage(img, 0, -top - k, w, 1, 0, k, w, 1);
+    }
+  }
+  const before = c.globalAlpha;
+  c.globalAlpha = before * mirrorNow;
+  if (feet) {
+    c.drawImage(sheet, 0, 0, w, 5, snap(x) + left + feet, snap(y), w, 5);
+    c.drawImage(sheet, 0, 5, w, long - 5, snap(x) + left, snap(y) + 5, w, long - 5);
+  } else c.drawImage(sheet, snap(x) + left, snap(y));
+  c.globalAlpha = before;
+}
+// The queue is drawn twice over: first everything that lies on the floor, then everybody.
+let floorPass = "";
 // Puddles gather in the low spots and dry from the rim inwards.
 const puddleSpots = [[-14, 272, 23, 5], [53, 299, 29, 7], [-73, 262, 16, 4], [2, 311, 20, 5], [80, 251, 13, 3]];
 function puddleEdge(px, w, h, j, side) {

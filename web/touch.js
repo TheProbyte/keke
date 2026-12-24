@@ -29,7 +29,7 @@ function upgraded(id) {
     glint(spot[0], spot[1] - spot[2] * 0.6);
     return steam(spot[0], spot[1] - spot[2] - 4, 2);
   }
-  if (id === "staff") return nudge("hunter"), nudge("destiny"), glint(save.staff > 1 ? destinySpot()[0] : hunterX(), save.staff > 1 ? destinySpot()[1] - 30 : 140);
+  if (id === "staff") return nudge("bar"), nudge("floor"), glint(save.staff > 1 ? floorSpot()[0] : hunterX(), save.staff > 1 ? floorSpot()[1] - 30 : 140);
   if (["rank", "shop", "cafe", "decor", "open"].includes(id)) return [-54, -18, 18, 54].forEach((x) => glint(x, 92, 14));
   nudge(id === "kettle" ? "drip" : "cups");
   nudge("drip");
