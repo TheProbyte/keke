@@ -108,13 +108,16 @@ function kidSprites(t) {
     const y = guestY() + 6 + farOf(person);
     const { kid } = k,
       s = guestClock + kid.of,
-      walking = k.still < 0.08,
+      // Ezra keeps his arms out while he turns round.
+      walking = k.still < (kid.wild ? 0.3 : 0.08),
       talks = person.kidSaying?.until > t && person.kidSaying.who === k,
       f = walking ? ((Math.floor(k.stride * 8) % 8) + 8) % 8 : Math.floor(s * 3) % 8;
     let pose, slot;
     if (walking) {
       const [a, b] = [footfall(f / 8, 3.2), footfall(f / 8 + 0.5, 3.2)], swing = Math.cos((f / 8) * tau) * 4;
-      pose = { turn: k.face * 0.8, bob: f % 4 === 1 ? -1 : 0, feet: [[k.face * a[0], a[1]], [k.face * b[0], b[1]]], hands: kid.wild ? [[-6, -15 - (f % 2)], [6, -15 + (f % 2)]] : [[-swing, -8], [swing, -8]], mouth: kid.wild ? "open" : "smile" };
+      pose = { turn: k.face * 0.8, bob: f % 4 === 1 ? -1 : 0, feet: [[k.face * a[0], a[1]], [k.face * b[0], b[1]]],
+        // Ezra flies: both arms out, tipping from side to side
+        hands: kid.wild ? [[-9.4, -11 + Math.sin((f / 8) * tau) * 2.4], [9.4, -11 - Math.sin((f / 8) * tau) * 2.4]] : [[-swing, -8], [swing, -8]], mouth: kid.wild ? "open" : "smile" };
       slot = "w" + f + k.face;
     } else if (talks || (kid.name === "Emry" && s % 9 < 1.6)) {
       // Arms up; a twirl if she's the one

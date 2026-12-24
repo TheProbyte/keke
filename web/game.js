@@ -486,7 +486,8 @@ sheetGrip($("#handle"));
 sheetGrip($("h2"));
 document.addEventListener("click", (e) => {
   startAudio();
-  if (e.target.closest("nav, #gear, article > button, .play")) sfx.click();
+  // Buttons only. The page itself is called "play" while playing, so never match on that.
+  if (e.target.closest("nav button, #gear, article > button")) sfx.click();
 }, true);
 // Ignore the on-screen keyboard; it only appears over the save code box.
 window.onresize = () => {

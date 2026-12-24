@@ -1,6 +1,6 @@
 {
-  "versionCode": 33,
-  "versionName": "2.19.0",
-  "sha256": "37c6eb345ab50d91832148788183a2f44ef9af8213b64e9c24a6760ec89a15da",
-  "notes": "Truly silent taps, three new baristas, new faces in every town, and tidier reflections and walking."
+  "versionCode": 34,
+  "versionName": "2.20.0",
+  "sha256": "68d4982b9ab761984257db5b60070570c36c8e662a49195684da22edf2d44087",
+  "notes": "Tapping the background is silent now. Every town gives the shop its own wall, mural, window and trees."
 }

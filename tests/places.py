@@ -115,4 +115,9 @@ with game() as g:
     # It all survives a restart, and a damaged list is cleaned up.
     assert js("(()=>{const s=revive(JSON.stringify({...save,flat:[0,0,99,'x',3],decor:55,moved:1}));return s.flat.join()==='0,3'&&s.decor===10&&s.moved===1})()")
     assert js("(()=>{const s=revive(JSON.stringify({...save,open:1,wear:[0],apron:0,stats:{}}));return aprons[s.apron][0]==='Origin cream'})()")
+    # Every town has its own shop: wall, mural, window and trees, with and without the comforts.
+    for comforts in (0, 10):
+        looks = js("(d)=>{slide=null;arrive(false);menu=false;closePanel();save.sky='day';save.decor=d;save.cafe=6;save.shop=12;save.open=save.stats.opened=1;const s=[];for(save.place=0;save.place<5;save.place++){paintLayers(false);const g=layers.back.getContext('2d'),m=Math.floor(W/2);s.push([[0,96,20,3],[-10,barTop+12,20,14],[-60,74,8,30]].map(([x,y,w,h])=>[...g.getImageData(m+x,y,w,h).data].reduce((a,b)=>(a*31+b)%1000003,7)).join())}save.place=0;return s}", comforts)
+        assert len(set(looks)) == 5 and len({x.split(",")[0] for x in looks}) == 5, looks
+        if comforts: assert len({x.split(",")[1] for x in looks}) == 5, looks
     print("The shop's comforts, first move, apartment and mini games passed")

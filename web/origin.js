@@ -127,21 +127,46 @@ function polish(L, night) {
       r(x - wide * 0.5, y, wide, 1, tone + hex2(strong * fade * 0.6));
     }
 }
+// ---- Every town leaves its mark on the shop: the wall behind the bar, something
+// hung in the window, the mural and the trees.
+const townWall = ["#7d9270", "#6f97a6", "#b98a92", "#8c5a52", "#5f5c8c"];
+function keepsake(x, y) {
+  if (!save.place) return;
+  stamp("keepsake" + save.place, x, y, [-8, -1, 17, 34], [
+    null,
+    // Harbor: a string of shells and a starfish
+    (m) => {
+      m.dot(0, 0, 1, 24, solid("#e9ddc8")).next().ball(0, 6, 3.2, 2.6, "#fff0dc", { gloss: 1 }).dot(-1, 5, 1, 3, solid("#e0b890")).dot(1, 5, 1, 3, solid("#e0b890")).next().ball(0, 13, 2.6, 2.4, "#ffb9a4", { gloss: 1 }).next();
+      for (let i = 0; i < 5; i++) m.limb(0, 23, 2.2, Math.sin((i * tau) / 5) * 5, 23 - Math.cos((i * tau) / 5) * 5, 1.1, "#f08a5c");
+    },
+    // Blossom Hill: a paper lantern with a tassel
+    (m) => m.dot(0, 0, 1, 7, solid("#7a4a3a")).slab(-2, 6, 5, 2, "#7a4a3a", { corner: 0 }).next().ball(0, 14, 6, 6.6, "#ff9fb4", { gloss: 1 }).dot(-5, 12, 11, 1, solid("#e37f98")).dot(-5, 16, 11, 1, solid("#e37f98")).next().slab(-2, 20, 5, 2, "#7a4a3a", { corner: 0 }).dot(0, 22, 1, 7, solid("#ffce65")),
+    // Snowglow: a straw star and a bell
+    (m) => {
+      m.dot(0, 0, 1, 20, solid("#c9573f"));
+      for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4; m.limb(-Math.cos(a) * 6, 9 - Math.sin(a) * 6, 0.9, Math.cos(a) * 6, 9 + Math.sin(a) * 6, 0.9, "#ffe2a0"); }
+      m.next().ball(0, 9, 1.7, 1.7, "#e2504a").next().ball(0, 22, 3.6, 4, "#ffc93c", { gloss: 1, floor: 24 }).slab(-4, 24, 9, 2, "#e0a52e", { corner: 0 }).dot(0, 26, 1, 2, solid("#8a5a24"));
+    },
+    // The moon: a tiny solar system
+    (m) => m.dot(0, 0, 1, 28, solid("#c9ced6")).next().ball(0, 6, 3.6, 3.6, "#ffce65", { gloss: 1 }).next().ball(0, 15, 2.8, 2.8, "#6fb7e0", { gloss: 1 }).dot(-1, 14, 2, 1, solid("#7fc27a")).next().ball(0, 25, 3.4, 3.4, "#e9a06a", { gloss: 1 }).next().dot(-6, 25, 13, 1, solid("#ffe6c0")),
+  ][save.place]);
+}
 function interior() {
   paintView();
   const L = Math.ceil(W / 2),
     night = phase() === "night",
     gold = save.cafe >= 6,
-    green = "#7d9270",
+    green = townWall[save.place],
     tan = "#d3b98f";
   seed = 84;
   ceiling(L);
   // Two flat colours and one big window
   paintedWall(-L, W + 2, tan);
   paintedWall(-43, 88, green);
-  r(-44, 62, 1, 124, "#5c6e53");
-  r(45, 62, 1, 124, "#5c6e53");
+  r(-44, 62, 1, 124, shade(green, 1));
+  r(45, 62, 1, 124, shade(green, 1));
   bigWindow(-L, 72, L - 49, 80);
+  keepsake(-57, 74);
   if (save.decor >= 10) neonCup(-70, 112);
   // The name over the bar
   dropShadow(-40, 69, 81, 23, 3);
@@ -250,13 +275,18 @@ function burrito(m, x, y, size = 1) {
 const burritoGrill = (x, y) => stamp("burritogrill", x, y, [-13, -16, 27, 18], burritoModel);
 function pottedTree(x, y) {
   oval(x, y, 11, 3, "#23202a60");
-  stamp("pottedtree", x, y, [-22, -64, 45, 67], (m) => {
+  // Blossom on the hill, fairy lights in the snow, and something that glows on the moon
+  const at = save.place,
+    leaves = [["#4d8550", "#639d58", "#86b963"], ["#4f8a6a", "#6aa87c", "#93c795"], ["#d9708f", "#f294ae", "#ffc0cf"], ["#2f6b50", "#3f8060", "#5a9c78"], ["#4a7fa8", "#5fb0b8", "#8fe0cc"]][at];
+  stamp("pottedtree" + at, x, y, [-22, -64, 45, 67], (m) => {
     m.limb(0, -12, 1.7, 0, -34, 1.3, "#8a6244");
     for (let i = 0; i < 17; i++) {
       const a = i * 2.4, far = 5 + (i % 5) * 2.4;
       if (i % 3 === 0) m.next();
-      m.ball(Math.cos(a) * far, -38 + Math.sin(a) * far * 1.25, 5.4, 4.2, ["#4d8550", "#639d58", "#86b963"][i % 3], { tilt: a, gloss: i % 2 });
+      m.ball(Math.cos(a) * far, -38 + Math.sin(a) * far * 1.25, 5.4, 4.2, leaves[i % 3], { tilt: a, gloss: i % 2 });
     }
+    if (at === 1) for (const [a, b] of [[-8, -40], [5, -47], [9, -33], [-3, -30]]) m.next().ball(a, b, 2.2, 2.2, "#ffd23f", { gloss: 1 });
+    if (at === 3) for (let i = 0; i < 9; i++) m.dot(-11 + ((i * 7) % 23), -51 + ((i * 11) % 27), 2, 2, solid(["#ffd86a", "#ff8a7a", "#fff6e0"][i % 3]));
     m.next().slab(-8, -14, 17, 14, "#cbb08a", { corner: 2, round: 0.9 });
     for (let j = -11; j < -1; j += 3) for (let i = -7; i < 8; i += 2) m.dot(i + ((j / 3) & 1), j, 1, 1, solid("#a58860"));
     m.next().slab(-9, -15, 19, 3, "#e0c7a0", { corner: 1 });
@@ -304,6 +334,10 @@ function mural() {
   c.beginPath();
   c.rect(-85, barTop + 9, 171, 22);
   c.clip();
+  if (save.place) {
+    townMural();
+    return c.restore();
+  }
   r(-85, barTop + 5, 171, 29, "#f0dcb8");
   oval(2, barTop + 22, 13, 13, "#f0a860");
   oval(2, barTop + 22, 10, 10, "#f7c27a");
@@ -329,6 +363,57 @@ function neonCup(x, y) {
   }
   r(x - 6, y - 9, 4, 1, core);
   r(x - 4, y, 4, 1, core);
+}
+// The same bar front, painted by somebody from this town
+function townMural() {
+  const y = barTop + 9,
+    hills = (list) => {
+      for (const [base, high, wave, at, tone, top] of list) for (let x = -85; x < 86; x++) {
+        const t = y + base + Math.round(Math.sin(x * wave + at) * high);
+        r(x, t, 1, 40, tone);
+        r(x, t, 1, top ? 2 : 1, top || shade(tone, 4));
+      }
+    };
+  if (save.place === 1) {
+    r(-85, y, 171, 24, "#cfe9ee");
+    oval(-32, y + 6, 5, 5, "#ffd98a");
+    hills([[11, 1, 0.3, 0, "#6fb3cc"]]);
+    for (const [x, sail] of [[-4, "#ffffff"], [18, "#f08a5c"]]) {
+      for (let i = 0; i < 8; i++) r(x + 1, y + 2 + i, 1 + i * 0.7, 1, sail), r(x - 1 - i * 0.5, y + 2 + i, i * 0.5, 1, "#ffe9c8");
+      r(x, y + 1, 1, 11, "#7a4a3a");
+      for (let i = 0; i < 3; i++) r(x - 5 + i, y + 11 + i, 12 - i * 2, 1, "#a5532f");
+    }
+    hills([[15, 1, 0.35, 2, "#4d93b4", "#d9f0f4"], [19, 1, 0.3, 4, "#357a9e", "#a8d8e4"]]);
+  } else if (save.place === 2) {
+    r(-85, y, 171, 24, "#fbe3e0");
+    hills([[12, 4, 0.05, 0, "#e9b8c4"], [16, 4, 0.062, 2, "#a9c08a"], [20, 2, 0.05, 4, "#86a870"]]);
+    for (const x of [-24, 2, 26]) {
+      r(x, y + 10, 2, 11, "#7a4a3a");
+      for (const [a, b, s] of [[-5, 10, 4], [6, 9, 4], [0, 6, 6]]) oval(x + a, y + b, s, s * 0.7, "#f294ae"), oval(x + a - 1, y + b - 1, s * 0.6, s * 0.4, "#ffc4d2");
+    }
+    for (let i = 0; i < 22; i++) r(-83 + ((i * 37) % 168), y + 3 + ((i * 11) % 18), 2, 1, "#ff9fb4");
+  } else if (save.place === 3) {
+    r(-85, y, 171, 24, "#b9d3e6");
+    hills([[11, 5, 0.11, 0, "#8aa8c6", "#ffffff"], [18, 2, 0.06, 2, "#f1f7fb"]]);
+    for (const x of [-30, -20, 8, 24, 32]) for (let i = 0; i < 12; i++) {
+      const w = 1 + Math.floor((i % 4) + i / 3);
+      r(x - w, y + 7 + i, w * 2 + 1, 1, i % 4 ? "#3f7a5c" : "#ffffff");
+    }
+    // A cabin with the light on
+    r(-9, y + 13, 11, 8, "#a5603c");
+    for (let i = 0; i < 5; i++) r(-5 - i * 1.6, y + 9 + i, 3 + i * 3.2, 1, "#ffffff");
+    r(-6, y + 16, 3, 3, "#ffd86a");
+  } else {
+    r(-85, y, 171, 24, "#2c2858");
+    for (let i = 0; i < 40; i++) r(-84 + ((i * 53) % 170), y + ((i * 7) % 17), 1, 1, ["#ffffff", "#ffe6a8", "#b9b4ff"][i % 3]);
+    oval(-2, y + 8, 7, 7, "#f0a868");
+    oval(-4, y + 6, 4, 3, "#ffc994");
+    r(-14, y + 8, 25, 1, "#ffe6c0");
+    oval(27, y + 6, 4, 4, "#6fb7e0");
+    r(25, y + 5, 3, 2, "#7fc27a");
+    hills([[18, 1, 0.08, 1, "#a9a0cc"]]);
+    for (const x of [-60, -24, 14, 44]) oval(x, y + 21, 5, 1, "#8078ac");
+  }
 }
 function floorPlant(x, y) {
   stamp("floorplant", x, y, [-17, -46, 35, 49], (m) => {

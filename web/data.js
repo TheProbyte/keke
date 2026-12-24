@@ -224,7 +224,7 @@ const regulars = [
   ["Chris", "#26202a", "#4b4350", "#b57f55", "#4a7f86", "#f2e6cf", "", 3, 3,
     ["Ashley’s husband. Carries all the bags.", "Knows exactly where both kids are. Usually.", "Fixed the wobbly table without a word."]],
   ["Joe", "#6a4a36", "#8f6a50", "#f8c8a6", "#5d6f52", "#d9dfc6", "", 2, 3,
-    ["Keke’s brother.", "Taste-tests everything. For safety.", "Told the whole line you’ve always been this good."]],
+    ["Keke’s.. brother?", "Taste-tests everything. For safety.", "Told the whole line you’ve always been this good."]],
   ["Morgan", "#dcbc76", "#f4e0a8", "#fbd3b8", "#4d5160", "#e9e9ee", "", 1, 3,
     ["Joe’s wife. Firm handshake, firm order.", "The line goes a little quiet.", "Nodded at you once. People still talk about it."]],
   ["Tomas", "#241e24", "#4a4048", "#d8a478", "#7a4b3a", "#e8cf9f", "", 9, 4,

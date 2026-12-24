@@ -84,6 +84,7 @@ public class Cart extends Activity {
         game.setHapticFeedbackEnabled(false);
         // Android clicks by itself when something on a page is touched. The game has its own sounds.
         game.setSoundEffectsEnabled(false);
+        getWindow().getDecorView().setSoundEffectsEnabled(false);
         game.setOnLongClickListener(view -> game == null
                 || game.getHitTestResult().getType() != WebView.HitTestResult.EDIT_TEXT_TYPE);
         game.getSettings().setMediaPlaybackRequiresUserGesture(false);

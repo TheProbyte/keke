@@ -247,6 +247,10 @@ with game(init=CLOCK, plain_day=False) as g:
         save.tapSound=0;poke();const off=made.length;save.tapSound=1;poke();play=real;voice=ring;hiss=air;return off===0&&made.length>4})()""")
     # And the motor, which you can hear, rests too on a plain tap. Big moments still buzz.
     assert js("""(()=>{const felt=[];window.KekeTouch={buzz:(t)=>felt.push(t)};save.buzz=2;save.tapSound=0;for(let i=0;i<8;i++){comboAt=0;tapCart(0,150)}const off=felt.length;buzz([20,40,20]);const big=felt.length;save.tapSound=1;comboAt=0;tapCart(0,150);delete window.KekeTouch;return off===0&&big===1&&felt.length===2})()""")
+    # Touching nothing in particular is silent, whatever sound is chosen. Buttons still click.
+    assert js("""(()=>{const was=sfx.click,set=save.tapSound;let clicks=0;save.tapSound=1;openPanel('Settings');sfx.click=()=>clicks++;
+        for(const s of ['#shade section','#hud','#scene','nav','h2'])document.querySelector(s)?.dispatchEvent(new MouseEvent('click',{bubbles:true}));const idle=clicks;
+        document.querySelector('nav button').dispatchEvent(new MouseEvent('click',{bubbles:true}));sfx.click=was;save.tapSound=set;closePanel();return [document.body.className,idle,clicks].join()})()""") == "play,0,1"
     # Whichever sound is chosen, a tap makes that one and nothing else, on a full cup too.
     assert js("""(()=>{const made=[],real=play,ring=voice;save.tapSound=0;openShop();play=(n)=>{made.push(n)};voice=()=>{made.push('voice');return audio.createGain()};
         for(let i=0;i<12;i++){comboAt=0;tapHeat=0;lastPlayed.tap=-1e9;tapCart(0,150)}sale({paid:5},16);const quiet=made.length;save.tapSound=1;comboAt=0;tapHeat=0;delete lastPlayed.tap;tapCart(0,150);
