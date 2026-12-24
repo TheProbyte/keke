@@ -51,7 +51,7 @@ with game(360, 740) as g:
     g.until("document.querySelectorAll('.town .view')[1].style.backgroundImage.length>99")
     assert tab.locator(".town.shut").count() == 3
     # The first town isn't done until the shop is.
-    assert g.button("Finish Origin first").first.is_disabled()
+    assert g.button("Finish this shop first").first.is_disabled()
     js("save.decor=comforts.length;save.staff=2;save.lv=save.lv.map(n=>n||1);save.run=beanTarget(12)*1.0001;openPanel('Travel')")
     tap("Move here")
     tap("Move to Harbor Pier")
@@ -62,6 +62,7 @@ with game(360, 740) as g:
     assert js("save.dp") == dp and js("allHearts()") >= kept and js("save.life>0 && stat('cups')>0")
     # Beans buy perks that apply at once.
     tap("Travel")
+    tap("Bean upgrades")
     rate = js("perSecond()")
     tap("Buy House blend")
     assert abs(js("perSecond()") / rate - 1.5) < 1e-6 and js("save.beans===11")

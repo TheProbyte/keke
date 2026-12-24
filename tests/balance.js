@@ -66,7 +66,7 @@ const out = vm.runInContext("(" + function (limit) {
       lastMove = t;
       travel(Math.min(4, save.trips + 1));
       for (let k = 0; k < 60; k++) {
-        const p = perks.filter((p) => perk(p[0]) < p[3] && perkCost(p) <= save.beans).sort((x, y) => perkCost(x) - perkCost(y))[0];
+        const p = perks.filter((p) => shelfOpen(p[6]) && perk(p[0]) < p[3] && perkCost(p) <= save.beans).sort((x, y) => perkCost(x) - perkCost(y))[0];
         if (!p) break;
         save.beans -= perkCost(p);
         save.perks[p[0]] = perk(p[0]) + 1;

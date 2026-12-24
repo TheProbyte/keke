@@ -88,7 +88,7 @@ function openPanel(title) {
   list.replaceChildren();
   list.className = "";
   document.querySelectorAll("nav button").forEach((el) => el.classList.toggle("on", el.dataset.panel === title));
-  (sheets[title] || sheets.Settings)(list);
+  (sheets[title] || sheets.Settings)(list, changed);
   list.scrollTop = scroll;
   updatePanel();
 }
@@ -336,7 +336,7 @@ sheets.Regular = (list) => {
 
 sheets.Goals = (list) => {
   const open = goals.map((g, i) => i).filter((i) => !save.claimed.includes(i));
-  list.append(node("Each finished goal adds 2% to all sales · <b>" + save.claimed.length + "</b> of " + goals.length, "empty"));
+  list.append(node("Each finished goal adds " + short(goalShare() * 100) + "% to all sales · <b>" + save.claimed.length + "</b> of " + goals.length, "empty"));
   if (treatReady()) {
     const row = node(icon("heart") + "<div><b>Daily treat</b><small>Come back tomorrow for a better one</small></div>", "row ready");
     row.append(button("Open", () => openPanel("Daily treat"), "buy"));
@@ -401,8 +401,18 @@ sheets.Furnish = (list) => {
     list.append(node(icon("Home") + "<div><b>Every last thing is in its place</b><small>Time for a place of their own: Keke, Kade and Lulu, a white wall and a bare floor. This room stays just as it is, and you can always visit.</small></div>", "hero"));
     list.append(button("Move into the apartment", moveIn, "action"));
   }
-  list.append(node("Each piece adds 5% to all sales · you have <b>" + save.dp + "</b> Dream Points", "empty"));
+  list.append(node("Each piece adds " + short(homeShare() * 100) + "% to all sales · you have <b>" + save.dp + "</b> Dream Points", "empty"));
   if (save.moved) shop(flatPieces, save.flat, flatPicture);
+  // Once everything has its place there is still always something to fuss over.
+  if (save.moved && save.flat.length >= flatPieces.length)
+    shopRow(list, icon("heart"), "A little homier", "All sales +5%" + (save.homey ? " · " + save.homey + " times so far" : ""), "", homeyCost(), "dp", () => {
+      if (save.dp < homeyCost()) return sfx.no();
+      save.dp -= homeyCost();
+      save.homey++;
+      celebrate(homeyThings[(save.homey - 1) % homeyThings.length] + "!");
+      persist();
+      reopen();
+    });
   else shop(furniture, save.items, piecePicture);
 };
 sheets.Wardrobe = (list) => {
@@ -430,58 +440,40 @@ sheets.Wardrobe = (list) => {
 
 const postcards = {};
 sheets.Travel = (list) => {
-  const won = shopReady() ? pendingBeans() : 0,
-    next = save.open ? beanTarget(won + 1) : 0;
+  const won = shopReady() ? pendingBeans() : 0;
   const intro = node(icon("bean") + "<div><b></b><small></small></div>", "hero beans");
   // The first town is only left behind once the shop is finished: what's to go.
   if (!shopReady()) {
     const todo = homework(),
       left = node("", "todo"),
       seen = JSON.stringify(todo);
-    intro.querySelector("b").textContent = "Finish Origin first";
-    intro.querySelector("small").textContent = "Then the boat to Harbor Pier is yours, with Golden Beans in your pocket";
+    intro.querySelector("b").textContent = "Finish this shop first";
+    intro.querySelector("small").textContent = save.trips ? "Then you can move on, with Golden Beans in your pocket" : "Then the boat to Harbor Pier is yours, with Golden Beans in your pocket";
     for (const [name, got, all] of todo) left.append(node("<b>" + name + '</b><div class="bar"><i style="width:' + (got / all) * 100 + '%"></i></div><span>' + (got >= all ? "✓" : got + " / " + all) + "</span>", got >= all ? "done" : ""));
     list.append(intro, left);
     checks.push(() => JSON.stringify(homework()) !== seen && reopen());
   } else checks.push(() => {
     const now = pendingBeans();
-    setText(intro.querySelector("b"), save.open ? "Moving now earns " + now + " Golden Bean" + (now === 1 ? "" : "s") : "Open Origin Coffee to start travelling");
-    setText(intro.querySelector("small"), save.open ? "Next bean at " + cash(next) + " earned here (" + cash(save.run) + " so far)" : "New towns have new scenery, new regulars and Golden Beans");
-    if (now !== won) reopen();
+    setText(intro.querySelector("b"), save.open ? "Moving now earns " + short(now) + " Golden Bean" + (now === 1 ? "" : "s") : "Open Origin Coffee to start travelling");
+    setText(intro.querySelector("small"), save.open ? "Next bean at " + cash(beanTarget(now + 1)) + " earned here (" + cash(save.run) + " so far)" : "New towns have new scenery, new regulars and Golden Beans");
+    if (!now !== !won) reopen();
   });
   if (shopReady()) list.append(intro);
   places.forEach(([name, desc, bonus], i) => {
     const here = save.place === i,
       open = townUnlocked(i);
-    const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + bonus + "</small></div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
+    const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + (here ? townBonus(i) : bonus) + "</small></div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
     if (here && !won) card.append(node("You are here", "tag"));
     else if (open) {
-      const b = button(here ? "Start fresh here" : shopReady() ? "Move here" : "Finish Origin first", () => askTravel(i));
+      const b = button(here ? "Start fresh here" : shopReady() ? "Move here" : "Finish this shop first", () => askTravel(i));
       b.disabled = !won;
       card.append(b);
     }
     list.append(card);
     if (open) queuePostcard(i, card.firstChild);
   });
-  list.append(node("Golden Bean perks", "title"));
-  list.append(node("You have <b>" + save.beans + "</b> to spend. Every bean ever earned also adds 10% to all sales (+" + save.allBeans * 10 + "%).", "empty"));
-  perks.forEach((p) => {
-    const lv = perk(p[0]),
-      cost = perkCost(p),
-      max = lv >= p[3];
-    shopRow(list, icon("bean"), p[1], p[2] + (p[3] > 1 ? " · " + lv + "/" + p[3] : ""), max ? "Max" : "", cost, "beans", () => {
-      if (max || save.beans < cost) return sfx.no();
-      save.beans -= cost;
-      save.perks[p[0]] = lv + 1;
-      if (p[0] === "blue" && save.shop < Math.min(12, (lv + 1) * 3)) {
-        save.shop = Math.min(12, (lv + 1) * 3);
-        paintLayers(true);
-      }
-      celebrate(p[1] + "!");
-      persist();
-      reopen();
-    });
-  });
+  const shop = button(icon("bean") + "Bean upgrades", () => openPanel("Golden Beans"), "action");
+  intro.after(shop);
 };
 function queuePostcard(i, el) {
   const show = () => (el.style.backgroundImage = "url(" + postcards[i] + ")");
@@ -508,6 +500,96 @@ function queuePostcard(i, el) {
     show();
   }, 60 + i * 70);
 }
+// Everything Golden Beans buy, a shelf at a time.
+let shelf = 0;
+const perkReady = (p) => shelfOpen(p[6]) && perk(p[0]) < p[3] && perkCost(p) <= save.beans;
+const perkArt = { blend: "cup", tips: "coin", fingers: "check", seed: "Upgrade", blue: "order", rush: "bolt", night: "day", word: "order", mile: "Goals", friends: "heart", cozy: "Home", proud: "Goals", shine: "bean", pages: "order", crew: "Guests", wind: "bolt", fame: "Travel", touch: "coin", harvest: "bean", hand: "cup", luck: "bean", barter: "Upgrade" };
+function perkPicture(id) {
+  const who = crew.findIndex((w) => w.id === id);
+  if (id.startsWith("drink")) return '<div class="tile">' + machinePicture(+id.slice(5)) + "</div>";
+  if (who >= 0) return '<div class="tile">' + crewPicture(who) + "</div>";
+  if (id === "kade") return '<div class="tile">' + picture("kadetile", [-15, -56, 31, 40], (m) => figure(m, lookOf(3), { ...rest, turn: 0.2 })) + "</div>";
+  if (id === "lulu") return '<div class="tile">' + sweaterPicture(0) + "</div>";
+  if (id === "spout") return '<div class="tile">' + machinePicture("kettle") + "</div>";
+  return icon(perkArt[id]);
+}
+const perkNow = {
+  blend: (n) => "×" + short(1.5 ** n), fame: (n) => "×" + short(1.25 ** n), touch: (n) => "+" + n * 10 + "%", harvest: (n) => "+" + n * 5 + "%",
+};
+function buyPerk(p) {
+  if (!perkReady(p)) return sfx.no(), false;
+  const id = p[0],
+    shut = shelves.findIndex((_, i) => !shelfOpen(i));
+  save.beans -= perkCost(p);
+  save.perks[id] = perk(id) + 1;
+  if (id === "blue" && save.shop < Math.min(12, perk(id) * 3)) {
+    save.shop = Math.min(12, perk(id) * 3);
+    paintLayers(true);
+  }
+  sfx.buy();
+  buzz(8);
+  persist();
+  if (shut > 0 && shelfOpen(shut)) {
+    celebrate("New shelf: " + shelves[shut][0] + "!");
+    reopen();
+    return false;
+  }
+  if (perk(id) >= p[3]) {
+    celebrate(p[1] + "!");
+    reopen();
+    return false;
+  }
+}
+sheets["Golden Beans"] = (list, opened) => {
+  const tabs = node("", "tabs shelves");
+  // It opens where there is something left to buy.
+  const finished = (i) => perks.every((p) => p[6] !== i || perk(p[0]) >= p[3]);
+  if (opened || !shelfOpen(shelf)) {
+    const at = shelves.findIndex((_, i) => shelfOpen(i) && perks.some((p) => p[6] === i && perkReady(p)));
+    shelf = at >= 0 ? at : Math.max(0, shelves.findIndex((_, i) => shelfOpen(i) && !finished(i)));
+  }
+  shelves.forEach(([name], i) => {
+    const b = button(shelfOpen(i) ? name : icon("lock"), () => {
+      if (!shelfOpen(i)) return sfx.no(), notice(name + ": opens after " + shelves[i][1] + " bean upgrades");
+      shelf = i;
+      sfx.click();
+      $("article").scrollTop = 0;
+      reopen();
+    }, shelf === i ? "on" : "");
+    b.setAttribute("aria-label", name);
+    tabs.append(b);
+  });
+  $("#tools").append(tabs);
+  const top = node("", "empty");
+  list.append(top);
+  checks.push(() => {
+    const text = "You have " + short(save.beans) + " to spend. Every bean ever earned also adds 10% to all sales: +" + short(save.allBeans * 10) + "%.";
+    setText(top, text);
+  });
+  const here = perks.filter((p) => p[6] === shelf),
+    done = here.filter((p) => perk(p[0]) >= p[3]);
+  here.filter((p) => !done.includes(p)).forEach((p) => {
+    const row = node(perkPicture(p[0]) + "<div><b>" + p[1] + "</b><small></small></div>", "row"),
+      b = repeatable(button(icon("bean") + "<span></span>", () => {}, "buy"), () => buyPerk(p));
+    b.setAttribute("aria-label", "Buy " + p[1]);
+    row.append(b);
+    list.append(row);
+    checks.push(() => {
+      const n = perk(p[0]);
+      const so = perkNow[p[0]] || (p[6] === 1 && ((n) => "×" + short(1 + n * 0.5)));
+      setText(row.querySelector("small"), p[2] + (p[3] > 1 ? " · " + (p[3] > 99 ? "level " + n : n + "/" + p[3]) : "") + (n && so ? " · now " + so(n) : ""));
+      setText(b.querySelector("span"), short(perkCost(p)));
+      b.disabled = !perkReady(p);
+    });
+  });
+  if (done.length) list.append(node("<b>All yours:</b> " + done.map((p) => p[1]).join(", "), "story"));
+  const next = shelves.findIndex((_, i) => !shelfOpen(i));
+  if (next > 0) {
+    const left = node("", "empty");
+    list.append(left);
+    checks.push(() => setText(left, shelves[next][0] + " opens after " + (shelves[next][1] - perkLevels()) + " more bean upgrades"));
+  }
+};
 let destination = 0;
 function askTravel(i) {
   destination = i;
@@ -515,8 +597,8 @@ function askTravel(i) {
 }
 sheets["Pack up?"] = (list) => {
   const won = pendingBeans();
-  list.append(node(icon("bean") + "<div><b>" + places[destination][0] + "</b><small>You’ll earn " + won + " Golden Bean" + (won === 1 ? "" : "s") + " and start a fresh cart. Machines, cash, recipes and renovations stay behind.</small></div>", "hero beans"));
-  list.append(node("<b>You keep</b> Golden Beans, perks, Dream Points, your home, wardrobe, regulars and goals. It’s a busier town, so prices are higher too.", "story"));
+  list.append(node(icon("bean") + "<div><b>" + places[destination][0] + "</b><small>You’ll earn " + short(won) + " Golden Bean" + (won === 1 ? "" : "s") + " and start a fresh cart. Machines, cash, recipes and renovations stay behind.</small></div>", "hero beans"));
+  list.append(node("<b>You keep</b> Golden Beans, perks, Dream Points, your home, wardrobe, regulars and goals. The new town is priced for how good you’ve become: everything costs more, and pays more.", "story"));
   list.append(button("Move to " + places[destination][0], () => goTravel(destination), "action"));
   list.append(button("Not yet", () => openPanel("Travel")));
 };
@@ -551,11 +633,11 @@ function goTravel(i) {
     hudNow();
   }, () => {
     if (!won) return;
-    pop("+" + won + " Golden Beans", 0, 90, "#ffe45e");
+    pop("+" + short(won) + " Golden Beans", 0, 90, "#ffe45e");
     for (let k = 0; k < Math.min(8, won); k++) add("bean", spread(60), -10 - k * 9, { vy: 30, g: 120, life: 2.6, wait: k * 0.05 });
     confetti(0, 120, 30, 140);
     sfx.fanfare();
-    notice("Spend Golden Beans on perks in Travel");
+    notice("Tap your Golden Beans to spend them");
   });
 }
 
@@ -661,13 +743,14 @@ sheets["Dev settings"] = (list) => {
     ["+1 hour of sales", () => gainCash(Math.max(1000, perSecond() * 3600))],
     ["+10 Dream Points", () => (save.dp += 10)],
     ["+5 Golden Beans", () => ((save.beans += 5), (save.allBeans += 5))],
+    ["+500 Golden Beans", () => ((save.beans += 500), (save.allBeans += 500))],
     ["Fill the rush bar", () => (save.meter = 1)],
     ["Unlock every feature", () => features.forEach(([id]) => unlocked(id) || unlockFeature(id))],
     ["Send a golden bean", () => (unlocked("golden") || unlockFeature("golden"), (nextGolden = 0), closePanel())],
     ["Send a special bean", () => (unlocked("golden") || unlockFeature("golden"), sendBean(performance.now(), ["rainbow", "shower", "shy"][stat("cheat") % 3]), count("cheat"), closePanel())],
     ["Lulu digs", () => (unlocked("golden") || unlockFeature("golden"), (nextDig = 0), closePanel())],
     ["Open the shop", () => ((save.shop = 12), (save.open = save.stats.opened = 1), paintLayers(false), openShop())],
-    ["Reach the next town", () => (save.run = Math.max(save.run, beanUnit() * 1.01))],
+    ["Reach the next town", () => (save.run = Math.max(save.run, beanUnit() * 1.01, beanTarget(2)))],
   ];
   for (const [label, act] of cheats)
     list.append(button(label, () => {
@@ -733,6 +816,7 @@ sheets["Back up save"] = (list) => {
 };
 function restore(data) {
   save = data;
+  keepPromise();
   persist();
   closePanel();
   openShop();

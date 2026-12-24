@@ -77,7 +77,7 @@ function stopPour(id) {
     save.streak = n + 1;
     count("perfect");
     save.stats.bestStreak = Math.max(stat("bestStreak"), save.streak);
-    boost("pour", pourMult(save.streak), boostTime);
+    boost("pour", pourMult(save.streak), boostTime + perk("gabby") * 5);
     if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.06);
     latte = { art, at: performance.now(), good: true, fill: progress, zone: [from, to] };
     ring(x, y, "#fff6c8", 58);

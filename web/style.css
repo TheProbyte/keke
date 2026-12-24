@@ -198,9 +198,52 @@ header {
 #cash.hot b {
   color: #cc4f1f;
 }
+#cash,
+#gear {
+  flex: none;
+}
 #dream,
 #beans {
   font: 700 19px Round;
+}
+/* Three counters side by side, and beans by the thousand */
+header.tight {
+  gap: 5px;
+}
+.tight .counter {
+  gap: 3px;
+}
+.tight #cash {
+  min-width: 0;
+  gap: 0 5px;
+  padding: 3px 9px 6px 6px;
+}
+.tight #cash .icon {
+  width: 25px;
+  height: 25px;
+}
+.tight #cash b {
+  font-size: 21px;
+}
+.tight #cash i {
+  padding: 1px 5px 2px;
+  font-size: 12px;
+}
+.tight #gear {
+  padding: 6px 7px 9px;
+}
+.tight #dream,
+.tight #beans {
+  font-size: 16px;
+  padding: 5px 9px 8px 6px;
+}
+.tight #dream .icon,
+.tight #beans .icon {
+  width: 20px;
+  height: 20px;
+}
+.shelves button {
+  font-size: 13.5px;
 }
 #gear {
   margin-left: auto;
@@ -1459,6 +1502,25 @@ aside.show {
   }
   #cash {
     min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  header.tight {
+    gap: 3px;
+  }
+  .tight #cash {
+    padding: 3px 6px 6px 5px;
+  }
+  .tight #dream,
+  .tight #beans {
+    gap: 2px;
+    padding: 5px 6px 8px 4px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 345px) {
+  header.tight {
+    zoom: 0.87;
   }
 }
 @media (prefers-reduced-motion: reduce) {

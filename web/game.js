@@ -354,11 +354,19 @@ function badge(id, n) {
   el.hidden = !n;
   setText(el, String(n));
 }
+// Small enough for the counters up top: 950, 1.2K, 18K, 4.5M
+function brief(n) {
+  if (n < 1000) return String(n);
+  const e = Math.min(units.length - 1, Math.floor(Math.log10(n) / 3)),
+    m = n / 1000 ** e;
+  return (m < 10 ? Math.floor(m * 10) / 10 : Math.floor(m)) + units[e];
+}
 function hudNow() {
   measureFloor();
-  setText($("#dream span"), String(save.dp));
+  setText($("#dream span"), brief(save.dp));
   $("#beans").hidden = !save.allBeans;
-  setText($("#beans span"), String(save.beans));
+  setText($("#beans span"), brief(save.beans));
+  $("header").className = save.allBeans ? "tight" : "";
   $("#dream").hidden = !home && !unlocked("goals") && !save.dp;
   if (menu || home) return coach();
   if (dockKey() !== (dockSeen === "none" ? "" : dockSeen) && !pouring) dock();
@@ -421,7 +429,7 @@ function hudNow() {
     setText(order.querySelector(".bar span"), short(Math.floor(got)) + " / " + short(goal) + " cups");
   }
   badge("#nav-goals", claimable() + (treatReady() ? 1 : 0));
-  badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some((p) => perk(p[0]) < p[3] && perkCost(p) <= save.beans) ? "!" : 0);
+  badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some(perkReady) ? "!" : 0);
   badge("#nav-home", (save.moved ? flatPieces.some(([, cost], i) => !save.flat.includes(i) && cost <= save.dp) : oldRoomDone() || furniture.some(([, cost], i) => !has(i) && cost <= save.dp)) ? "!" : 0);
 }
 function rollCash(dt) {
@@ -480,7 +488,7 @@ $("#shade").onclick = (e) => {
 $("#order").onclick = finishOrder;
 $("#today").onclick = () => !menu && openPanel("Today");
 $("#dream").onclick = () => !menu && openPanel(home ? "Furnish" : "Goals");
-$("#beans").onclick = () => !menu && openPanel("Travel");
+$("#beans").onclick = () => !menu && openPanel("Golden Beans");
 document.addEventListener("dragstart", (e) => e.preventDefault());
 sheetGrip($("#handle"));
 sheetGrip($("h2"));

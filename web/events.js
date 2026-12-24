@@ -39,10 +39,10 @@ function brewOnce(x, y, times = 1) {
 function startRush() {
   if (save.meter < 1 || inRush()) return;
   save.meter = 0;
-  boost("rush", 3, 20 + perk("rush") * 8);
+  boost("rush", 3 + perk("wind") * 0.25, 20 + perk("rush") * 8);
   count("rushes");
   lastCheer = performance.now();
-  pop("Coffee rush! Sales ×3", 0, 96, "#ffe45e");
+  pop("Coffee rush! Sales ×" + short(3 + perk("wind") * 0.25), 0, 96, "#ffe45e");
   sfx.rush();
   buzz([20, 40, 20]);
   persist();
@@ -71,7 +71,7 @@ function paintGolden(now) {
   paintBeanKind(now);
 }
 // The ordinary kind is always the same prize, so you always know what you're chasing.
-const goldenPrize = () => Math.max(100, perSecond() * 120);
+const goldenPrize = () => Math.max(100, perSecond() * (120 + perk("shine") * 30));
 function catchGolden() {
   const [x, y] = goldenAt(performance.now()),
     { kind } = golden,

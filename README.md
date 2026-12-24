@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.24.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.25.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -23,7 +23,8 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Lulu digs** things up now and then. Tap beside her to help: coins, a lost sock, or once a day perhaps a Dream Point.
 - **Tap along** when Meghan sings on live music days. One tap to every beat pays up to ×4, and fast tapping still pays what it always does.
 - **Every day is different**: live music, market day, a visiting puppy, a food critic, a street fair and more, Santa stopping for coffee in December, with the seasons dressing the stand.
-- **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. The first one can be left once the shop is finished; Travel shows what’s still missing. Moving earns Golden Beans for permanent perks.
+- **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. The first one can be left once the shop is finished; Travel shows what’s still missing. Every town after it works the same way, priced for how strong you are when you arrive, so it’s always worth a few hours. Moving earns Golden Beans.
+- **40 bean upgrades** on five shelves that open one after another: perks, a perfect recipe for every machine, things the team gets better at, extras, and three legends that never run out.
 - **Everyone has something to say** when they order, and something else when you tap them. Couples come in together, Meghan sings on live music days, and Eric’s photos collect in an album under Guests.
 - **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it, and some evenings Kade sits with her. The page follows your finger when you swipe home and back, and Lulu comes running after you. Tap the record while Kade is home and they get up and dance. Some evenings are movie nights, with popcorn. Tap the lamp or the ceiling lights and everybody falls asleep.
 - **The apartment** comes next, once all 18 pieces are in. It starts with a bare floor and has 21 pieces of its own, and Keke, Kade and Lulu are there together. The old room stays open for visits.
@@ -34,7 +35,7 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Lulu** runs up to the people she loves for a pat, and hides behind the chalkboard from strangers.
 - **The drink of the month** follows the calendar, from cocoa in January to peppermint in December. It has its own cup and pays a bit extra.
 - **Eric’s photos** take turns in the frame at home, until you tap one you like.
-- **33 regulars**, some with their kids: a handful at the plaza, and more in every town after it, 40 goals, 18 things for Keke’s room, 21 for the apartment, 8 aprons and 4 sweaters for Lulu the dog.
+- **33 regulars**, some with their kids: a handful at the plaza, and more in every town after it, 64 goals, 18 things for Keke’s room, 21 for the apartment, 8 aprons and 4 sweaters for Lulu the dog.
 
 Origin sells at half speed while the app is closed. Progress is saved on the phone. **Settings → Back up save** gives you a code that restores it anywhere.
 
@@ -45,7 +46,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 ## Development
 
 - Serve with `python3 -m http.server 4173 --directory web`.
-- Run all tests with `bash tests/run.sh`. They need Python Playwright, Chromium and Node. Set `CHROMIUM` and `PYTHON` if those aren’t on your path. `LOG=1 node tests/balance.js` prints every milestone of a simulated player.
+- Run all tests with `bash tests/run.sh`. They need Python Playwright, Chromium and Node. Set `CHROMIUM` and `PYTHON` if those aren’t on your path. `LOG=1 node tests/balance.js` prints every milestone of a simulated player, and `node tests/towns.js` plays five kinds of player through the later towns.
 - Build with JDK 17+, Python 3, zip and Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_HOME` and run `bash android/build.sh`. Output is `Keke-Origin-2.apk`.
 - Updates must be signed with the version 2 key. Keep it outside Git and pass it with `KEYSTORE` (and `KS_PASS` if you change the password). Without it, the build makes a throwaway key.
 - For a release, raise versionCode and versionName in the manifest, build with the real key, then run `python3 android/release.py --notes "What changed"` and commit both files in `downloads`. The app looks for them on the main branch.

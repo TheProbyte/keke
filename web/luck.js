@@ -205,7 +205,7 @@ function unearth(kind = lootKind()) {
     befriend(id);
     sfx.fine();
   } else {
-    const won = Math.max(20, perSecond() * 45);
+    const won = Math.max(20, perSecond() * 45 * (1 + perk("lulu") * 0.5));
     gainCash(won);
     coinStream([x, y - 8], "#cash", 6);
     pop("Buried coins! +" + cash(won), 0, 96, "#ffe45e");
@@ -247,12 +247,12 @@ function paintDig(back) {
 // ---- Good friends help out. From three hearts on, one of them now and then does
 // something kind while picking up a cup. One at a time, with a good while in between.
 const powerHearts = 3,
-  powerTime = 30;
+  powerTime = () => 30 + perk("mikayla") * 8;
 // what the chip says, what the page about them says
 const powerKinds = {
-  line: ["Fast line", "The line moves twice as fast for 30 seconds"],
-  sales: ["Sales ×1.2", "All sales ×1.2 for 30 seconds"],
-  taps: ["Taps ×1.5", "Taps and holding pay ×1.5 for 30 seconds"],
+  line: ["Fast line", "The line moves twice as fast for a while"],
+  sales: ["Sales ×1.2", "All sales ×1.2 for a while"],
+  taps: ["Taps ×1.5", "Taps and holding pay ×1.5 for a while"],
   pour: ["Slow pour", "The next pour runs much slower"],
   rush: ["Rush bar +15%", "Fills 15% of the rush bar"],
   bean: ["A bean is close", "The next golden bean comes 40 seconds sooner"],
@@ -305,12 +305,12 @@ function friendHelps(id, now = performance.now()) {
   if (kind === "rush" && (!unlocked("rush") || save.meter > 0.85)) return false;
   if (kind === "pour" && (!unlocked("pour") || spillLeft())) return false;
   if (kind === "bean" && (!unlocked("golden") || golden || nextGolden - now < 45000)) return false;
-  if (kind === "sales" || kind === "taps") boost(kind === "sales" ? "friend" : "cheer", kind === "sales" ? 1.2 : 1.5, powerTime);
+  if (kind === "sales" || kind === "taps") boost(kind === "sales" ? "friend" : "cheer", kind === "sales" ? 1.2 : 1.5, powerTime());
   if (kind === "rush") save.meter = Math.min(1, save.meter + 0.15);
   if (kind === "bean") nextGolden -= 40000;
   let won = 0;
   if (kind === "tip") gainCash((won = Math.max(10, perSecond() * 15)));
-  Object.assign(helper, { id, kind, until: now + (kind === "pour" ? 45 : ["line", "sales", "taps"].includes(kind) ? powerTime : 0) * 1000, next: now + (100 + Math.random() * 45) * 1000 });
+  Object.assign(helper, { id, kind, until: now + (kind === "pour" ? 45 : ["line", "sales", "taps"].includes(kind) ? powerTime() : 0) * 1000, next: now + (100 + Math.random() * 45) * 1000 });
   count("helps");
   if (!panel) pop(nameOf(id) + ": " + (won ? "+" + cash(won) + " tip" : powerKinds[kind][0].toLowerCase()) + "!", 0, 112, "#ffd0da");
   return true;

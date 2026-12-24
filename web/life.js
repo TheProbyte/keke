@@ -17,7 +17,7 @@ const shiftLines = [
 // He's never in two places at once.
 const kadeOut = () => ![...waiting, ...leaving].some((p) => p.id === 3) && specialGuest() !== 3;
 function startShift() {
-  boost("kade", 1.15, shiftLength);
+  boost("kade", 1.15 + perk("kade") * 0.1, shiftLength);
   shiftSeen = performance.now();
   kadeTalks(onDuty("bar").now ? onDuty("bar").now.name + "’s on break. I’ve got this." : "Reporting for duty!");
   persist();

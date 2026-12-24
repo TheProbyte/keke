@@ -115,7 +115,7 @@ function tapsASecond(now = performance.now()) {
 }
 function earningLabel() {
   const pace = tapsASecond() + (steady ? holdPace() : 0);
-  return "+" + cash(tapValue() * tapLift() * (grooving() && !steady ? grooveLift() : 1) * (pace || 1)) + (pace ? " a second" : " per tap");
+  return "+" + cash(tapValue() * tapLift() * (grooving() && !steady ? grooveLift() : 1) * (pace || 1)) + (save.allBeans ? (pace ? "/sec" : "/tap") : pace ? " a second" : " per tap");
 }
 
 // ---- Buttons while a finger is brewing. Browsers only make a click out of a finger
