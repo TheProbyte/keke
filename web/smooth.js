@@ -18,7 +18,7 @@ function restThisFrame(gap) {
     coarse = true;
     resize();
   }
-  const watching = screenPace < 9.5 && performance.now() - lastTouch > 5000 && !slide && !bits.length && !pouring && !latte && !fun;
+  const watching = screenPace < 9.5 && performance.now() - lastTouch > 5000 && !slide && !bits.length && !pouring && !latte && !fun && !steady;
   return (skipped = watching && !skipped);
 }
 for (const kind of ["pointerdown", "pointermove"]) addEventListener(kind, () => (lastTouch = performance.now()), { capture: true, passive: true });
@@ -116,7 +116,17 @@ function endSlide() {
   for (const el of [$("header"), $("#side"), $("footer")]) el.style.opacity = el.style.transform = el.style.willChange = "";
 }
 // A touch catches a page that is still moving.
-function catchSlide(x) {
+// A second finger at the stand means she's tapping, not swiping: the page goes back
+// where it was. Taps count while it does.
+function tapsDuringSlide() {
+  if (slide.from || slide.flipped || (!slide.held && slide.goal)) return false;
+  slide.held = false;
+  slide.v = slide.goal = 0;
+  crowded = performance.now();
+  return true;
+}
+function catchSlide(x, finger) {
+  slide.finger = finger;
   if (slide.flipped) {
     // It already counts as being on the new page; carry on from there.
     slide.x -= slide.way * pageWide();

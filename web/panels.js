@@ -673,7 +673,7 @@ sheets["Dev settings"] = (list) => {
 };
 sheets["How to play"] = (list) => {
   const steps = [
-    ["cup", "Tap to brew", "Every tap earns a little. Five taps fill a cup, and a guest pays extra for it. A better kettle doubles your taps."],
+    ["cup", "Tap to brew", "Every tap earns a little. Five taps fill a cup, and a guest pays extra for it. A better kettle doubles your taps. Or keep a finger down: it brews by itself, slowly at first, and faster with every hold upgrade."],
     ["coin", "Next up", "The big button always shows the smartest thing to buy. It fills as you save. Hold it to buy several in a row."],
     ["Upgrade", "Machines", "They brew on their own, at half speed while the app is closed. Levels 10, 25, 50, 100 and every 50 after double what they earn."],
     ...features.slice(1).map(([id, , art, title, text]) => (unlocked(id) ? [art, title, text] : null)).filter(Boolean),

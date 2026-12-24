@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.20.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.21.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -11,6 +11,7 @@ A portrait pixel-art idle game about Keke and a small coffee pop-up that gets ou
 It starts with a white tent, one guest at a time and nothing to do but tap. New parts arrive one by one, each with a short explanation.
 
 - **Tap** to brew. Every tap pays, tosses a coin in the tip jar and makes one soft sound, which you can change in Settings along with how strong it feels. The box at the top always shows what a tap is worth. Every fifth fills a cup that a guest pays extra for. Tap the lanterns, the puddles, the sign or the sky and they answer too.
+- **Hold** anywhere to keep brewing without tapping. It starts slowly, picks up speed the longer you hold, and six upgrades take it from 1.5 to 10 brews a second. They stay with you in every town.
 - **Next up**, the big button, always shows the smartest thing to buy.
 - **Ten machines** brew on their own. Their earnings double at level 10, 25, 50 and every 50 after that.
 - **Hold to pour** and let go in the green to boost all sales for 25 seconds. Pour again before it ends for a bigger boost, up to ×4, but every cup in a row is harder. Miss, and the boost is gone and the cup needs washing first.
@@ -63,6 +64,6 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `talk.js` | What people say, special notes and Eric’s photo album |
 | `juice.js`, `sound.js`, `sounds.js` | Particles and numbers, effects and music, and the recordings they use |
 | `days.js` | Daily themes and seasons |
-| `pour.js`, `events.js`, `panels.js`, `game.js` | Latte art, orders and events, menus, HUD and main loop |
+| `pour.js`, `events.js`, `fingers.js`, `panels.js`, `game.js` | Latte art, orders and events, menus, HUD and main loop |
 
 Fonts are Pixelify Sans and Nunito from Fontsource. Their licenses are included in `web/`. The songs and sound recordings are all CC0; [SOUNDS.md](SOUNDS.md) lists where each came from.

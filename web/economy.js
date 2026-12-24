@@ -13,6 +13,8 @@ function fresh() {
     allBeans: 0,
     lv: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     kettle: 0,
+    // How fast holding brews. See holdSteps.
+    grip: 0,
     brew: 0,
     timers: Array(10).fill(0),
     recipes: [],
@@ -119,6 +121,7 @@ function revive(text) {
   s.buzz = Math.min(3, Math.max(0, Math.floor(s.buzz)));
   s.tapSound = Math.min(5, Math.max(0, Math.floor(s.tapSound)));
   s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
+  s.grip = Math.min(holdSteps.length - 1, Math.max(0, Math.floor(s.grip)));
   s.brew = Math.max(0, Math.min(tapsPerCup - 1, Math.floor(s.brew)));
   s.intros = s.intros.filter((id) => features.some((f) => f[0] === id));
   s.shop = Math.min(improvements.length, s.shop);
@@ -303,6 +306,7 @@ function collect() {
   return n;
 }
 // A tap pays at once. Every fifth one finishes a cup, which a guest buys.
+const holdRate = () => holdSteps[save.grip][2];
 const tapValue = () => (2 ** save.kettle * lifeMult() + perSecond() * 0.03) * 2 ** perk("fingers") * boostNow();
 function tapBrew() {
   const paid = tapValue();
@@ -410,6 +414,9 @@ function cartUpgrades() {
   if (next && owned(0))
     put("kettle", next[0], "Taps pay ×2", next[1] * machineScale(), () => save.kettle++, () => tapPace() * 2 ** save.kettle * lifeMult());
   if (!owned(0)) return list;
+  const grip = holdSteps[save.grip + 1];
+  if (grip && stat("best") >= 10)
+    put("grip", grip[0], "Holding brews faster: " + holdRate() + " → " + grip[2] + " a second", grip[1] * machineScale(), () => save.grip++, () => ((grip[2] - holdRate()) * 0.5 * tapValue()) / boostNow());
   if (improvements[save.shop] && save.lv[0] >= 5) {
     const [name, cost] = improvements[save.shop];
     put("shop", name, "Renovation " + (save.shop + 1) + " of 12 · all sales +10%", shopPrice(cost), () => {

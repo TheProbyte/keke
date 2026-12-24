@@ -648,6 +648,11 @@ const upgradeModels = {
     for (const [a, b, X, Y] of [[-9, -14, 7, -14], [-9, -14, -6, -2], [-6, -2, 4, -2], [4, -2, 7, -14], [7, -12, 12, -10], [12, -10, 6, -6]]) m.limb(a, b, 0.9, X, Y, 0.9, lit, { gloss: 1 });
     for (const k of [-4, 2]) m.limb(k, -18, 0.8, k + 1, -24, 0.8, "#a9f0e4");
   },
+  // A finger resting in a golden ring
+  grip(m) {
+    for (let i = 0; i < 16; i++) m.ball(Math.cos((i / 16) * tau) * 13, -12 + Math.sin((i / 16) * tau) * 12, 1.8, 1.8, "#ffce65", { gloss: 1 });
+    m.next().slab(-3, -15, 7, 15, "#ffd4b8", { corner: 3, round: 0.9, gloss: 1 }).next().slab(-7, -5, 15, 8, "#ffd4b8", { corner: 3, round: 0.9 }).dot(-1, -14, 3, 3, solid("#fff0e4"));
+  },
   rank: (m) => iconModels.star(m, "#ffc93c"),
   shop1(m) {
     for (let i = 0; i < 22; i++) m.ball(-14 + (i % 11) * 2.8, -12 + Math.sin(i * 2.2) * 2.4 + (((i % 11) - 5) ** 2) * -0.25, 3, 2.6, leafy[i % 3], { tilt: i });

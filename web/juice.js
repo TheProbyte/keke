@@ -176,7 +176,7 @@ function textImage(text, color) {
   return img;
 }
 function paintFx(t) {
-  const busy = bits.length || pouring || latte;
+  const busy = bits.length || pouring || latte || steady;
   if (!busy && !fxDirty) return;
   fxDirty = !!busy;
   const screen = fx.getContext("2d");
@@ -185,6 +185,7 @@ function paintFx(t) {
   if (!busy) return;
   c = fxCtx;
   paintPour(t);
+  paintHold();
   paintBits();
   c = ctx;
   screen.drawImage(fxFrame, slide && !slide.flipped ? Math.round(slide.x * devicePixelRatio) : 0, 0, outputWidth, outputHeight);

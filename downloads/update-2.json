@@ -1,6 +1,6 @@
 {
-  "versionCode": 34,
-  "versionName": "2.20.0",
-  "sha256": "68d4982b9ab761984257db5b60070570c36c8e662a49195684da22edf2d44087",
-  "notes": "Tapping the background is silent now. Every town gives the shop its own wall, mural, window and trees."
+  "versionCode": 35,
+  "versionName": "2.21.0",
+  "sha256": "3fd012f3b22bad9a8af5bffc48316ac97ca22f58ddf19128fb5d9c531ee7e1d7",
+  "notes": "Tap with two fingers without swiping away. Hold to keep brewing, faster with every hold upgrade."
 }

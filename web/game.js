@@ -369,8 +369,8 @@ function hudNow() {
     left = Math.max(...boostKinds.map((k) => (k !== "kade" && k !== "record" && save.boosts[k]?.until) || 0)) - now;
   // What the machines make on their own, and under it what one tap is worth.
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : "");
-  setText($("#cash i"), "+" + cash(tapValue()) + " per tap");
-  $("#cash").classList.toggle("tapping", performance.now() - comboAt < 900);
+  setText($("#cash i"), "+" + cash(tapValue() * (steady ? holdPace() : 1)) + (steady ? " a second" : " per tap"));
+  $("#cash").classList.toggle("tapping", !!steady || performance.now() - comboAt < 900);
   $("#cash").classList.toggle("hot", lift > 1);
   // One chip says what is boosted and for how long.
   // During a rush the bar at the bottom already says it.
@@ -425,39 +425,36 @@ function rollCash(dt) {
 }
 
 // ---- Input
-let touch = null;
 scene.onpointermove = (e) => {
   if (fun) return funMove(...toScene(e.clientX, e.clientY));
-  if (slide?.held) return dragSlide(e.clientX);
-  if (!touch || slide || panel || menu || pouring || latte || !unlocked("home")) return;
-  const dx = e.clientX - touch.x,
-    dy = e.clientY - touch.y;
-  if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  if (slide?.held) return slide.finger === e.pointerId && dragSlide(e.clientX);
+  if (!fingerMove(e) || slide || panel || menu || pouring || latte || !unlocked("home")) return;
   // From here on the page is under the finger.
-  touch = null;
+  fingers.clear();
   beginSlide();
-  catchSlide(e.clientX);
+  catchSlide(e.clientX, e.pointerId);
 };
 scene.onpointerup = (e) => {
+  const f = fingerUp(e);
   if (fun) return funUp();
   if (slide?.held) {
+    if (slide.finger !== e.pointerId) return;
     dragSlide(e.clientX);
     release();
-  } else if (touch && home && !panel) tapRoom(...toScene(touch.x, touch.y));
-  touch = null;
+  } else if (f?.home && home && !panel && !slide) tapRoom(...toScene(f.fromX, f.fromY));
 };
-scene.onpointercancel = () => {
+scene.onpointercancel = (e) => {
+  fingerUp(e);
   if (fun) fun.pull = null;
-  if (slide?.held) release();
-  touch = null;
+  if (slide?.held && slide.finger === e.pointerId) release();
 };
 scene.onpointerdown = (e) => {
   if (menu || (panel && panel !== "Upgrade")) return;
   startAudio();
-  if (e.isPrimary !== false && e.pointerId !== undefined) scene.setPointerCapture?.(e.pointerId);
+  if (e.pointerId !== undefined) scene.setPointerCapture?.(e.pointerId);
   if (fun) return funDown(...toScene(e.clientX, e.clientY));
-  if (slide) return catchSlide(e.clientX);
-  touch = { x: e.clientX, y: e.clientY };
+  if (slide && !tapsDuringSlide()) return slide.held || catchSlide(e.clientX, e.pointerId);
+  fingerDown(e);
   // At home a tap waits for the finger to lift, in case it turns into a swipe.
   if (home) return;
   const [x, y] = toScene(e.clientX, e.clientY);
@@ -515,6 +512,7 @@ function setInsets(top, bottom) {
 
 // ---- Coming and going
 function sleep() {
+  letGo();
   cancelPour();
   earn();
   persist();
@@ -562,6 +560,7 @@ function loop(t) {
   last = t;
   moveBits(dt);
   if (!menu) {
+    keepBrewing(dt);
     updateGuests(t, dt);
     updateGolden(performance.now());
     rollCash(dt);

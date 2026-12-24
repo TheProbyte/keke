@@ -39,7 +39,7 @@ with game(init=CLOCK, plain_day=False) as g:
     for shop in ("save.shop=12;save.open=0", "save.open=1;save.cafe=6"):
         js("(()=>{window.kept=JSON.stringify(save);" + shop + ";save.staff=2;save.lv=Array(10).fill(9);page()})()")
         hits = js("""(()=>{let n=0;for(let y=0;y<330;y+=9)for(let x=-88;x<90;x+=9)if(touchWorld(x,y))n++;
-            [...Array(10).keys()].forEach(upgraded);['shop','staff','kettle','rank','cafe','open','recipe2'].forEach(upgraded);return n})()""")
+            [...Array(10).keys()].forEach(upgraded);['shop','staff','kettle','grip','rank','cafe','open','recipe2'].forEach(upgraded);return n})()""")
         assert hits > 60, hits
         tab.wait_for_timeout(500)
         js("(()=>{save=JSON.parse(kept);bits=[];waved.at=-1e9;openShop();page()})()")
@@ -181,6 +181,61 @@ with game(init=CLOCK, plain_day=False) as g:
     finger("End")
     tab.wait_for_function("!slide")
     assert not js("home")
+    # Two fingers tapping away never pull the page along, and every tap counts.
+    def fingers(kind, *points):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touch" + kind, "touchPoints": [{"x": x, "y": 430, "id": i} for i, x in points]})
+
+    js("comboAt=crowded=-1e9;window.pulled=0;window.begin0=beginSlide;beginSlide=()=>{pulled++;begin0()};0")
+    taps = js("stat('taps')")
+    for i in range(12):
+        fingers("Start", (0, 100))
+        tab.wait_for_timeout(45)
+        fingers("Start", (0, 100), (1, 300))
+        fingers("Move", (0, 106), (1, 292))
+        tab.wait_for_timeout(45)
+        fingers("End", (0, 106))
+        fingers("End")
+    assert js("!slide && !home && pulled===0"), js("[!!slide,home,pulled]")
+    assert js("stat('taps')") - taps == 24, js("stat('taps')") - taps
+    # Sloppy quick taps with one finger stay put as well, and a real swipe still goes over.
+    for i in range(8):
+        drag(200, 240)
+    assert js("!home && pulled===0"), js("pulled")
+    # A page already on the move goes back when a second finger lands.
+    js("comboAt=crowded=-1e9")
+    drag(200, 150, lift=False)
+    assert js("slide.held")
+    fingers("Start", (0, 150), (1, 300))
+    assert js("!slide.held && slide.goal===0")
+    fingers("End")
+    tab.wait_for_function("!slide")
+    assert not js("home")
+    js("beginSlide=begin0;comboAt=crowded=-1e9")
+    # Holding brews: slowly, then faster, faster still with upgrades, and without a sound.
+    js("save.boosts={};save.grip=0;window.heard=0;window.tap0=sfx.tap;sfx.tap=()=>heard++;0")
+    pace = []
+    for grip in (0, 6):
+        js("(g)=>{save.grip=g;comboAt=-1e9}", grip)
+        finger("Start", 200)
+        tab.wait_for_function("!!steady")
+        first = js("holdPace()")
+        a, sounds = js("[stat('taps'),heard]")
+        tab.wait_for_timeout(1500)
+        pace.append(js("stat('taps')") - a)
+        assert js("holdPace()") > first and js("heard") == sounds
+        # A finger that is brewing doesn't pull the page.
+        finger("Move", 320)
+        assert js("!slide && !!steady")
+        finger("End")
+        assert js("!steady")
+        a = js("stat('taps')")
+        tab.wait_for_timeout(250)
+        assert js("stat('taps')") == a
+    assert 1 <= pace[0] <= 3 and pace[1] >= 7, pace
+    js("sfx.tap=tap0;save.grip=2")
+    # What the hand has learned moves along to the next town, and a bad save is mended.
+    assert js("""(()=>{const was=JSON.stringify(save);Object.assign(save,{open:1,run:1e30,trips:1,grip:4});save.stats.best=10;const offer=cartUpgrades().find(u=>u.id==='grip');
+        const left=travel(1)>0&&save.grip===4;offer.buy();const got=save.grip;save=revive(was);return [left,got,revive(JSON.stringify({...save,grip:99})).grip,revive(JSON.stringify({...save,grip:'x'})).grip].join()})()""") == "true,5,6,0"
     # The button goes the same way, and a touch can catch the page as it moves.
     js("goHome(true)")
     tab.wait_for_function("slide && Math.abs(slide.x)>60")

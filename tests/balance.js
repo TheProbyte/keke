@@ -19,7 +19,8 @@ const out = vm.runInContext("(" + function (limit) {
     // Keen for ten minutes, then on and off. This is an eager player: they
     // use every boost and never miss an order.
     const keen = t < 600, active = keen || t % 1800 < 900;
-    if (active) for (let i = 0; i < (keen ? 4 : 2); i++) { count("taps"); tapBrew(); }
+    // Whichever is faster, tapping or holding
+    if (active) for (let i = 0; i < Math.max(keen ? 4 : 2, Math.floor(holdRate())); i++) { count("taps"); tapBrew(); }
     if (active && stat("best") >= 10 && t % 40 === 0) boost("pour", t % 120 ? 1.5 : 2.5, 25);
     if (active && stat("kinds") >= 4 && t % 240 === 0) boost("rush", 3, 20);
     if (active && stat("kinds") >= 5 && t % 260 === 0) gainCash(perSecond() * 120);

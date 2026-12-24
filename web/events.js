@@ -8,27 +8,31 @@ let combo = 0,
 
 const rushPace = () => (today() === "rain" ? 2 : 1);
 // From the third quick tap in a row, every tap is coffee: nobody gets a hello by accident.
-const tappingFast = () => combo > 2 && performance.now() - comboAt < 650;
+const tappingFast = () => !!steady || combo > 2 && performance.now() - comboAt < 650;
 function tapCart(x, y, answered = false) {
   const now = performance.now(),
     gap = now - comboAt;
-  if (gap < 35) return;
   // Only the pitch of the tap climbs; the pay is always the same.
   combo = gap < 1100 ? combo + 1 : 1;
-  comboAt = lastPress = now;
+  comboAt = now;
+  tapSplash(x, y, brewOnce(x, y));
+  // Whoever or whatever was touched may have answered with a sound already.
+  if (!answered) sfx.tap(combo);
+  buzz(tapBuzz);
+}
+// What every brew does, by tap or by holding. True when it filled a cup.
+function brewOnce(x, y) {
+  lastPress = performance.now();
   tapRate(1);
   count("taps");
   if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.005 * rushPace());
   const { cup } = tapBrew();
   tossCoin(x, y);
-  tapSplash(x, y, cup);
   if (cup) {
     steam(dripX(), 150, 2);
     if (!home && !menu && tapRate() < 9) serveCup();
   }
-  // Whoever or whatever was touched may have answered with a sound already.
-  if (!answered) sfx.tap(combo);
-  buzz(tapBuzz);
+  return cup;
 }
 function startRush() {
   if (save.meter < 1 || inRush()) return;
@@ -112,7 +116,7 @@ function finishOrder() {
 // Features join one at a time, with a moment to settle in between.
 function introduce() {
   if (menu || home || panel || pouring || latte || !$("#wipe").hidden) return;
-  if (performance.now() - lastIntro < 45000 || performance.now() - lastCheer < 2200) return;
+  if (steady || performance.now() - lastIntro < 45000 || performance.now() - lastCheer < 2200) return;
   const next = features.find(([id, when]) => !unlocked(id) && when());
   if (!next) return;
   lastIntro = performance.now();
@@ -161,6 +165,7 @@ function coachStep() {
   if (unlocked("rush") && !stat("rushes") && save.meter >= 1 && !inRush()) return ["Rush is ready!", "#rush"];
   if (unlocked("order") && !stat("orders") && save.order.got >= save.order.goal) return ["Tap the card to get paid", "#order"];
   if (unlocked("guests") && !stat("hellos") && greetable()) return ["Tap a guest to say hello", "guest"];
+  if (!stat("holds") && stat("taps") >= 40 && owned(0)) return ["You can hold to brew, too", null];
   return null;
 }
 const greetable = () => waiting.find((p) => !p.walking && !p.greeted);
