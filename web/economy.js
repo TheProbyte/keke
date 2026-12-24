@@ -575,7 +575,7 @@ function claimOrder() {
 let climbShare = 0.948,
   headStart = 1.05;
 // A town reached before prices worked like this keeps the ones it had.
-const oldTown = () => save.trips > 0 && !save.climb;
+const oldTown = () => save.trips > 0 && !save.climb && save.place < 5;
 const oldSteps = () => Math.min(4, save.trips) + Math.max(0, save.trips - 4) * 0.6;
 const townScale = () => (oldTown() ? 18 ** oldSteps() : save.climb || 1);
 const machineScale = () => (oldTown() ? 6 ** oldSteps() : save.climb || 1);

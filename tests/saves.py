@@ -48,6 +48,8 @@ with game(init="""window.clock=1800000000000;Date.now=()=>clock;
         visits:{0:3,99:9},perks:{blend:'<b>'},stock:{Nope:{n:1,v:1}},order:{},apron:4,tapSound:false}));
         return s.cash===0&&s.lv.join()==='5,0,0,0,0,0,0,0,0,0'&&s.place===5&&s.claimed.join()==='0'
         &&!s.visits[99]&&!s.perks.blend&&!s.stock.Nope&&s.order.goal===25&&s.apron===0&&s.tapSound===0&&revive(JSON.stringify({...s,tapSound:true})).tapSound===1&&revive(JSON.stringify({...s,tapSound:99})).tapSound===5&&revive(JSON.stringify({...s,tapSet:1,tapSound:3})).tapSound===1&&revive(JSON.stringify({...s,buzz:false})).buzz===0&&revive(JSON.stringify({...s,buzz:true})).buzz===2&&revive(JSON.stringify({...s,buzz:9})).buzz===3&&!('people' in revive(JSON.stringify({...s,people:{0:{name:'x'}}})))&&revive(JSON.stringify({...s,flowers:{day:"x",kind:-7}})).flowers.kind===3&&revive(JSON.stringify({...s,flowers:null})).flowers.day===0})()""")
+    # Even a damaged save that lands in the last town without its prices still adds up.
+    assert js("(()=>{const kept=JSON.stringify(save);Object.assign(save,{place:5,trips:5,climb:0});const ok=[lifeMult(),perSecond(),cupPrice(0),shopPrice(1e6)].every(Number.isFinite);save=revive(kept);return ok})()")
     js("window.onpagehide=document.onvisibilitychange=null;persist=()=>{};localStorage.setItem(key,'{oops')")
     tab.reload()
     assert js("localStorage.getItem(key+'.broken')==='{oops' && save.dp===7")
