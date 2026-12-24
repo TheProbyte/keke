@@ -329,8 +329,11 @@ const sfx = {
     run([-5, -2, 0, 3, 5, 7, 10], 0.14, 0.36);
   },
 };
+// With the tap sound off, nothing a finger touches makes a noise. What happens because
+// of it, such as a sale or a finished pour, still does.
+const fingerSounds = ["tap", "touch", "pop", "click", "latch", "pet"];
 // Silence is one check, here, for every effect.
-for (const [name, make] of Object.entries(sfx)) sfx[name] = (...args) => (canPlay() ? void make(...args) : undefined);
+for (const [name, make] of Object.entries(sfx)) sfx[name] = (...args) => (canPlay() && (save.tapSound || !fingerSounds.includes(name)) ? void make(...args) : undefined);
 // Coffee running into a cup: the note rises as it fills, like a real one.
 let pourSound;
 function startPourSound() {

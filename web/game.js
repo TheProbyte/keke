@@ -462,7 +462,7 @@ scene.onpointerdown = (e) => {
   let answered = false;
   if (!tappingFast()) {
     if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) answered = petDog() || true;
-    else answered = tapVisitor(x, y) || greet(x, y) || tapShift(x, y) || tapStaff(x, y) || touchWorld(x, y);
+    else answered = tapVisitor(x, y) || greetKid(x, y) || greet(x, y) || tapShift(x, y) || tapStaff(x, y) || touchWorld(x, y);
   }
   tapCart(x, y, answered);
 };

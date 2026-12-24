@@ -284,6 +284,11 @@ sheets.Guests = (list) => {
     grid.append(b);
   });
   list.append(grid);
+  const small = kids.map((kid, i) => [kid, i]).filter(([kid]) => save.visits[kid.of]);
+  if (!small.length) return;
+  const crib = node("", "grid");
+  for (const [kid, i] of small) crib.append(node(kidPicture(i) + "<b>" + kid.name + "</b><small>" + kid.about + "</small>", "card little"));
+  list.append(node("The little ones", "empty"), crib);
 };
 sheets.Photos = (list) => {
   const grid = node("", "album");

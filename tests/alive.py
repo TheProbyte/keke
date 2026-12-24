@@ -21,6 +21,26 @@ with game() as g:
     # Somebody carrying something keeps their hands to themselves.
     js("guest(4,0,250,'idle',0,{seconds:habitEvery(4)*60-4*3.7+.1,holding:'Matcha'})")
 
+    # The newest ones: couples that hold, looks that differ, and a drink of one's own.
+    assert js("Object.entries(couples).every(([a,b])=>couples[b]==a) && ['Gail','Amber'].map(n=>regulars.findIndex(r=>r[0]===n)).every((id,i,l)=>couples[id]===l[1-i])")
+    assert js("theirDrink(32,'Matcha',{})==='Beer' && !hot('Beer')")
+    js("save.decor=10;for(const id of ['santa',32,36,39,23,42])for(const mode of ['walk','happy','idle','order','look'])for(let k=0;k<1;k+=.12)guest(id,0,250,mode,k,{holding:mode==='happy'||mode==='walk'?theirDrink(id,'Matcha',{}):null,treat:treatFor(id),brolly:k>.5?3:0,seconds:k*9});speech(0,200,'Beer')")
+    # Little ones come with a parent, keep up, answer a tap, and never order.
+    assert js("kids.every(k=>regulars[k.of]&&k.says.length>1&&k.about) && lookOf(23).baby")
+    js("""(()=>{waiting.length=leaving.length=0;save.staff=0;[34,33].forEach((id,i)=>waiting.push({id,x:90+i*34,stride:0,readyAt:0,special:'',brolly:0,flowers:0}));window.far=0;
+        for(let i=0;i<260&&!leaving.length;i++){updateGuests(5e6+i*16,.016);queue(performance.now());for(const p of waiting)for(const k of p.kids||[])if(i>120)far=Math.max(far,Math.abs(k.x-p.x))}})()""")
+    assert js("far<30 && [...waiting,...leaving].filter(p=>p.kids).map(p=>p.kids[0].kid.name).sort().join()==='Emry,Harrison'")
+    assert js("(()=>{const p=[...waiting,...leaving].find(p=>p.id===33),k=p.kids[0];return greetKid(k.x,guestY()-8)&&p.kidSaying.text.length>2})()")
+    js("queue(performance.now());showTalk()")
+    # Ezra can't stand still; the others can.
+    assert js("""(()=>{waiting.length=leaving.length=0;const p={id:25,x:16,walking:false},seen=new Set();for(let i=0;i<400;i++){guestClock+=.016;kidsAlong(p,.016);seen.add(Math.round(p.kids[0].x))}return seen.size>20})()""")
+    # Santa: December only, once a day, and he pays in presents.
+    assert js("""(()=>{const R=Date;let day='2026-12-20T12:00';window.Date=class extends R{constructor(...a){super(...(a.length?a:[day]))}static now(){return new R(day).getTime()}};
+        save.santa=0;const dec=santaDue();day='2026-07-20T12:00';const july=santaDue();day='2026-12-20T12:00';const dp=save.dp;santaGift(0);const once=save.dp===dp+1&&!santaDue();window.Date=R;return dec&&!july&&once})()""")
+    # Cindy tips a lot, so she stays away for a while after.
+    assert js("(()=>{save.tipped=0;const due=cindyDue(),had=save.cash;bigTip(0);return due&&save.cash>had&&!cindyDue()&&![...Array(200)].some(()=>nextGuest()===42)})()")
+    js("waiting.length=leaving.length=0")
+
     # Her dad turns up early, and before the town folk.
     assert js("(()=>{const v=save.visits;save.visits={};save.stats.cups=900;const p=guestPool(true);save.visits=v;return p.includes(27)})()")
     # An older save simply hasn't met them yet.

@@ -44,6 +44,8 @@ function fresh() {
     // Mini games: when the next cookies can go in, and the day of the last fetch prize
     oven: 0,
     fetched: 0,
+    tipped: 0,
+    santa: 0,
     wear: [0],
     apron: 0,
     coats: [0],

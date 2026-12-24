@@ -139,7 +139,7 @@ with game(init=CLOCK, plain_day=False) as g:
         js("([x,y])=>tapRoom(x,y)", js("i=>[furnitureSpot[i][0],furnitureSpot[i][1]+furnitureBox[i][1]+furnitureBox[i][3]/2]", i))
         js("paintRoom(performance.now()/1000,.03)")
     # Kade keeps her company, and answers when tapped.
-    js("danceAt=-1e9;kadeSays=null;tapRoom(kadeSeat,seatY(1)-20)")
+    js("danceAt=-1e9;kadeSays=null;tapRoom(kadeSeat(),seatY(1)-20)")
     assert js("cosyLines.includes(kadeSays.text) || kadeSays.text===noteToday()")
     # The page follows the finger. Far enough or fast enough and it goes over; else it springs back.
     js("features.forEach(([id])=>unlockFeature(id));goHome(false)")
@@ -207,7 +207,7 @@ with game(init=CLOCK, plain_day=False) as g:
     # Lights out: a yawn, then everyone sleeps until the lights come back.
     js("setLights(true);kadeHome=true;danceAt=-1e9;kadeSays=null;tapRoom(0,55)")
     assert js("!lampOn && yawning() && !dozing()")
-    js("dimAt-=5000;paintRoom(1,.03);tapRoom(kadeSeat,seatY(1)-20)")
+    js("dimAt-=5000;paintRoom(1,.03);tapRoom(kadeSeat(),seatY(1)-20)")
     assert js("dozing() && (sleepyLines.includes(kadeSays.text) || kadeSays.text===noteToday())")
     js("tapRoom(0,55);paintRoom(1,.03)")
     assert js("lampOn && !dozing()")
@@ -241,6 +241,10 @@ with game(init=CLOCK, plain_day=False) as g:
     js("for(save.tapSound=0;save.tapSound<tapSounds.length;save.tapSound++){tapHeat=0;delete lastPlayed.tap;sfx.tap(3)}save.tapSound=2")
     # The tune moves on by one note at each tap, but never rattles.
     assert js("(()=>{tapHeat=0;delete lastPlayed.tap;const a=tapNote;for(let i=0;i<20;i++)sfx.tap(i);return tapNote-a})()") == 1
+    # Off is off: nothing a finger touches makes a sound, wherever it lands.
+    assert js("""(()=>{const made=[],real=play,ring=voice,air=hiss;play=(n)=>{made.push(n)};voice=()=>{made.push('voice');return audio.createGain()};hiss=()=>{made.push('hiss')};
+        const poke=()=>{Object.keys(lastPlayed).forEach(k=>delete lastPlayed[k]);for(const n of fingerSounds)sfx[n](n==='touch'?'knock':3)};
+        save.tapSound=0;poke();const off=made.length;save.tapSound=1;poke();play=real;voice=ring;hiss=air;return off===0&&made.length>4})()""")
     # Whichever sound is chosen, a tap makes that one and nothing else, on a full cup too.
     assert js("""(()=>{const made=[],real=play,ring=voice;save.tapSound=0;openShop();play=(n)=>{made.push(n)};voice=()=>{made.push('voice');return audio.createGain()};
         for(let i=0;i<12;i++){comboAt=0;tapHeat=0;lastPlayed.tap=-1e9;tapCart(0,150)}sale({paid:5},16);const quiet=made.length;save.tapSound=1;comboAt=0;tapHeat=0;delete lastPlayed.tap;tapCart(0,150);

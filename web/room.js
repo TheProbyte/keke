@@ -481,9 +481,12 @@ function comeHome() {
     sleptOn = night;
   } else if (!night) setLights(true);
 }
-const seatY = (sit) => (seated() ? (sit === 2 ? 231 : 235) : 260);
-const kekeSeat = () => (kadeHome ? -11 : 3);
-const kadeSeat = 17;
+// Where someone's middle is when they sit. The green couch in the flat stands on the
+// floor and is deep: they sit back in it, knees over the edge and feet on the rug.
+const seatY = (sit) => (!seated() ? 260 : atFlat() ? (sit === 2 ? 248 : 253) : sit === 2 ? 231 : 235);
+const kekeSeat = () => (atFlat() && seated() ? -21 : kadeHome ? -11 : 3);
+const kadeSeat = () => (atFlat() && seated() ? 7 : 17);
+const betweenThem = () => (kekeSeat() + kadeSeat()) / 2;
 const cosyLines = ["Best seat in the house.", "Movie or nap? Or both?", "Lulu took my spot again.", "Juice? I got you the good one.", "I’ll get the lights. In a minute.", "How was the stand today?", "Can we keep the avocado?", "You make the best coffee, you know."];
 let cosyNext = Math.floor(Math.random() * cosyLines.length);
 const pickOne = (list) => list[cosyNext++ % list.length];
@@ -492,8 +495,12 @@ function sitter(id, look, pose, x, blink) {
   if (!seated()) pose.sit = 2;
   if (blink && pose.eyes === "open") pose.eyes = "shut";
   // Where the cushion gives under them
-  oval(x, seated() ? 228 : y - 1, 12, seated() ? 2 : 3, "#1c141c66");
-  litBy(x, () => stamp(id + pose.sit, x, y, [-28, -58, 56, 66], (m) => {
+  if (atFlat() && seated()) {
+    if (pose.sit === 1) for (const foot of ["footL", "footR"]) pose[foot] = [pose[foot][0] * 1.1, pose[foot][1] + 5, 0];
+    pose.deep = true;
+    sunkIn(x, pose.sit);
+  } else oval(x, seated() ? 228 : y - 1, 12, seated() ? 2 : 3, "#1c141c66");
+  litBy(x, () => stamp(id + pose.sit, x, y, [-28, -58, 56, 70], (m) => {
     pose.after = (n, p, by) => {
       if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, id[1] === "a" ? "#6f9fc0" : "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
       if (pose.juice) juiceBox(n, p.handR[0], p.handR[1] + by + 1);
@@ -544,7 +551,7 @@ function paintRoom(s, dt) {
     c.restore();
   }
   if (lit) {
-    const [x, y] = flat ? [77, 252] : furnitureSpot[0];
+    const [x, y] = flat ? [75, 258] : furnitureSpot[0];
     if (!flat) glow(x, y - 78, 30, "#ffe9a866");
     for (let i = 0; i < 5; i++) {
       const k = (s * 0.05 + i / 5) % 1;
@@ -577,21 +584,21 @@ function paintRoom(s, dt) {
     // They're up; see below.
   } else if (film) {
     const frame3 = [f > 3, (s % 5 < 1.1) + "" + (s % 2.5 > 1.2), s % 31 < 0.9, f % 2].join();
-    sitter(["kadesit", "film", frame3, (s + 2.4) % 5 < 1.1].join(), { ...lookOf(3), offDuty: true }, moviePose(true, f, s), kadeSeat, s % 5.1 < 0.14);
+    sitter(["kadesit", "film", frame3, (s + 2.4) % 5 < 1.1].join(), { ...lookOf(3), offDuty: true }, moviePose(true, f, s), kadeSeat(), s % 5.1 < 0.14);
     sitter(["kekesit", save.apron, "film", frame3].join(), { ...kekeLook(), offDuty: true }, moviePose(false, f, s), kekeSeat(), blink);
-    popcorn(3, seatY(1) - 5);
+    popcorn(Math.round(betweenThem()), seatY(1) - 5);
   } else if (kadeHome) {
     const his = dim || (now - kadeWave < 1500 ? "wave" : beat % 4 === 2 ? "lean" : sipping(["look", "mug", "laugh", "sip", "look"][beat % 5], 2));
-    sitter(["kadesit", his, f, dim && stirred, s % 5.1 < 0.14].join(), { ...lookOf(3), offDuty: true }, dim ? (dim === "yawn" ? yawnPose((f + 4) % 8) : sleepPose(-1, f, stirred)) : kadePose(his, f), kadeSeat, !dim && s % 5.1 < 0.14);
+    sitter(["kadesit", his, f, dim && stirred, s % 5.1 < 0.14].join(), { ...lookOf(3), offDuty: true }, dim ? (dim === "yawn" ? yawnPose((f + 4) % 8) : sleepPose(-1, f, stirred)) : kadePose(his, f), kadeSeat(), !dim && s % 5.1 < 0.14);
   }
   if (!film && !dancing()) sitter(["kekesit", save.apron, act, f, blink, dim && stirred, kadeHome].join(), { ...kekeLook(), offDuty: true }, dim ? (dim === "yawn" ? yawnPose(f) : sleepPose(kadeHome ? 1 : -0.6, f, false)) : sitPose(act, f), kekeSeat(), !dim && blink);
   if (dim) blanket(s);
   if (dim === "sleep") {
     snores(s, kekeSeat() - 8, seatY(2) - 44, 0);
-    if (kadeHome && !stirred) snores(s, kadeSeat + 5, seatY(2) - 42, 0.5);
+    if (kadeHome && !stirred) snores(s, kadeSeat() + 5, seatY(2) - 42, 0.5);
   }
-  if (kadeHome && !dim && !film && !dancing() && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(5, 184, 1);
-  if (kadeSays?.until > now) dancing() ? talkBubble(danceSpot()[0] + 8, danceSpot()[1] - 58, kadeSays.text) : talkBubble(kadeSeat, 178, kadeSays.text);
+  if (kadeHome && !dim && !film && !dancing() && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(betweenThem() + 1, seatY(1) - 51, 1);
+  if (kadeSays?.until > now) dancing() ? talkBubble(danceSpot()[0] + 8, danceSpot()[1] - 58, kadeSays.text) : talkBubble(kadeSeat(), seatY(1) - 57, kadeSays.text);
   // Lulu curls up beside her.
   lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
   if (running(roomDog(), dt)) dog(chase.x, chase.y, s, lulu.face, "walk", lulu.stride);
@@ -651,7 +658,7 @@ function ceilingFan(dt, now) {
     m.dot(-3, 19, 1, 5, solid("#c9b98a")).dot(4, 19, 1, 4, solid("#c9b98a"));
   });
 }
-const roomDog = () => atFlat() ? (seated() ? [44, couchY - 2] : [44, 262]) : (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
+const roomDog = () => atFlat() ? (seated() ? [35, 246] : [44, 262]) : (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
 // What a tap does. Every piece answers with a hop and its own sound.
 function tapRoom(x, y) {
   const now = performance.now(),
@@ -669,8 +676,8 @@ function tapRoom(x, y) {
     return;
   }
   const top = seatY(1) - 46;
-  if (watching() && Math.abs(x - 3) < 20 && y > top && y < top + 60) tossPopcorn(3, seatY(1) - 14);
-  if (!dancing() && kadeHome && Math.abs(x - kadeSeat) < 12 && y > top && y < top + 60) {
+  if (watching() && Math.abs(x - betweenThem()) < 20 && y > top && y < top + 60) tossPopcorn(Math.round(betweenThem()), seatY(1) - 14);
+  if (!dancing() && kadeHome && Math.abs(x - kadeSeat()) < 12 && y > top && y < top + 60) {
     kadeWave = stirAt = now;
     const text = noteToday() || pickOne(dozing() ? sleepyLines : watching() ? movieLines : cosyLines);
     if (!(kadeSays?.until > now + 400)) kadeSays = { text, until: now + readingTime(text) + 600 };

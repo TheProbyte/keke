@@ -254,7 +254,7 @@ const special = () => (settled() ? monthly[new Date().getMonth()] : null);
 const monthlyNamed = (name) => monthly.find((m) => m[0] === name);
 const specialOut = () => !!special() && unlocked("guests");
 // A few guests in the line come for it. It's on top of what they'd pay anyway.
-const wantsSpecial = (id) => specialOut() && id !== 1 && id !== "critic" && Math.random() < (stat("specials") ? 0.22 : 0.6);
+const wantsSpecial = (id) => specialOut() && id !== 1 && id !== 32 && id !== "critic" && id !== "santa" && Math.random() < (stat("specials") ? 0.22 : 0.6);
 function topping(m, kind, color, x, y, big) {
   const s = big ? 1.6 : 1;
   if (kind === "cream") m.next().ball(x, y, 3.4 * s, 1.8 * s, "#fffaf0").ball(x + 0.4, y - 1.8 * s, 2 * s, 1.5 * s, "#fffaf0").dot(x - 2 * s, y - s, 1, 1, solid("#a8683f")).dot(x + s, y, 1, 1, solid("#a8683f"));

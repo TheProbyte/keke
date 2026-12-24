@@ -82,6 +82,8 @@ public class Cart extends Activity {
         });
         // A long hold is part of the game. Only text boxes keep Android's own long press.
         game.setHapticFeedbackEnabled(false);
+        // Android clicks by itself when something on a page is touched. The game has its own sounds.
+        game.setSoundEffectsEnabled(false);
         game.setOnLongClickListener(view -> game == null
                 || game.getHitTestResult().getType() != WebView.HitTestResult.EDIT_TEXT_TYPE);
         game.getSettings().setMediaPlaybackRequiresUserGesture(false);

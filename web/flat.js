@@ -49,27 +49,43 @@ const daisy = (m, x, y, size, color, heart = "#f0c04a") => {
 };
 // name, cost, note for the shop list, box, spot, model
 const flatPieces = [
-  ["Green velvet couch", 2, "Big enough for all three", [-80, -58, 164, 63], [-12, 244], (m) => {
-    for (const x of [-60, 58]) m.slab(x, -4, 4, 4, "#3a2f2a");
-    // Back cushions, a little lower at the sides
-    for (const [x, y, w] of [[-75, -48, 46], [31, -48, 40]]) m.next().slab(x, y, w, 30, velvet, { corner: 5, round: 0.6, gloss: 1 });
-    m.next().slab(-30, -54, 62, 36, velvet, { corner: 5, round: 0.6, gloss: 1 });
-    for (const [x, y] of [[-52, -40], [0, -44], [51, -40]]) m.dot(x, y, 1, 17, ramp(velvet)[2]).dot(x + 1, y + 1, 1, 14, ramp(velvet)[4]);
-    for (const [x, y, w] of [[-66, -45, 9], [-20, -51, 12], [12, -50, 9], [40, -45, 8]]) m.dot(x, y, w, 1, ramp(velvet)[4]);
-    // Seats and the long base
-    for (const x of [-75, -24, 25]) m.next().slab(x, -25, x < 0 && x > -70 ? 49 : x < 0 ? 51 : 46, 12, shade(velvet, 4), { corner: 3, round: 0.7, gloss: 1 });
-    m.next().slab(-75, -14, 147, 11, velvet, { corner: 2, round: 0.5 }).dot(-73, -13, 143, 1, ramp(velvet)[1]);
-    // Rolled arm
-    m.next().ball(74, -24, 6, 7, velvet, { gloss: 1 }).slab(69, -23, 11, 20, velvet, { corner: 2, round: 0.7 }).next().ball(74, -24, 3, 3.6, shade(velvet, 2));
+  ["Green velvet couch", 2, "Big enough for all three", [-84, -64, 169, 67], [-12, 263], (m) => {
+    const lit = shade(velvet, 4), low = ramp(velvet)[1];
+    for (const x of [-70, -4, 66]) m.slab(x, -4, 4, 4, "#3a2f2a");
+    // Three soft back cushions, the middle one a little higher
+    for (const [x, y, w] of [[-68, -56, 45], [23, -56, 45], [-23, -60, 46]]) {
+      m.next().slab(x, y, w, 36, velvet, { corner: 6, round: 0.8, gloss: 1 });
+      // Tufts: a button, and the folds that run from it
+      for (const k of [0.3, 0.7]) {
+        const bx = Math.round(x + w * k), byy = y + 14;
+        m.dot(bx, byy, 2, 2, low).dot(bx, byy - 1, 1, 1, ramp(velvet)[4]);
+        for (let i = 1; i < 6; i++) m.dot(bx - i, byy - i, 1, 1, ramp(velvet)[2]).dot(bx + 1 + i, byy - i, 1, 1, ramp(velvet)[2]).dot(bx - i, byy + 1 + i, 1, 1, ramp(velvet)[2]).dot(bx + 1 + i, byy + 1 + i, 1, 1, ramp(velvet)[2]);
+      }
+    }
+    // The shade where the back meets the seat
+    m.next().slab(-68, -30, 137, 5, shade(velvet, 1), { corner: 0, round: 0 });
+    // Deep seats seen from a little above: a light top, and a rounded front below it
+    for (const [x, w] of [[-68, 45], [-23, 46], [23, 45]]) {
+      m.next().slab(x, -27, w, 11, lit, { corner: 2, round: 0.25 });
+      m.next().slab(x, -18, w, 9, velvet, { corner: 3, round: 0.9 }).dot(x + 2, -18, w - 4, 1, ramp(lit)[4]);
+      for (let i = 0; i < 26; i++) m.dot(x + 3 + ((i * 17) % (w - 7)), -26 + ((i * 5) % 7), 3, 1, ramp(lit)[i % 3 ? 2 : 4]);
+    }
+    m.next().slab(-72, -10, 145, 7, shade(velvet, 2), { corner: 1, round: 0.5 }).dot(-71, -10, 143, 1, low);
+    // Rolled arms, in front of it all
+    for (const k of [-1, 1]) {
+      const x = k * 73;
+      m.next().slab(x - 6, -31, 13, 28, velvet, { corner: 3, round: 0.9 }).next().ball(x, -31, 7.4, 6.4, velvet, { gloss: 1 }).next().ball(x, -31, 4, 3.4, shade(velvet, 2)).dot(x, -31, 1, 1, ramp(velvet)[4]);
+      for (let i = 0; i < 5; i++) m.dot(x - 3 + i * 2, -23, 1, 17 - (i % 2) * 4, ramp(velvet)[2]);
+    }
   }],
-  ["Pillow family", 2, "Two pale ones, two green ones", [-68, -24, 138, 26], [-12, 222], (m) => {
-    for (const [x, w, tone, tilt] of [[-58, 17, "#ddd2c8", -0.14], [-41, 15, "#4f6133", 0.12], [47, 13, "#4f6133", -0.1], [60, 17, "#ddd2c8", 0.14]]) {
-      m.next().slab(x - w / 2, -18, w, 17, tone, { corner: 3, round: 0.9, gloss: 1 });
-      if (w > 15) for (let i = 0; i < 16; i++) m.dot(x - 6 + ((i * 7) % 13), -15 + ((i * 5) % 11), 2, 1, solid(i % 3 ? "#c8b8b0" : "#f0e9e2"));
+  ["Pillow family", 2, "Two pale ones, two green ones", [-68, -24, 128, 26], [-12, 238], (m) => {
+    for (const [x, w, tone] of [[-57, 17, "#ddd2c8"], [-41, 15, "#4f6133"], [36, 13, "#4f6133"], [50, 17, "#ddd2c8"]]) {
+      m.next().slab(x - w / 2, -18, w, 18, tone, { corner: 3, round: 0.9, gloss: 1 });
+      if (w > 15) for (let i = 0; i < 16; i++) m.dot(x - 6 + ((i * 7) % 13), -15 + ((i * 5) % 12), 2, 1, solid(i % 3 ? "#c8b8b0" : "#f0e9e2"));
       else m.dot(x - 4, -13, 7, 1, ramp(tone)[4]).dot(x - 2, -9, 6, 1, ramp(tone)[2]);
     }
   }],
-  ["Mushroom pillow", 3, "Red one, mustard one. Lulu’s rival", [-16, -30, 34, 35], [34, 229], (m) => {
+  ["Mushroom pillow", 3, "Red one, mustard one. Lulu’s rival", [-16, -30, 34, 35], [33, 240], (m) => {
     m.limb(5, -2, 3.6, 4, -14, 3, "#efe6d6").next().ball(4, -17, 11, 9, "#c23a34", { floor: -14, gloss: 1 });
     for (const [x, y] of [[-3, -19], [1, -24], [6, -21], [11, -18], [-1, -16], [5, -17]]) m.dot(x, y, 2, 1, solid("#fff4e2"));
     m.next().limb(-4, -1, 3, -4, -9, 2.6, "#e4d8c4").next().ball(-5, -11, 7.4, 6, "#c9932c", { floor: -9, gloss: 1 });
@@ -94,8 +110,14 @@ const flatPieces = [
   }],
   ["Forest painting", 4, "Dark, old and a bit mysterious", [-20, -17, 41, 34], [-31, 134], (m) => {
     framed3(m, -18, -15, 37, 30, "#54332a", "#2f2d26");
-    scenery(m, -16, -13, 33, [[11, ["#8a7a70", "#a08a7c", "#75685f", "#b39a86"]], [8, ["#2c3326", "#38402c", "#23291f", "#454c33"]], [7, ["#3a3a28", "#2b2d22", "#6e5a3c", "#8b7048"]]]);
-    for (const x of [-10, -5, 9]) m.dot(x, -9, 1, 13, solid("#231f1a")).dot(x - 2, -10, 5, 4, solid("#2c3326")).dot(x - 3, -7, 7, 3, solid("#343c2a"));
+    // Evening light behind a dark wood, and a path that leads in
+    scenery(m, -16, -13, 33, [[5, ["#b39a86", "#a88f7c"]], [6, ["#cdae88", "#c0a07e"]], [7, ["#4c5438", "#434b33"]], [8, ["#38402c", "#30382a"]]]);
+    for (const [x, h] of [[-14, 14], [-10, 18], [-6, 12], [8, 13], [11, 19], [15, 15]]) for (let j = 0; j < h; j++) {
+      const w = Math.floor((j / h) * 3.4 + (j % 3 === 2 ? 1 : 0));
+      m.dot(Math.max(-16, x - w), 5 - h + j, Math.min(16, x + w) - Math.max(-16, x - w) + 1, 1, solid(j % 3 ? "#28301f" : "#354028"));
+    }
+    for (let j = 0; j < 8; j++) m.dot(Math.round(1 + Math.sin(j * 0.7) * 2 - j * 0.4), 5 + j, 2 + Math.round(j * 0.7), 1, solid(j % 2 ? "#a8875a" : "#8f7049"));
+    m.dot(1, -4, 3, 3, solid("#f3dba8"));
     for (let x = -18; x < 19; x += 2) m.dot(x, -15, 1, 1, solid("#c9985a")).dot(x, 14, 1, 1, solid("#c9985a"));
   }],
   ["River painting", 4, "Autumn on the far bank", [-16, -17, 33, 34], [6, 135], (m) => {
@@ -168,30 +190,40 @@ const flatPieces = [
     framed3(m, 12, 51, 13, 12, "#f6f3ec", "#b9c9d6");
     m.dot(14, 57, 9, 3, solid("#8fa4b4")).dot(16, 56, 4, 1, solid("#8fa4b4"));
   }],
-  ["Lamp and candles", 3, "Warm light, flowers in the wax. Tap it", [-16, -88, 33, 91], [74, 252], (m) => {
+  ["Lamp and candles", 3, "Warm light, flowers in the wax. Tap it", [-16, -88, 33, 91], [75, 258], (m) => {
     for (const x of [-11, 9]) m.slab(x, -34, 2, 34, walnut);
     m.next().slab(-13, -38, 27, 5, walnut, { corner: 1, gloss: 1 });
     // Green glass, a white drum
     m.next().ball(-1, -43, 4, 5, "#8fae84", { gloss: 1 }).ball(-1, -50, 2.6, 3, "#a9c49c", { gloss: 1 }).limb(-1, -52, 0.8, -1, -60, 0.8, "#c9a86a");
     m.next();
     for (let i = 0; i < 18; i++) m.slab(-10 - i * 0.08, -76 + i, 19 + i * 0.16, 1, "#f3ece0", { corner: 0, round: 0.7, level: i < 1 || i > 16 ? 2 : 3 });
-    m.next().dot(-1, -78, 1, 2, solid("#c9a86a"));
+    for (let i = -8; i < 9; i += 3) m.dot(i, -75, 1, 16, solid("#e6dbc8"));
+    m.dot(-10, -60, 21, 1, solid("#d9c9ae")).next().dot(-1, -78, 1, 2, solid("#c9a86a"));
     for (const x of [8, 12]) {
       m.next().slab(x - 1, -42, 4, 4, "#7fae90", { gloss: 1 }).next().limb(x + 0.5, -43, 0.9, x + 0.5, -55, 0.7, "#fff3d8");
       for (let i = 0; i < 4; i++) m.dot(x + (i % 2), -45 - i * 3, 1, 1, solid(["#e8a83a", "#d9743a"][i % 2]));
     }
   }],
-  ["Fluffy white rug", 3, "Lulu approves", [-72, -20, 145, 41], [-4, 284], (m) => {
-    m.ball(0, 0, 69, 17, "#efe8dc", { soft: 1 });
-    for (let i = 0; i < 190; i++) {
-      const a = i * 2.4, d = Math.sqrt(i / 190);
-      m.dot(Math.round(Math.cos(a) * d * 65), Math.round(Math.sin(a) * d * 15), 2, 1, solid(i % 3 ? "#fffaf0" : "#d6cbbb"));
+  ["Fluffy white rug", 3, "Lulu approves", [-76, -20, 153, 42], [-4, 283], (m) => {
+    // Long wool: rows of tufts that overlap, light on top and shaded at their feet
+    m.ball(0, 1, 73, 19, "#e6ddcf", { soft: 0.4 });
+    for (let j = -16; j < 18; j += 2) {
+      const half = 70 * Math.sqrt(Math.max(0, 1 - (j / 18) ** 2));
+      for (let x = -half + ((j & 2) ? 2 : 0); x < half; x += 4) {
+        const n = noise(x * 0.21 + 40, j * 0.4 + 7), X = Math.round(x + n * 2);
+        m.dot(X, j, 3, 2, solid(n > 0.5 ? "#fffaf0" : n > 0.34 ? "#f7f1e6" : "#efe7da"));
+        if ((x * 7 + j * 3) % 5 < 1.6) m.dot(X + 1, j + 2, 2, 1, solid("#d9cebd"));
+      }
+      // Loose ends round the rim
+      for (const k of [-1, 1]) m.dot(Math.round(k * (half + 1 + ((j * 7) & 1))), j, 2, 1, solid(j > 6 ? "#d8ccba" : "#f3ebde"));
     }
   }],
   ["Coffee table", 5, "Dark oak, jars and sunflowers", [-32, -40, 65, 43], [-4, 312], (m) => {
     for (const [a, b] of [[-19, -23], [18, 22]]) m.limb(a, -13, 1.6, b, 0, 1.3, "#4a2e24");
     m.next().slab(-20, -7, 41, 3, "#54352a", { corner: 1 });
-    m.next().ball(0, -13, 30, 5.4, "#6a4433", { gloss: 1 }).next().ball(0, -15, 29, 4.4, "#805440", { gloss: 1 });
+    m.next().ball(0, -13, 30, 5.4, "#6a4433", { gloss: 1 }).next().ball(0, -15, 29, 4.4, "#8a5c46", { gloss: 1 });
+    // Grain follows the oval
+    for (const [k, tone] of [[0.82, "#9c6c53"], [0.6, "#764b39"], [0.4, "#9c6c53"]]) for (let i = 0; i < 60; i++) if (i % 5) m.dot(Math.round(Math.cos((i / 60) * tau) * 27 * k), Math.round(-15 + Math.sin((i / 60) * tau) * 3.8 * k), 1, 1, solid(tone));
     m.next().slab(-19, -23, 7, 8, "#cfe3e0", { corner: 1, gloss: 1 }).dot(-18, -19, 5, 3, solid("#c9a06a")).next().slab(-10, -21, 5, 6, "#cfe3e0", { corner: 1, gloss: 1 }).dot(-9, -18, 3, 2, solid("#8a4f38"));
     m.next().slab(3, -24, 11, 9, "#cbb08a", { corner: 2, round: 0.9 }).dot(3, -20, 11, 1, solid("#a58860"));
     for (const [x, y] of [[2, -29], [9, -33], [15, -28]]) m.next().limb(8, -24, 0.6, x, y, 0.6, "#5b8a4a"), daisy(m, x, y, 2.8, "#f2b92e", "#5a3626");
@@ -213,10 +245,15 @@ const flatPieces = [
     m.next().slab(-16, -20, 33, 3, "#a97b45", { corner: 1, gloss: 1 });
   }],
   ["Trailing vines", 2, "They’ve claimed both corners", [-94, -4, 188, 62], [0, 66], (m) => {
-    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+    // Heart-shaped leaves on thin stems, smaller towards the tip
+    for (const s of [-1, 1]) for (let k = 3; k >= 0; k--) {
+      const x0 = s * (89 - k * 7), long = [50, 34, 23, 13][k], at = (y) => x0 + Math.sin(y * 0.16 + k * 2) * 2.6;
       m.next();
-      const x0 = s * (89 - k * 6), long = [46, 30, 20, 11][k];
-      for (let i = 0; i < long / 3.4; i++) m.ball(x0 + Math.sin(i * 1.3 + k * 2) * 2.2, i * 3.4, 2.6, 2, ["#3f6f42", "#568a4c", "#77a95a"][(i + k) % 3], { tilt: i });
+      for (let y = 0; y < long; y++) m.dot(Math.round(at(y)), y - 2, 1, 1, solid("#4a6a3a"));
+      for (let y = 0, i = 0; y < long; y += 4.4, i++) {
+        const way = (i + k) % 2 ? 1 : -1, size = 3.1 - (y / long) * 1.2, x = at(y) + way * 2.4, tone = ["#3f6f42", "#568a4c", "#6b9d54"][(i * 2 + k) % 3];
+        m.next().ball(x - 1.2, y, size * 0.72, size * 0.72, tone).ball(x + 1.2, y, size * 0.72, size * 0.72, tone).limb(x, y + 0.6, size * 0.8, x + way * 0.8, y + size * 1.3, 0.4, tone).dot(Math.round(x), Math.round(y), 1, Math.round(size), ramp(tone)[4]);
+      }
     }
   }],
 ];
@@ -230,7 +267,7 @@ const flatHome = {
   spot: flatPieces.map((p) => p[4]),
   order: flatOrder,
   hung: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
-  heavy: [15, 17, 18, 19],
+  heavy: [0, 15, 17, 18, 19],
   kind: { 1: ["squash", 0.14], 2: ["squash", 0.16], 3: ["swing", 2], 4: ["swing", 4], 5: ["swing", 4], 6: ["swing", 2], 7: ["swing", 2], 8: ["swing", 2], 9: ["swing", 4], 10: ["swing", 3], 11: ["swing", 2], 12: ["swing", 1.4], 13: ["swing", 2], 14: ["swing", 2], 15: ["rattle", 1], 17: ["rattle", 1], 18: ["rattle", 1], 19: ["squash", 0.1], 20: ["swing", 4] },
 };
 const flatPicture = (i) => picture("flat" + i, flatPieces[i][3], flatPieces[i][5]);
@@ -239,28 +276,43 @@ function* paintFlat() {
   const L = Math.ceil(W / 2),
     low = 250,
     corner = 55;
-  yield* mottled(-L, roomTop, corner, low, ["#ddd7ca", "#e3ded1", "#e8e3d7", "#eee9de"], 12, 7, 0.6);
-  yield* mottled(corner, roomTop, L + 1, low, ["#cfc8b8", "#d5cebf", "#dbd5c7", "#e0dbce"], 12, 7, 0.6);
-  for (let i = 0; i < 300; i++) {
-    const x = rand() * W - L, y = roomTop + 3 + rand() * (low - roomTop - 12), n = 2 + rand() * 3;
-    r(x, y, n, 1, "#fffdf660");
-    r(x, y + 1, n, 1, "#b3a99626");
+  // Smooth plaster: broad soft clouds, and here and there the stroke of a trowel
+  yield* mottled(-L, roomTop, corner, low, ["#e2dcd0", "#e7e1d6", "#ebe6dc"], 34, 26, 0.16);
+  yield* mottled(corner, roomTop, L + 1, low, ["#d3ccbd", "#d8d2c4", "#ddd7ca"], 34, 26, 0.16);
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * W - L, y = roomTop + 8 + rand() * (low - roomTop - 24), n = 4 + rand() * 7, up = rand() > 0.5 ? 1 : -1;
+    for (let k = 0; k < n; k++) r(x + k, y + Math.round((k / n) * 2 * up), 1, 1, "#fffdf6" + (k > 1 && k < n - 2 ? "70" : "38")), r(x + k, y + 1 + Math.round((k / n) * 2 * up), 1, 1, "#b3a99622");
   }
+  // Corners hold a little shade
+  for (let i = 0; i < 16; i++) r(-L, low - 10 - i, W + 2, 1, "#6a5a4a" + hex2(20 - i * 1.2));
   r(corner, roomTop, 1, low - roomTop, "#b5ab98");
-  for (let i = 0; i < 8; i++) r(corner + 1 + i, roomTop, 1, low - roomTop, "#6a5a4a" + hex2(34 - i * 4));
-  yield* mottled(-L, 0, L + 1, roomTop, ["#cfcbc4", "#d6d2cb", "#dcd9d2"], 26, 9);
+  for (let i = 0; i < 12; i++) r(corner + 1 + i, roomTop, 1, low - roomTop, "#6a5a4a" + hex2(36 - i * 3)), r(corner - 1 - i, roomTop, 1, low - roomTop, "#6a5a4a" + hex2(Math.max(0, 14 - i * 2)));
+  yield* mottled(-L, 0, L + 1, roomTop, ["#d2cec7", "#d7d3cc", "#dbd8d1"], 40, 18, 0.1);
   for (let y = 0; y < roomTop; y++) r(-L, y, W + 2, 1, "#5a5560" + hex2((1 - y / roomTop) * 70));
-  r(-L, roomTop, W + 2, 1, "#a9a294");
-  for (let i = 0; i < 7; i++) r(-L, roomTop + 1 + i, W + 2, 1, "#5a4c3c" + hex2(34 - i * 5));
+  // Crown moulding
+  r(-L, roomTop - 4, W + 2, 4, "#f1ede4");
+  r(-L, roomTop - 4, W + 2, 1, "#fffdf6");
+  r(-L, roomTop - 1, W + 2, 1, "#c4bcad");
+  for (let i = 0; i < 9; i++) r(-L, roomTop + i, W + 2, 1, "#5a4c3c" + hex2(40 - i * 5));
   // Boards, each its own piece
   let y = low, h = 7;
   for (let k = 0; y < H; k++) {
     for (let x = -L - ((k * 61) % 96); x < L; x += 96) {
-      const t = rand(), tone = ["#5f4336", "#68493a", "#714f3f", "#7a5745"][Math.floor(t * 4)];
+      const t = rand(), tone = ["#64473a", "#6a4b3d", "#704f40", "#765444"][Math.floor(t * 4)];
       r(x, y, 95, h, tone);
       r(x, y, 95, 1, shade(tone, 4));
       r(x + 95, y, 1, h, "#46312a");
-      for (let i = 0; i < 7; i++) r(x + 3 + rand() * 70, y + 2 + rand() * Math.max(1, h - 4), 8 + rand() * 12, 1, shade(tone, 2));
+      // Long, quiet grain, and now and then a knot
+      for (let i = 0; i < 2 + h / 5; i++) {
+        const gx = x + 3 + rand() * 60, gy = y + 2 + Math.floor(rand() * Math.max(1, h - 4)), n = 14 + rand() * 22;
+        r(gx, gy, n, 1, shade(tone, 2) + "90");
+        r(gx + 5, gy + 1, n * 0.5, 1, shade(tone, 4) + "50");
+      }
+      if (h > 9 && t * 97 % 1 > 0.6) {
+        const kx = x + 20 + rand() * 50, ky = y + h * 0.5;
+        oval(kx, ky, 4, 2, shade(tone, 2) + "b0");
+        oval(kx, ky, 2, 1, shade(tone, 1));
+      }
     }
     r(-L, y + h - 1, W + 2, 1, "#46312a");
     y += h;
@@ -292,21 +344,33 @@ function flatLight() {
     for (let j = 0; j < 60; j++) r(-52 + j * 0.5, 262 + j, 62, 1, (sky === "day" ? "#fff4d0" : "#ffb87a") + hex2(26 * Math.sin((j / 60) * Math.PI)));
   }
   if (!glowing) return;
-  const x = 76, strong = sky === "day" ? 0.45 : 1;
+  const x = 75, strong = sky === "day" ? 0.45 : 1;
   c.save();
   c.globalCompositeOperation = "soft-light";
-  shine(x, 184, 80, "#fff0b0" + hex2(255 * strong));
+  shine(x, 190, 80, "#fff0b0" + hex2(255 * strong));
   c.restore();
-  shine(x, 184, 40, "#ffe6a0" + hex2(96 * strong));
-  for (let i = 0; i < 40; i++) r(x - 10 - i * 0.35, 176 - i, 20 + i * 0.7, 1, "#fff0b8" + hex2(46 * strong * (1 - i / 40)));
+  shine(x, 190, 40, "#ffe6a0" + hex2(96 * strong));
+  for (let i = 0; i < 40; i++) r(x - 10 - i * 0.35, 181 - i, 20 + i * 0.7, 1, "#fff0b8" + hex2(46 * strong * (1 - i / 40)));
+}
+// Someone's weight on the couch: the cushion dips, and they shade the back and the edge
+function sunkIn(x, sit) {
+  const dent = "#1f2a14";
+  for (let i = 0; i < 3; i++) oval(x + 3, 226, 14 - i * 3, 13 - i * 3, dent + "20");
+  oval(x, 243, 17, 4, dent + "48");
+  oval(x, 244, 13, 3, dent + "70");
+  for (const k of [-1, 1]) r(x + k * 17 - 2, 239, 4, 1, "#c9d796a0"), r(x + k * 19 - 1, 240, 3, 1, "#c9d79660");
+  if (sit !== 1) return;
+  // Under the knees, and where the feet stand
+  for (const k of [-5.4, 5.4]) r(Math.round(x + k) - 4, 249, 9, 11, dent + "58");
+  oval(x, 263, 12, 2, "#1e141450");
 }
 // What moves in here: candle flames, and dust in the light
 function flatLife(s) {
-  if (got(15) && lampOn) for (const x of [82, 86]) {
+  if (got(15) && lampOn) for (const x of [83, 87]) {
     const up = Math.sin(s * 9 + x) > 0 ? 1 : 0;
-    r(x, 195 - up, 1, 2 + up, "#ffd76a");
-    r(x, 196, 1, 1, "#ff9a4a");
-    glow(x, 195, 9, "#ffd88a50");
+    r(x, 201 - up, 1, 2 + up, "#ffd76a");
+    r(x, 202, 1, 1, "#ff9a4a");
+    glow(x, 201, 9, "#ffd88a50");
   }
 }
 // The picture under the finger decides, not the box around it.

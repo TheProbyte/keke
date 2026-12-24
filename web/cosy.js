@@ -117,12 +117,12 @@ const yawnPose = (f) => ({ ...rest, sit: 2, eyes: "shut", mouth: "open", handL: 
 function blanket(s) {
   const y = seatY(2),
     from = kekeSeat() - 13,
-    to = (kadeHome ? kadeSeat : kekeSeat()) + 13,
+    to = (kadeHome ? kadeSeat() : kekeSeat()) + 13,
     up = Math.sin(s * 1.3) > 0 ? 1 : 0;
   stamp(["blanket", kadeHome, up].join(), 0, y, [from - 3, -16, to - from + 7, 20], (m) => {
     m.slab(from, -9 - up, to - from + 1, 11 + up, "#8a6fb8", { corner: 2, round: 0.6 });
     // Knees under it
-    for (const k of kadeHome ? [kekeSeat(), kadeSeat] : [kekeSeat()]) m.ball(k - 6, -7 - up, 6.5, 3.6, "#8a6fb8").ball(k + 6, -7 - up, 6.5, 3.6, "#8a6fb8");
+    for (const k of kadeHome ? [kekeSeat(), kadeSeat()] : [kekeSeat()]) m.ball(k - 6, -7 - up, 6.5, 3.6, "#8a6fb8").ball(k + 6, -7 - up, 6.5, 3.6, "#8a6fb8");
     for (let x = from + 3; x < to - 2; x += 6) for (let k = 0; k < 2; k++) m.dot(x + (k % 2) * 3, -6 + k * 4 - up, 2, 1, solid("#c9b3ea"));
     m.dot(from + 3, -9 - up, to - from - 5, 1, solid("#e6d9f8"));
   });

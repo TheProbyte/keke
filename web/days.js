@@ -62,6 +62,36 @@ function greetDay() {
   notice("Today: " + todayPlan().title);
   persist();
 }
+const santaDue = () => {
+  const d = new Date();
+  return d.getMonth() === 11 && d.getDate() < 26 && save.santa !== dayNumber() && stat("cups") > 40;
+};
+// He pays in presents.
+function santaGift(x) {
+  save.santa = dayNumber();
+  save.dp++;
+  const won = Math.max(goldenPrize() * 2, 50);
+  gainCash(won);
+  sparks(x, 200, 14, "#ffe45e");
+  coinStream([x, 200], "#cash", 8);
+  pop("Merry Christmas!", 0, 92, "#ffe45e");
+  pop("+" + cash(won), 0, 108, "#c9ff9a");
+  notice("Santa left a Dream Point under the cups");
+  sfx.fanfare();
+  persist();
+}
+// Cindy tips like nobody else, so she can't be here all the time.
+const cindyDue = () => Date.now() - save.tipped > 15 * 60e3 && stat("cups") > 40;
+function bigTip(x) {
+  const won = Math.max(perSecond() * 120, 25);
+  save.tipped = Date.now();
+  gainCash(won);
+  coinStream([x, 200], "#cash", 9);
+  pop("+" + cash(won) + " tip!", 0, 100, "#c9ff9a");
+  hearts(x, 196, 3);
+  sfx.register();
+  persist();
+}
 // Who has to turn up today, if they haven't yet.
 function specialGuest() {
   const here = [...waiting, ...leaving].map((p) => p.id);
@@ -70,6 +100,8 @@ function specialGuest() {
   if (hasNote(3) && !here.includes(3)) return 3;
   if (flowersDue() && !inRush() && lastGuest !== 3 && !here.includes(3)) return 3;
   if (giftOpen("critic") && !here.includes("critic")) return "critic";
+  // Santa stops for coffee on some December days, and is surest just before Christmas.
+  if (santaDue() && !here.includes("santa") && !inRush() && Math.random() < (new Date().getDate() > 23 ? 0.08 : 0.012)) return "santa";
   return null;
 }
 

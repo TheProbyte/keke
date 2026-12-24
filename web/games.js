@@ -19,7 +19,7 @@ function startFun(kind) {
   fun = { kind, at: performance.now(), state: "ready" };
   if (kind === "fetch") Object.assign(fun, { throws: 0, hits: 0, dog: { x: -30, d: 0.02, face: 1, stride: 0, to: null }, ball: null }), nextRing();
   if (kind === "needle") fun.song = Math.max(0, tracks.indexOf(track())), newGroove();
-  if (kind === "cookies") Object.assign(fun, { state: "bake", speed: 0.13 + Math.random() * 0.05, bend: Math.random() * tau });
+  if (kind === "cookies") Object.assign(fun, { state: "bake", speed: 0.15 + Math.random() * 0.1, bend: Math.random() * tau });
   document.body.classList.add("fun");
   const box = $("#fun");
   box.querySelector("button").onclick = endFun;
@@ -66,9 +66,9 @@ const lawnY = (d) => 336 - 166 * (1 - (1 - d) ** 1.5),
   lawnX = (x, d) => x * (1 - 0.42 * d);
 function nextRing() {
   const n = fun.throws;
-  fun.ring = { x: spread(n < 1 ? 20 : 62), d: 0.42 + Math.random() * (n < 1 ? 0.15 : 0.42), sway: n > 2 ? 16 + n * 3 : 0, at: performance.now() };
+  fun.ring = { x: spread(n < 1 ? 20 : 62), d: 0.42 + Math.random() * (n < 1 ? 0.15 : 0.46), sway: n > 0 ? 13 + n * 6 : 0, wide: Math.max(10, 16 - n * 1.6), at: performance.now() };
 }
-const ringAt = () => [fun.ring.x + Math.sin((performance.now() - fun.ring.at) / 900) * fun.ring.sway, fun.ring.d];
+const ringAt = () => [fun.ring.x + Math.sin((performance.now() - fun.ring.at) / (980 - fun.throws * 70)) * fun.ring.sway, fun.ring.d];
 // Where a pull lands
 const aimed = ([dx, dy]) => [Math.max(-90, Math.min(90, -dx * 1.25)), Math.max(0.08, Math.min(1, Math.max(0, dy) / 92))];
 function throwBall() {
@@ -78,7 +78,7 @@ function throwBall() {
   fun.throws++;
   // The ring waits for the ball, so what you aim at is what you get.
   Object.assign(fun.ring, { x: rx, sway: 0 });
-  fun.ball = { x, d, at: performance.now(), hit: ((lawnX(x, d) - lawnX(rx, rd)) / 17) ** 2 + ((lawnY(d) - lawnY(rd)) / 9) ** 2 < 1 };
+  fun.ball = { x, d, at: performance.now(), hit: ((lawnX(x, d) - lawnX(rx, rd)) / fun.ring.wide) ** 2 + ((lawnY(d) - lawnY(rd)) / (fun.ring.wide * 0.52)) ** 2 < 1 };
   fun.state = "fly";
   sfx.whoosh();
   buzz(8);
@@ -185,7 +185,7 @@ function paintFetch(s, dt, now) {
   const { dog: pup, ball } = fun;
   if (fun.state !== "over") {
     const [rx, rd] = ringAt(), x = lawnX(rx, rd), y = lawnY(rd), beat = 1 + Math.sin(s * 4) * 0.05;
-    for (const [w, tone] of [[17, "#ffffff"], [12, "#ff8f86"], [6, "#ffffff"]]) for (let i = 0; i < 44; i++) {
+    for (const [w, tone] of [[fun.ring.wide, "#ffffff"], [fun.ring.wide * 0.68, "#ff8f86"], [fun.ring.wide * 0.34, "#ffffff"]]) for (let i = 0; i < 44; i++) {
       const a = (i / 44) * tau;
       r(x + Math.cos(a) * w * beat, y + Math.sin(a) * w * 0.52 * beat, 2, 1, tone);
     }
@@ -195,11 +195,11 @@ function paintFetch(s, dt, now) {
     let [bx, by] = [0, lawnY(0) + 6];
     if (fun.pull) {
       const [tx, td] = aimed(fun.pull), X = lawnX(tx, td), Y = lawnY(td);
-      for (let i = 1; i < 12; i++) {
+      // The path fades out halfway: the rest is up to you.
+      for (let i = 1; i < 8; i++) {
         const k = i / 12;
         oval(bx + (X - bx) * k, by + (Y - by) * k - Math.sin(k * Math.PI) * 62, k < 0.5 ? 1.5 : 1, k < 0.5 ? 1.5 : 1, "#ffffffd0");
       }
-      oval(X, Y, 4, 2, "#ffffff90");
       bx += Math.max(-20, Math.min(20, fun.pull[0] * 0.3));
       by += Math.max(0, Math.min(22, fun.pull[1] * 0.25));
     }
@@ -224,13 +224,13 @@ function newGroove() {
   fun.groove = 30 + Math.random() * 24;
   fun.phase = Math.random() * tau;
 }
-const needleReach = (now) => (fun.state === "ready" ? 43 + Math.sin((now - fun.at) / 620 + fun.phase) * 27 : fun.reach);
+const needleReach = (now) => (fun.state === "ready" ? 43 + Math.sin((now - fun.at) / 510 + fun.phase) * 27 : fun.reach);
 function dropNeedle() {
   const now = performance.now();
   fun.reach = needleReach(now);
   fun.state = "down";
   fun.dropped = now;
-  fun.good = Math.abs(fun.reach - fun.groove) < 5;
+  fun.good = Math.abs(fun.reach - fun.groove) < 4;
   if (!fun.good) {
     fun.misses = (fun.misses || 0) + 1;
     sfx.touch("click");
@@ -282,9 +282,9 @@ function paintNeedle(s, dt, now) {
     if (shineOn || (i + g) % 2) r(x0 + Math.cos(a) * g, cy + Math.sin(a) * g, 1, 1, shineOn ? "#6a6478" : "#2c2834");
   }
   const gold = fun.good ? "#fff1b0" : "#ffcb4a";
-  for (let d = -3; d <= 3; d++) for (let i = 0; i < 260; i++) {
+  for (let d = -2; d <= 2; d++) for (let i = 0; i < 260; i++) {
     const a = (i / 260) * tau;
-    r(x0 + Math.cos(a) * (fun.groove + d), cy + Math.sin(a) * (fun.groove + d), 1, 1, Math.abs(d) > 2 ? "#a87a2a" : gold);
+    r(x0 + Math.cos(a) * (fun.groove + d), cy + Math.sin(a) * (fun.groove + d), 1, 1, Math.abs(d) > 1 ? "#a87a2a" : gold);
   }
   const label = ["#e2706a", "#5f9f98", "#f0b93a", "#8a7fc4", "#7fa85a", "#e08fae"][fun.song % 6];
   oval(x0, cy, 17, 17, label);
@@ -309,14 +309,14 @@ function paintNeedle(s, dt, now) {
 // ---- Cookies. No clock: the dough itself says when, and the bar under the glass agrees.
 const bakeStage = (now) => {
   const t = (now - fun.at) / 1000;
-  return Math.max(0, t * fun.speed + Math.sin(t * 1.7 + fun.bend) * 0.035 - Math.sin(fun.bend) * 0.035);
+  return Math.max(0, t * fun.speed + Math.sin(t * 1.7 + fun.bend) * 0.05 - Math.sin(fun.bend) * 0.05);
 };
-const goldenBand = [0.6, 0.76];
+const goldenBand = [0.63, 0.75];
 function pullTray() {
   const now = performance.now(), done = bakeStage(now), [from, to] = goldenBand;
   fun.done = done;
   fun.pulled = now;
-  const good = done >= from && done <= to, close = !good && done > from - 0.12 && done < to + 0.1;
+  const good = done >= from && done <= to, close = !good && done > from - 0.09 && done < to + 0.08;
   save.oven = Date.now() + (good || close ? cookieRest : 60) * 1000;
   count("batches");
   if (good || close) {
@@ -387,7 +387,13 @@ function paintCookies(s, dt, now) {
   for (const [x, top, w, h] of [[a - 1, y - 2, b - a + 3, 2], [a - 1, y + 13, b - a + 3, 2], [a - 2, y - 2, 2, 17], [b + 1, y - 2, 2, 17]]) r(Math.round(x), top, Math.round(w), h, "#4f9a3c");
   const at = -59 + Math.min(1, k / 1.08) * 118;
   for (let j = 0; j < 5; j++) r(at - j, y - 4 - j, j * 2 + 1, 1, "#4a2c36");
-  if (k > 0.86) for (let i = 0; i < 4; i++) c.globalAlpha = 0.5, oval(-30 + i * 20 + Math.sin(s * 2 + i) * 4, 150 - ((s * 22 + i * 17) % 60), 7, 6, "#4a4448"), (c.globalAlpha = 1);
+  if (k > 0.86) for (let i = 0; i < 9; i++) {
+    // Smoke: small puffs that thin out as they rise
+    const up = (s * 0.5 + i / 9) % 1;
+    c.globalAlpha = Math.sin(up * Math.PI) * 0.4;
+    oval(-34 + (i % 4) * 22 + Math.sin(s * 2 + i * 2) * 4, 166 - up * 34, 2 + up * 2, 2 + up, "#8d8488");
+    c.globalAlpha = 1;
+  }
   else if (k > 0.45) for (let i = 0; i < 2; i++) wisp(-18 + i * 36, 158 + slideY, s, 14);
 }
 

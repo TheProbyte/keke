@@ -1,4 +1,4 @@
-const nameOf = (id) => (id === "critic" ? "the critic" : regulars[id][0]);
+const nameOf = (id) => regulars[id]?.[0] || (id === "santa" ? "Santa" : "the critic");
 // ---- Things they say, in a bubble over their head for a moment
 // The bubble is a small label over the scene. Each frame says who is talking.
 let talking = null,
@@ -50,6 +50,20 @@ const lines = {
   27: [["Whatever my girl’s pouring.", "Coffee. Strong enough for both legs."], ["That’s my daughter back there.", "This leg? Newer than my truck.", "I’ve got one good knee and one great one.", "Need anything fixed? I brought tools.", "My leg’s charged. Now me."]],
   28: [["Large. It’s a long sermon.", "Something warm, by the grace of beans."], ["Peace be with brew.", "It’s a puffer. I’m never cold.", "I can see your roof from here.", "Shane had how many shots?"]],
   29: [["Something you’ve never heard of.", "Cold brew. It’s for the aesthetic."], ["Is my brother working?", "I had the mullet first.", "You probably don’t know this band.", "This cup is so lo-fi.", "Hunter’s glasses aren’t even vintage."]],
+  30: [["Down here! Hi! One small, please.", "Can I get a tiny one? To match."], ["I’m not short, the counter’s tall.", "Can somebody pass me a napkin?", "Amber, lift me up. I want to see!", "Tell Keke her favorite cousin’s here."]],
+  31: [["Something warm, sugar. I’m warm already.", "One coffee. And Carl’s fine."], ["Come here, let me look at you.", "Did you eat? You look thin.", "I’ve got a mint in here somewhere.", "That’s my niece’s place, you know."]],
+  32: [["Got anything on tap?", "I’ll have a beer. She’ll have the coffee."], ["It’s five o’clock at the stand.", "Coffee’s alright. If you like coffee.", "Yep.", "Poopsie’s driving."]],
+  33: [["The biggest one. I have two kids.", "One coffee, before it gets cold again."], ["Yes, it’s a Christmas sweater. Always.", "Harrison, don’t build on that.", "Emry, inside voice, honey.", "I hear nothing. It’s lovely."]],
+  34: [["Two, please. One’s for Ashley.", "Something strong. We were up at five."], ["Harrison, five more minutes.", "I’ve got snacks in every pocket.", "I’m the family luggage.", "Good coffee. Really good coffee."]],
+  35: [["The family special, please!", "What’s new? I’ll take that."], ["That’s my sister’s shop!", "I taught her everything. Kidding.", "Got a cookie for your brother?", "Morgan’s smiling. On the inside."]],
+  36: [["Black. No small talk.", "Coffee. Correctly."], ["I am smiling.", "The line should be straighter.", "That was four grams too many.", "Hm."]],
+  37: [["Something with a kick, please.", "A big one. For the hair."], ["See you Sunday?", "It’s humid. The hair knows.", "Kate, did you get the good one?", "Save me a seat up front."]],
+  38: [["One for me, one for Tomas.", "Something light, please."], ["He styles it himself, you know.", "Are you coming Sunday?", "This is my favorite stop."]],
+  39: [["SURPRISE ME! Wait. No. Yes!", "Whatever has the most foam!"], ["I had a dream about this cup!", "Joe, play the coffee song!", "I’m calm. This is me calm.", "Can I name the espresso machine?"]],
+  40: [["Double shot. In four-four time.", "One coffee, two, three, four!"], ["Ba-dum tss.", "Your counter’s in tune.", "I’m not nervous, it’s a fill.", "She’s like this before coffee, too."]],
+  41: [["One for me, a small for Gail.", "Something cozy, please."], ["Gail can’t see over that. I barely can.", "We’re not twins. I’m the tall one.", "She started it."]],
+  42: [["Keep the change, honey. All of it.", "Just a small one. And a big tip."], ["You work so hard, sweetheart.", "Put that toward something fun.", "Good coffee deserves it."]],
+  santa: [["Ho ho... a large, please. Long night.", "Something warm. It’s cold up there."], ["You’re on the nice list. Top of it.", "Reindeer are parked around the corner.", "Shh. I was never here."]],
   critic: [["Impress me.", "I’ll know in one sip."], ["Hmm. Interesting napkins.", "I’m writing that down."]],
   hunter: [[], ["Business in front, barista in back.", "Is Meghan here? How’s my hair?", "The mustache adds flavor.", "Heard! Whatever it was.", "It’s hot as balls out here."]],
   destiny: [[], ["I got this. I got all of this.", "Pink stripe means I’m fast.", "Hot, hot, coming through!", "Employee of the month. Every month."]],

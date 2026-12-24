@@ -181,6 +181,29 @@ const habits = {
   // Ben zips up and warms his hands
   28: (f) => ({ eyes: "happy", bob: f % 2 ? 0 : 1, handL: [-2, -19 + (f % 2)], handR: [2, -18 - (f % 2)] }),
 };
+Object.assign(habits, {
+  // Preston feels the beat, barely
+  29: (f) => ({ head: f % 4 < 2 ? 1 : 0, eyes: "shut", handL: [-7, -12], handR: [7, -12] }),
+  // Gail goes up on her toes to see
+  30: (f) => ({ bob: [0, -1, -2, -3, -3, -2, -1, 0][f], handL: [-9, -20], handR: [9, -20], eyes: f > 1 && f < 6 ? "open" : "happy", mouth: "o" }),
+  // Aunt Poopsie blows a kiss to whoever is behind the counter
+  31: (f) => ({ eyes: "happy", handR: f < 4 ? [4, -24] : [14, -26], mouth: f < 4 ? "o" : "smile", turn: -0.2 }),
+  32: (f) => ({ head: f % 4 === 1 ? 1 : 0, eyes: f > 4 ? "shut" : "open", handL: [-5, -11], handR: [5, -11] }),
+  33: (f) => ({ eyes: "shut", bob: f > 3 ? 1 : 0, handL: [-6, -13], handR: [6, -13] }),
+  // Morgan folds both arms and waits
+  36: (f) => ({ handL: [5, -16], handR: [-5, -15], footR: [4, f % 4 === 1 ? -1.4 : 0, 0] }),
+  // Tomas fluffs it up
+  37: (f) => ({ eyes: "happy", handR: [11, -40 + (f % 2) * 2], head: f % 2 }),
+  // Hannah C. dances with her whole self
+  39: (f) => ({ eyes: "happy", mouth: "open", tip: swing8[f] * 1.4, sway: swing8[f] * 2.4, bob: -(f % 2), handL: [-13, -24 - (f % 4) * 3], handR: [13, -33 + (f % 4) * 3] }),
+  // Joe C. drums on thin air
+  40: (f) => ({
+    eyes: "shut", head: f % 2, handL: [-9, f % 2 ? -15 : -21], handR: [9, f % 2 ? -21 : -15],
+    after: (m, p, by) => { for (const h of [p.handL, p.handR]) m.next().limb(h[0], h[1] + by, 0.7, h[0] * 0.35, h[1] + by - 7, 0.6, "#e2b878"); },
+  }),
+  41: (f) => ({ bob: [0, 0, -1, -1, -1, -1, 0, 0][f], handL: [-8, -12], handR: [13, f > 1 && f < 6 ? -33 : -24], eyes: "happy" }),
+  42: (f) => ({ eyes: "happy", handL: [-4, -15], handR: [6, -17 - (f % 4 === 1 ? 1 : 0)], after: (m, p, by) => m.next().slab(3, by - 22, 7, 4, "#8fbf7a", { corner: 0 }).dot(6, by - 21, 1, 2, solid("#e6f3d6")) }),
+});
 const habitLength = 2.6;
 const habitEvery = (n) => 11 + ((n * 7) % 6);
 function habitOf(id, seconds) {

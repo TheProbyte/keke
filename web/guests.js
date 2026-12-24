@@ -10,11 +10,11 @@ function openShop() {
   lastSale = -1e4;
 }
 // Some people only ever order one thing.
-const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 ? "Espresso" : drink);
+const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 ? "Espresso" : id === 32 ? "Beer" : drink);
 const ours = (id) => isFriend(id);
 // New faces turn up slowly as you serve. Each town brings three of its own.
 // Her dad comes early on, and Ben with the first friends.
-const turnUp = (id) => ({ 27: 3.5, 28: 8.5, 29: 6.5 })[id] ?? id;
+const turnUp = (id) => ({ 27: 3.5, 28: 8.5, 29: 6.5, 30: 4.5, 31: 5.5, 32: 5.6, 35: 6.6, 36: 6.7 })[id] ?? id;
 function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
@@ -35,7 +35,7 @@ function nextGuest() {
   if (other !== undefined && lastGuest === waiting.at(-1)?.id && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
     busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : []),
-    away = (id) => id !== lastGuest && !busy.includes(id),
+    away = (id) => id !== lastGuest && !busy.includes(id) && (id !== 42 || (cindyDue() && Math.random() < 0.2)),
     free = pool.filter(away),
     unmet = free.filter((id) => !save.visits[id]);
   // Nobody is ever on screen twice. If all the usual faces are here already, the
@@ -46,7 +46,16 @@ function nextGuest() {
   return (lastGuest = from[Math.floor(Math.random() * from.length)]);
 }
 // Something from the kitchen with it, for two guests out of three
-const treatFor = (id) => (!save.decor || !save.open || id === "critic" || (id + save.stats.cups) % 3 === 0 ? "" : save.decor > 1 && (id + Math.floor(save.stats.cups / 3)) % 2 ? "burrito" : "cookie");
+const treatFor = (id) => id === "santa" ? "cookie" : (!save.decor || !save.open || id === "critic" || (id + save.stats.cups) % 3 === 0 ? "" : save.decor > 1 && (id + Math.floor(save.stats.cups / 3)) % 2 ? "burrito" : "cookie");
+// Little ones take up space too, and people leave Morgan some extra.
+const roomFor = (i) => (kidsOf(waiting[i - 1].id).length ? 8 : waiting[i - 1].id === 36 && waiting[i].id !== 35 ? 7 : 0);
+const hushLines = ["Everybody stand up straight.", "It got quiet all of a sudden.", "Act busy. Act busy.", "Nobody mention the foam."];
+function lineGoesQuiet(person, t) {
+  const behind = waiting.find((p) => p !== person && p.id !== 35 && typeof p.id === "number" && !p.walking);
+  if (!behind || inRush() || someoneTalks(t)) return;
+  const text = hushLines[Math.floor(Math.random() * hushLines.length)];
+  behind.saying = { text, until: t + readingTime(text) };
+}
 const inRush = () => save.boosts.rush?.until > Date.now();
 // One guest at a time to begin with; a real line only once there's a menu.
 const withPartner = () => waiting.length > 0 && couples[waiting.at(-1).id] !== undefined && !waiting.some((p) => p.id === couples[waiting.at(-1).id]) && ![...leaving].some((p) => p.id === couples[waiting.at(-1).id]);
@@ -81,12 +90,14 @@ function updateGuests(t, dt) {
   const last = leaving.at(-1),
     clear = last && last.x > -40 ? last.x + elbow : -1e3;
   waiting.forEach((person, i) => {
-    let stop = 16 + 33 * i;
+    let stop = i ? Math.max(16, waiting[i - 1].stop ?? 16) + 33 + roomFor(i) : 16;
+    person.stop = stop;
     if (cafe) {
       if (person.orderUntil && t >= person.orderUntil) person.ordered = true;
       const base = person.ordered ? pickup : register;
-      stop = Math.min(person.x, i ? Math.max(base, waiting[i - 1].x + 34) : base);
+      stop = Math.min(person.x, i ? Math.max(base, waiting[i - 1].x + 34 + roomFor(i)) : base);
     }
+    if (person.id === 36 && (person.orderUntil || person.readyAt) && !person.hushed) person.hushed = true, lineGoesQuiet(person, t);
     // Everyone has their own pace, but nobody walks through the one in front.
     const next = Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + elbow : clear));
     // Steps follow the ground covered, so feet never slide.
@@ -122,6 +133,8 @@ function updateGuests(t, dt) {
         payment.paid += more;
         count("specials");
       }
+      if (first.id === "santa") santaGift(first.x);
+      if (first.id === 42) bigTip(first.x);
       if (first.id === "critic") takeGift(first.x, 200, "Five stars!");
       sale(payment, first.x);
       if (first.flowers) giveFlowers(first);
@@ -140,12 +153,13 @@ function updateGuests(t, dt) {
     person.x -= pace;
     person.stride += pace / stepLength;
   });
-  while (leaving.length && leaving[0].x < -W / 2 - 24) leaving.shift();
+  for (const person of [...waiting, ...leaving]) kidsAlong(person, dt);
+  while (leaving.length && leaving[0].x < -W / 2 - (leaving[0].kids ? 42 : 24)) leaving.shift();
 }
 function welcomeGuest(id) {
   count("served" + save.place);
   if (unlocked("rush")) save.meter = Math.min(1, save.meter + 0.008 * rushPace());
-  if (id !== "critic") befriend(id);
+  if (regulars[id]) befriend(id);
 }
 function befriend(id) {
   const before = heartsOf(id),
@@ -181,6 +195,7 @@ function queue(t) {
       mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
     guest(person.id, person.x, y + (near ? 0 : 3), patting(person) ? "pat" : mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) });
   });
+  paintKids(t);
   // What the next guest would like.
   const first = waiting[0];
   if (first && !inRush() && !first.walking && !patting(first) && !someoneTalks(t) && (!inside() || !first.ordered))
@@ -208,7 +223,7 @@ function greet(x, y) {
   sfx.pop();
   count("hellos");
   if (giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
-  if (person.id === "critic") return pop("Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff"), true;
+  if (!regulars[person.id]) return pop(person.id === "santa" ? "Hi, Santa!" : "Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff"), true;
   for (let i = today() === "sunday" ? 2 : 1; i > 0; i--) befriend(person.id);
   const n = save.visits[person.id],
     next = heartVisits.find((v) => v > n);

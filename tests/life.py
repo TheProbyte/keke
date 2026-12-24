@@ -86,7 +86,7 @@ with game(dry=True) as g:
     js("for(let i=0;i<40;i++)paintRoom(i*.1,.03);danceAt-=20000")
     assert not js("dancing()")
     film = js("""(()=>{const R=Date,h=R.prototype.getHours,n=R.now;let on=0,off=0,late=0;R.prototype.getHours=()=>20;
-        for(let d=0;d<60;d++){R.now=()=>n()+d*864e5;movieNight()?on++:off++;if(on===1&&movieNight()){for(let i=0;i<340;i++)paintRoom(i*.1,.03);tapRoom(kadeSeat,seatY(1)-20)}}
+        for(let d=0;d<60;d++){R.now=()=>n()+d*864e5;movieNight()?on++:off++;if(on===1&&movieNight()){for(let i=0;i<340;i++)paintRoom(i*.1,.03);tapRoom(kadeSeat(),seatY(1)-20)}}
         R.prototype.getHours=()=>23;for(let d=0;d<60;d++){R.now=()=>n()+d*864e5;if(movieNight())late++}
         R.now=n;R.prototype.getHours=h;return [on,off,late]})()""")
     assert film[0] > 15 and film[1] > 15 and film[2] == 0, film

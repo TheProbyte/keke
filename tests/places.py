@@ -31,11 +31,11 @@ with game() as g:
     # Cookies: golden is worth most, burnt nothing, and the next batch takes a while.
     def bake(done):
         js("save.oven=0;save.boosts={};startFun('cookies')")
-        js(f"(()=>{{const t={done};fun.bend=0;fun.speed=(t-Math.sin(1.7)*.035);fun.at=performance.now()-1000;pullTray()}})()")
+        js(f"(()=>{{const t={done};fun.bend=0;fun.speed=(t-Math.sin(1.7)*.05);fun.at=performance.now()-1000;pullTray()}})()")
         out = js("[save.boosts.cookies?.mult||0, fun.state, batchLeft()]")
         js("paint(performance.now(),.016);endFun()")
         return out
-    golden, soft, burnt = bake(0.68), bake(0.52), bake(1.0)
+    golden, soft, burnt = bake(0.69), bake(0.56), bake(1.0)
     assert golden[0] == 1.5 and golden[1] == "over" and golden[2] > 200, golden
     assert soft[0] == 1.2 and burnt[0] == 0 and burnt[2] <= 60, (soft, burnt)
     js("save.oven=Date.now()+60000;startFun('cookies')")
