@@ -32,6 +32,15 @@ function fresh() {
     climb: 0,
     // Beans such a town had already promised when that changed
     owed: 0,
+    // Local know-how in this town, and the medals won in every town. See locals.js.
+    local: {},
+    medals: {},
+    // The van: which trip, who drives and when it's back. What it brought, and which
+    // of it stands on the shelf. See trips.js.
+    trip: { kind: -1, until: 0, who: 0 },
+    finds: {},
+    shown: [],
+    secrets: [],
     perks: {},
     stock: {},
     jar: 0,
@@ -149,6 +158,13 @@ function revive(text) {
     s[k] = [...new Set(s[k])].filter((i) => list[i]);
   s.flat = [...new Set(s.flat)].filter((i) => Number.isInteger(i) && i >= 0 && i < flatCount);
   for (const k of ["apron", "coat"]) if (!s[k === "coat" ? "coats" : "wear"].includes(s[k])) s[k] = 0;
+  s.local = numbers(s.local, (i) => locals[s.place][i]);
+  for (const i in s.local) s.local[i] = Math.min(10, Math.floor(s.local[i]));
+  s.medals = numbers(s.medals, (i) => places[i]);
+  s.finds = numbers(s.finds, (i) => finds[i]);
+  s.shown = [...new Set(s.shown)].filter((i) => s.finds[i]).slice(0, shelfRoom.length);
+  s.secrets = [...new Set(s.secrets)].filter((i) => typeof i === "string").slice(0, 99);
+  if (!vanTrips[s.trip.kind] || !(s.trip.until > 0) || !regulars[s.trip.who]) s.trip = { kind: -1, until: 0, who: 0 };
   dressForWork(s);
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
   // Left over from older versions
@@ -184,12 +200,48 @@ const perk = (id) => save.perks[id] || 0;
 const owned = (i) => save.lv[i] > 0;
 const milestoneCount = (lv) => milestones.filter((n) => lv >= n).length;
 const nextMilestone = (lv) => milestones.find((n) => n > lv);
-const heartsOf = (id) => heartVisits.filter((n) => (save.visits[id] || 0) >= n).length;
-const allHearts = () => Object.keys(save.visits).reduce((n, id) => n + heartsOf(id), 0);
+// These run many times for every tap, so they are plain loops.
+function heartsOf(id) {
+  const seen = save.visits[id] || 0;
+  let n = 0;
+  while (n < heartVisits.length && seen >= heartVisits[n]) n++;
+  return n;
+}
+function allHearts() {
+  let n = 0;
+  for (const id in save.visits) n += heartsOf(id);
+  return n;
+}
 const met = () => Object.keys(save.visits).filter((id) => !retired(id)).length;
 
+// ---- What local know-how and the finds on the shelf add up to, by what they do
+const eventMult = () => 1.3 + localSum("event") + findSum("event");
+const localLevels = () => Object.values(save.local).reduce((n, lv) => n + lv, 0);
+const localCost = (i) => {
+  const [, , , tier] = locals[save.place][i],
+    nth = locals[save.place].filter((u, k) => k < i && u[3] === tier).length;
+  return shopPrice(localCosts[tier][nth] * localGrowth[tier] ** (save.local[i] || 0));
+};
+const findLevel = (i) => Math.min(5, Math.floor((Math.sqrt(8 * (save.finds[i] || 0) + 1) - 1) / 2));
+const findSum = (kind) => save.shown.reduce((n, i) => n + (finds[i][1] === kind ? finds[i][2] * findLevel(i) : 0), 0);
+const localSum = (kind) => locals[save.place].reduce((n, u, i) => n + (u[1] === kind ? u[2] * (save.local[i] || 0) : 0), 0);
+const added = (kind) => (1 + localSum(kind)) * (1 + findSum(kind));
+// Finding all five of a town's things, medals and secrets count wherever you are.
+function findSets() {
+  const f = save.finds;
+  let n = 0;
+  for (let i = 0; i < finds.length; i += 5) if (f[i] && f[i + 1] && f[i + 2] && f[i + 3] && f[i + 4]) n++;
+  return n;
+}
+function medalCount() {
+  let n = 0;
+  for (const t in save.medals) for (let bits = save.medals[t]; bits; bits >>= 1) n += bits & 1;
+  return n;
+}
+const keepsakes = () => (1 + findSum("all")) * (1 + findSets() * 0.1) * (1 + medalCount() * 0.03) * (1 + save.secrets.length * 0.01);
 function shopMult(have = save.perks) {
   return (
+    (1 + localSum("all")) *
     (1.1 + (have.hunter || 0) * 0.01) ** save.shop * (1 + save.staff * 0.5) * (1 + save.rank * 0.25) *
     (save.open ? 2 : 1) * 1.4 ** save.cafe * 1.15 ** save.decor
   );
@@ -201,23 +253,28 @@ function lifeMult(have = save.perks) {
   return (
     1.5 ** (have.blend || 0) * (have.tips ? 1.25 : 1) * 1.25 ** (have.fame || 0) * (1 + save.allBeans * 0.1) * townBonus(save.place) *
     (1 + allHearts() * heartShare(have)) * (1 + (save.items.length + save.flat.length) * homeShare(have)) *
-    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05)
+    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes()
   );
 }
 const homeyCost = () => 8 + save.homey * 4;
 const drinkBonus = (i, have = save.perks) => 1 + (have["drink" + i] || 0) * 0.5;
+// What a machine gains here: the town's favorite, know-how about it, and a find
+const localDrink = (i) => (!oldTown() && townDrink[save.place] === i ? 3 : 1) * added("d" + i);
 const mult = () => shopMult() * lifeMult();
-function cupPrice(i) {
+function cupPrice(i, all = mult()) {
   return (
     stations[i][3] * (perk("mile") ? 2.2 : 2) ** milestoneCount(save.lv[i]) *
-    (save.recipes.includes(i) ? 2 : 1) * drinkBonus(i) * mult()
+    (save.recipes.includes(i) ? 2 : 1) * drinkBonus(i) * localDrink(i) * all
   );
 }
-const stationRate = (i) => (save.lv[i] * cupPrice(i)) / stations[i][2];
-const perSecond = () => stations.reduce((n, _, i) => n + (owned(i) ? stationRate(i) : 0), 0);
+const stationRate = (i, all) => (save.lv[i] * cupPrice(i, all)) / stations[i][2];
+function perSecond() {
+  const all = mult();
+  return stations.reduce((n, _, i) => n + (owned(i) ? stationRate(i, all) : 0), 0);
+}
 const cupsPerSecond = () => stations.reduce((n, s, i) => n + save.lv[i] / s[2], 0);
 
-const boostKinds = ["pour", "rush", "kade", "cookies", "record", "friend"];
+const boostKinds = ["pour", "rush", "kade", "cookies", "record", "friend", "local"];
 function boostNow(now = Date.now()) {
   return boostKinds.reduce(
     (m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
@@ -243,7 +300,7 @@ function boost(kind, by, seconds, cap = seconds) {
   save.boosts[kind] = { until: now + total * 1000, mult: by, span: total };
 }
 
-const discount = () => 0.92 ** perk("barter") * (today() === "market" ? 0.8 : 1) * machineScale();
+const discount = () => 0.92 ** perk("barter") * (today() === "market" ? 0.8 : 1) * (1 - Math.min(0.5, localSum("cheap") + findSum("cheap"))) * machineScale();
 function costOf(i, n = 1) {
   const [, , , , first, growth] = stations[i];
   return Math.ceil((first * discount() * growth ** save.lv[i] * (growth ** n - 1)) / (growth - 1));
@@ -269,7 +326,7 @@ function sellCups(n) {
   if (unlocked("order")) save.order.got = Math.min(save.order.goal, save.order.got + n);
 }
 // Away from the cart, the machines run at half speed.
-const awayShare = () => 0.5 + perk("night") * 0.25;
+const awayShare = () => (0.5 + perk("night") * 0.25) * added("away");
 // Finished brews become stock for the queue. Away sales are paid straight in.
 function earn(offline = false) {
   const now = Date.now(),
@@ -325,7 +382,7 @@ function collect() {
 // A tap pays at once. Every fifth one finishes a cup, which a guest buys.
 const holdRate = () => holdSteps[save.grip][2];
 const holdHands = () => holdSteps[save.grip][3] || 1;
-const tapValue = () => (2 ** save.kettle * lifeMult() + perSecond() * 0.03) * (oldTown() ? 2 ** perk("fingers") : 1 + perk("fingers") * 0.6) * (1 + perk("touch") * 0.1) * boostNow();
+const tapValue = () => (2 ** save.kettle * lifeMult() + perSecond() * 0.03) * (oldTown() ? 2 ** perk("fingers") : 1 + perk("fingers") * 0.6) * (1 + perk("touch") * 0.1) * added("taps") * boostNow();
 // Boosts for taps and holding only: a rainbow bean, or a friend cheering. The advice on
 // what to buy leaves them out, since they are over in seconds.
 const tapLift = (now = Date.now()) => ["rainbow", "cheer"].reduce((m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
@@ -349,7 +406,7 @@ function guestFor(n) {
 function orderReward() {
   const n = save.order.n;
   return {
-    cash: Math.max(100, perSecond() * 60) * 2 ** perk("word") * (today() === "fair" ? 2 : 1),
+    cash: Math.max(100, perSecond() * 60) * 2 ** perk("word") * (today() === "fair" ? 2 : 1) * added("orders"),
     who: guestFor(n),
     dp: n % 5 === 4 ? 1 : 0,
   };
@@ -370,8 +427,8 @@ function claimOrder() {
 // Every town is priced for the strength you arrive with, so none of them is over in
 // minutes and none is out of reach. More beans still make a town quicker: prices
 // follow a little behind. It's worked out once, on the way there (save.climb).
-let climbShare = 0.94,
-  headStart = 3;
+let climbShare = 0.948,
+  headStart = 1.3;
 // A town reached before prices worked like this keeps the ones it had.
 const oldTown = () => save.trips > 0 && !save.climb;
 const oldSteps = () => Math.min(4, save.trips) + Math.max(0, save.trips - 4) * 0.6;
@@ -383,9 +440,9 @@ const townBonus = (i) => (oldTown() ? oldBonus : places.map((p) => p[2]))[i];
 // guess for the ones that work in some other way.
 function strengthWith(have) {
   const n = (id) => have[id] || 0,
-    drinks = stations.reduce((sum, _, i) => sum + drinkBonus(i, have), 0) / stations.length;
+    drinks = stations.reduce((sum, _, i) => sum + drinkBonus(i, have) * (1 + findSum("d" + i)), 0) / stations.length;
   return (
-    lifeMult(have) * drinks * (1.1 + n("hunter") * 0.01) ** 10 / 1.1 ** 10 * (n("mile") ? 1.5 : 1) * 1.08 ** n("barter") *
+    lifeMult(have) * drinks * (1 + findSum("taps") * 0.4) * (1 + findSum("orders") * 0.4) * (1.1 + n("hunter") * 0.01) ** 10 / 1.1 ** 10 * (n("mile") ? 1.5 : 1) * 1.08 ** n("barter") *
     ((3 + 2 ** n("word") / (1 - n("destiny") * 0.06)) / 4) * (1 + n("fingers") * 0.15) * (1 + n("touch") * 0.03) *
     (1 + n("seed") * 0.2) * (1 + n("rush") * 0.05 + n("wind") * 0.03) * 1.03 ** (n("shine") + n("luck") + n("gabby") + n("kade") + n("mikayla") + n("lulu"))
   );
@@ -408,14 +465,14 @@ function strength() {
 const climbFor = () => Math.max(1, (strength() ** climbShare / headStart) * 1.1 ** Math.min(12, save.trips));
 // The dearest shop pieces climb less steeply after the first town, so the end of one
 // isn't a long wait for a single lamp.
-const shopPrice = (n) => (save.climb && n > 20e12 ? 20e12 * (n / 20e12) ** 0.72 : n) * townScale();
-const beanUnit = () => (oldTown() ? 1.5e12 * townScale() : 4e15 * townScale());
+const shopPrice = (n) => (save.climb && n > 20e12 ? 20e12 * (n / 20e12) ** 0.61 : n) * townScale();
+const beanUnit = () => (oldTown() ? 1.5e12 * townScale() : 25e15 * townScale());
 // Later towns pay beans in step with the ones already earned.
 const beanYield = () => Math.max(4 + save.trips * 3, oldTown() ? 0 : save.allBeans * beanShare);
-let beanShare = 0.2;
+let beanShare = 0.27;
 // In a town with the old, low prices beans would pile up without end, so beyond
 // twice what was ever earned they come slower. What was on offer already stays.
-const plainBeans = (run) => (run / beanUnit()) ** 0.36 * beanYield() * (1 + perk("harvest") * 0.05);
+const plainBeans = (run) => (run / beanUnit()) ** 0.36 * beanYield() * (1 + perk("harvest") * 0.05) * (1 + findSum("beans"));
 function beansFor(run) {
   const n = plainBeans(run),
     calm = Math.max(60, save.allBeans * 2);
@@ -443,8 +500,17 @@ const homework = () => [
   ["Baristas", Math.min(2, save.staff), 2],
   ["Shop fittings", save.cafe, fittings.length],
   ["Shop comforts", save.decor, comforts.length],
+  ["Local know-how", Math.min(30, localLevels()), 30],
 ];
 const shopReady = () => oldTown() || homework().every(([, got, all]) => got >= all);
+// Medals for this town, as they are earned
+function earnMedals() {
+  const won = (save.open ? 1 : 0) | (save.open && homework().every(([, got, all]) => got >= all) ? 2 : 0) | (localLevels() >= 70 ? 4 : 0) | (Math.max(...save.lv) >= 150 ? 8 : 0),
+    had = save.medals[save.place] || 0,
+    fresh = won & ~had;
+  if (fresh) save.medals[save.place] = had | won;
+  return fresh;
+}
 function travel(place) {
   const won = pendingBeans();
   if (!won || !townUnlocked(place) || !shopReady()) return 0;
@@ -457,7 +523,7 @@ function travel(place) {
   save.climb = 1;
   save.climb = climbFor();
   const base = fresh();
-  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "stock", "jar", "boosts", "meter", "kettle", "brew"])
+  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "stock", "jar", "boosts", "meter", "kettle", "brew", "local"])
     save[k] = base[k];
   save.shop = Math.min(12, perk("blue") * 3);
   save.lv = base.lv.map((n, i) => (i <= perk("seed") * 1.5 && perk("seed") ? 5 * perk("seed") + 5 + perk("brady") * 5 : i ? 0 : 1));
@@ -488,6 +554,57 @@ function measure(name) {
 const goalDone = (i) => measure(goals[i][2]) >= goals[i][3];
 const claimable = () => goals.filter((_, i) => !save.claimed.includes(i) && goalDone(i)).length;
 
+// ---- The van. Somebody you've met takes it; it's out by the clock, so also while the
+// game is closed.
+const vanOut = () => save.trip.kind >= 0;
+const vanBack = () => vanOut() && Date.now() >= save.trip.until;
+const tripOpen = (k) => stat("vans") >= vanTrips[k][3];
+function sendVan(k, who) {
+  if (vanOut() || !vanTrips[k] || !tripOpen(k)) return false;
+  save.trip = { kind: k, until: Date.now() + vanTrips[k][1] * 60e3, who };
+  return true;
+}
+// One thing the van found: mostly from this town, sometimes from one you've been to
+function pickFind(roll = Math.random) {
+  const town = roll() < 0.7 || save.towns.length < 2 ? save.place : save.towns[Math.floor(roll() * save.towns.length)],
+    luck = roll() * 100;
+  let rare = 0;
+  for (let sum = 0; rare < 3 && luck >= (sum += rarities[rare][1]); ) rare++;
+  const some = finds.map((_, i) => i).filter((i) => Math.floor(i / 5) === town && finds[i][3] === rare);
+  return some[Math.floor(roll() * some.length)];
+}
+function unloadVan(roll = Math.random) {
+  if (!vanBack()) return null;
+  const { kind, who } = save.trip,
+    got = [];
+  save.trip = { kind: -1, until: 0, who: 0 };
+  count("vans");
+  for (let n = 0; n < vanTrips[kind][2]; n++) {
+    const i = pickFind(roll),
+      before = findLevel(i);
+    save.finds[i] = (save.finds[i] || 0) + 1;
+    got.push({ i, first: save.finds[i] === 1, up: before > 0 && findLevel(i) > before });
+    // Anything new goes straight on the shelf while there's room.
+    if (save.finds[i] === 1 && save.shown.length < shelfSize()) save.shown.push(i);
+  }
+  // Longer trips bring a Dream Point or two as well.
+  const dp = Math.floor(vanTrips[kind][2] / 2);
+  save.dp += dp;
+  return { who, got, dp };
+}
+const shelfSize = () => shelfRoom.filter((n) => Object.keys(save.finds).length >= n).length;
+// What a piece of know-how or a find does, in words, and what a level of it is worth
+const percent = (n) => (n < 0 ? "−" : "+") + short(Math.abs(n) * 100) + "%";
+function kindText(kind, by) {
+  if (kind[0] === "d") return stations[kind.slice(1)][1] + " " + percent(by);
+  return { all: "All sales ", taps: "Taps and holding ", orders: "Big orders pay ", event: townEvents[save.place][0] + ": sales ", cheap: "Machines cost ", away: "Sales while away ", golden: "Golden beans pay ", beans: "Beans from moving " }[kind] + percent(kind === "cheap" ? -by : by);
+}
+function localGain(kind, by) {
+  const now = perSecond(),
+    more = by / (1 + (kind === "cheap" ? 0 : localSum(kind)));
+  if (kind[0] === "d") return stationRate(+kind.slice(1)) * more;
+  return kind === "all" ? now * more : kind === "taps" ? ((tapPace() * tapValue()) / boostNow()) * more : now * by * 0.3;
+}
 // Everything there is to buy except machine levels, cheapest first.
 function cartUpgrades() {
   const list = [],
@@ -512,6 +629,10 @@ function cartUpgrades() {
     put("rank", "Canopy star " + (save.rank + 1), "New trim colour · all sales ×" + (1 + save.rank * 0.25) + " → ×" + (1.25 + save.rank * 0.25), shopPrice(rankCosts[save.rank]), () => save.rank++, () => (perSecond() * 0.25) / (1 + save.rank * 0.25));
   recipes.forEach(([name, drink], i) => {
     if (save.lv[i] >= 10 && !save.recipes.includes(i)) put("recipe" + i, name, drink + " pays ×2", recipeCost(i), () => save.recipes.push(i), () => stationRate(i));
+  });
+  if (unlocked("local")) locals[save.place].forEach(([name, kind, by, tier], i) => {
+    if ((save.local[i] || 0) >= 10 || localLevels() < localTiers[tier]) return;
+    put("local" + i, name, kindText(kind, by), localCost(i), () => (save.local[i] = (save.local[i] || 0) + 1), () => localGain(kind, by));
   });
   if (!save.open && save.shop >= 12)
     put("open", "Open Origin Coffee", "Move indoors! All sales ×2, two new machines and new towns", shopPrice(openCost), () => {

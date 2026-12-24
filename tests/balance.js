@@ -13,6 +13,8 @@ ctx.tick = (ms) => (now += ms);
 ctx.extras = !process.env.PLAIN;
 const out = vm.runInContext("(" + function (limit) {
   const log = [], marks = {}, waits = [], moves = [];
+  let seed = 7;
+  const roll = () => ((seed = (seed * 16807) % 2147483647) % 1e6) / 1e6;
   let t = 0, lastBuy = 0, lastMove = 0, guests = 0;
   const clock = () => (t < 3600 ? (t / 60).toFixed(1) + "m" : (t / 3600).toFixed(2) + "h").padStart(6);
   const say = (m) => log.push(clock() + "  " + m.padEnd(44) + cash(perSecond() * 60) + "/min");
@@ -36,6 +38,15 @@ const out = vm.runInContext("(" + function (limit) {
       if (stat("kinds") >= 5 && t % 420 === 0) gainCash(perSecond() * 45);
       if (guests > 300 && t % 125 === 0) [() => boost("friend", 1.2, 30), () => boost("cheer", 1.5, 30), () => gainCash(perSecond() * 15)][(t / 125) % 3]();
       if (met() >= 5 && t % 900 === 0) gainCash(perSecond() * 90);
+    }
+    if (extras && active) {
+      // The van goes out again as soon as it's back, the town has its moments, and medals
+    if (unlocked("trips") && t % 30 === 0) {
+      if (vanBack()) unloadVan(roll);
+      if (!vanOut()) sendVan([3, 2, 1, 0].find((k) => tripOpen(k) && k < 3), 0);
+    }
+    if (localLevels() >= localTiers[1] && t % 290 === 0) boost("local", eventMult(), 25);
+    if (t % 20 === 0) earnMedals();
     }
     if (active) { claimOrder(); if (t % 45 === 0) { const f = features.find(([id, when]) => !unlocked(id) && when()); if (f) unlockFeature(f[0]); } }
     earn();

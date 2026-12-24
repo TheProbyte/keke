@@ -1,0 +1,62 @@
+// Little things that happen when nobody expects them to count. They aren't listed until
+// the first one is found, and then only as a hint. Each is worth a Dream Point and 1%.
+const secrets = [
+  ["midnight", "Midnight oil", "Some coffee is only made very late", () => new Date().getHours() < 4],
+  ["early", "Early bird", "Be here before the birds", () => new Date().getHours() === 5 || new Date().getHours() === 6],
+  ["sevens", "Lucky sevens", "Watch the money for a certain number", () => short(save.cash).startsWith("777")],
+  ["broke", "Spent every penny", "Have everything but money", () => owned(2) && save.cash < 1],
+  ["quads", "All in a row", "Four machines, one level", () => { const n = {}; return save.lv.some((lv) => lv >= 10 && (n[lv] = (n[lv] || 0) + 1) >= 4); }],
+  ["pets", "Who’s a good girl?", "Lulu wouldn’t mind a few more", () => stat("pets") - secretStart.pets >= 25],
+  ["hello", "Friendly face", "Say hello, a lot", () => stat("hellos") >= 25],
+  ["punky", "There’s my Punkydoo", "Somebody has a name for Keke", () => stat("papa") >= 1],
+  ["fetch", "Good arm", "Play with somebody small", () => stat("fetches") >= 5],
+  ["beat", "In the groove", "Stay with the song", () => groove.run >= 24],
+  ["foam", "Eight in a row", "Pour like you mean it", () => save.streak >= 8],
+  ["night", "Night rush", "A rush in the dark", () => phase() === "night" && inRush() && !home],
+  ["wet", "Singing in the rain", "Don’t stop for the weather", () => raining() && inRush()],
+  ["sock", "Laundry day", "Things get lost. Lulu finds them", () => stat("socks") >= 3],
+  ["photo", "Say cheese", "Somebody keeps taking pictures", () => save.photos.length >= 5],
+  ["dress", "Something to wear", "Open the wardrobe", () => save.wear.length >= 4],
+  ["fashion", "Best dressed dog", "She gets cold", () => save.coats.length >= 3],
+  ["pair", "Two of a kind", "Some people always come together", () => waiting.some((p) => couples[p.id] !== undefined && waiting.some((q) => q.id === couples[p.id]))],
+  ["cookie", "Quality control", "They have to be golden", () => stat("batches") >= 5],
+  ["order", "Never forgets", "Remember who ordered what", () => stat("whose") >= 4],
+  ["long", "Steady as a rock", "Hold on for a while", () => secretStart.held > 40],
+  ["friends", "Full house", "Three good friends, one line", () => waiting.filter((p) => typeof p.id === "number" && heartsOf(p.id) >= 3).length >= 3],
+  ["rare", "One in a million", "The van sometimes gets lucky", () => finds.some((f, i) => f[3] === 3 && save.finds[i])],
+  ["moments", "Local", "Be there when it happens, often", () => stat("moments") >= 20],
+];
+const secretStart = { pets: stat("pets"), next: 0, held: 0 };
+function lookForSecrets(now) {
+  if (menu || now < secretStart.next || !unlocked("goals")) return;
+  secretStart.next = now + 1000;
+  secretStart.held = steady ? secretStart.held + 1 : 0;
+  const found = secrets.find(([id, , , when]) => !save.secrets.includes(id) && when());
+  if (!found) return;
+  save.secrets.push(found[0]);
+  save.dp++;
+  // One at a time, so that each gets its moment
+  secretStart.next = now + 9000;
+  sfx.shiny();
+  notice("Secret found: " + found[1] + " · +1 ★", icon("star"));
+  persist();
+}
+let goalsTab = "goals";
+function goalTabs() {
+  if (!save.secrets.length) return void (goalsTab = "goals");
+  const tabs = node("", "tabs");
+  for (const [id, label] of [["goals", "Goals"], ["secrets", "Secrets"]]) tabs.append(button(label, () => {
+    goalsTab = id;
+    sfx.click();
+    $("article").scrollTop = 0;
+    openPanel("Goals");
+  }, goalsTab === id ? "on" : ""));
+  $("#tools").append(tabs);
+}
+function secretPage(list) {
+  list.append(node("Found <b>" + save.secrets.length + "</b> of " + secrets.length + ". Each adds 1% to all sales.", "empty"));
+  [...secrets].sort((a, b) => save.secrets.includes(b[0]) - save.secrets.includes(a[0])).forEach(([id, name, hint]) => {
+    const got = save.secrets.includes(id);
+    list.append(node(icon(got ? "star" : "lock") + "<div><b>" + (got ? name : "???") + "</b><small>" + hint + "</small></div>", "row" + (got ? "" : " locked")));
+  });
+}

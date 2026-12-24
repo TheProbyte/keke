@@ -716,6 +716,7 @@ function townLife(s) {
       gull(((s * 13) % (W + 420)) - L - 20, 78 + Math.sin(s) * 4, s);
     }
   } else if (save.place === 1) {
+    paintFerry(s);
     for (let i = 0; i < 16; i++) {
       const x = ((i * 61 + s * (3 + (i % 3))) % W) - L,
         y = 123 + ((i * 17) % 52);
@@ -745,7 +746,7 @@ function townLife(s) {
       oval(side + Math.sin(s + i) * 2 + (132 - y) * 0.15, y, 2 + (132 - y) / 14, 2, "#ffffff");
       c.globalAlpha = 1;
     }
-    if (night)
+    if (night || momentOn())
       for (let band = 0; band < 3; band++)
         for (let x = -L; x < L; x += 2) {
           const y = 34 + band * 13 + Math.sin(x * 0.045 + s * 0.35 + band * 2) * 9,

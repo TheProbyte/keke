@@ -162,6 +162,7 @@ function paint(t, dt) {
     queue(t);
     if (digging()) paintDig(true), dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride), paintDig(false);
     paintDay(s, true);
+    if (!inShop) paintVan(s);
     // The shop's furniture along the front stands nearest to us.
     if (inShop && save.decor >= 4) stampLayer("front", "oldFront", layers.oldFront ? 0 : 220);
     paintStaffTalk(t);
@@ -281,7 +282,7 @@ function dock() {
   f.append(row);
   const nav = document.createElement("nav");
   for (const [name, id] of [["Upgrade", "upgrade"], ["Guests", "guests"], ["Goals", "goals"], ["Home", "home"], ["Travel", "travel"]]) {
-    if (!unlocked(id)) continue;
+    if (!unlocked(id) && !(id === "travel" && unlocked("trips"))) continue;
     const b = button(icon(name) + "<span>" + name + "</span><i hidden></i>", () => {
       if (name === "Home") {
         goHome(true);
@@ -378,8 +379,9 @@ function hudNow() {
     left = Math.max(...boostKinds.map((k) => (k !== "kade" && k !== "record" && save.boosts[k]?.until) || 0)) - now,
     // Taps have boosts of their own, and a friend may be helping with something else.
     rainbow = (save.boosts.rainbow?.until || 0) - now,
+    label = "Sales ×" + short(lift),
     help = powerKinds[helper.kind] && helper.until - performance.now(),
-    chip = rainbow > 0 ? ["Taps ×5", rainbow] : left > 0 && lift > 1.21 ? ["Sales ×" + short(lift), left] : help > 0 ? [nameOf(helper.id) + ": " + powerKinds[helper.kind][0].toLowerCase(), help] : left > 0 ? ["Sales ×" + short(lift), left] : null;
+    chip = rainbow > 0 ? ["Taps ×5", rainbow] : left > 0 && lift > 1.21 ? [label, left] : help > 0 ? [nameOf(helper.id) + ": " + powerKinds[helper.kind][0].toLowerCase(), help] : left > 0 ? [label, left] : null;
   // What the machines make on their own, and under it what one tap is worth,
   // or what quick tapping or holding makes every second.
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : "");
@@ -429,7 +431,7 @@ function hudNow() {
     setText(order.querySelector(".bar span"), short(Math.floor(got)) + " / " + short(goal) + " cups");
   }
   badge("#nav-goals", claimable() + (treatReady() ? 1 : 0));
-  badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some(perkReady) ? "!" : 0);
+  badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some(perkReady) || vanBack() ? "!" : 0);
   badge("#nav-home", (save.moved ? flatPieces.some(([, cost], i) => !save.flat.includes(i) && cost <= save.dp) : oldRoomDone() || furniture.some(([, cost], i) => !has(i) && cost <= save.dp)) ? "!" : 0);
 }
 function rollCash(dt) {
@@ -574,6 +576,7 @@ function loop(t) {
     keepBrewing(dt);
     updateGuests(t, dt);
     updateGolden(performance.now());
+    runMoment(performance.now(), dt);
     rollCash(dt);
   }
   if (t - lastHud > 100) {
@@ -583,6 +586,9 @@ function loop(t) {
     else earn();
     greetDay();
     runShifts();
+    watchVan(performance.now());
+    lookForMedals(performance.now());
+    lookForSecrets(performance.now());
     familyPhoto();
     hudNow();
     updatePanel();

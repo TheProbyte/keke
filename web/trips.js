@@ -1,0 +1,212 @@
+// The van: somebody takes it out, it comes back with things they found along the way, and
+// the best of those stand on the shelf in the shop. Counting happens in economy.js.
+const vanFolk = () => Object.keys(save.visits).map(Number).filter((id) => !retired(id) && id !== 3 && id !== 42 && heartsOf(id) >= 1 && ![...waiting, ...leaving].some((p) => p.id === id));
+const driving = () => (vanOut() ? save.trip.who : -1);
+let vanSeen = false,
+  vanRide = null;
+function leaveInVan(k) {
+  const folk = vanFolk(),
+    who = folk.length ? folk[Math.floor(Math.random() * folk.length)] : 0;
+  if (!sendVan(k, who)) return sfx.no();
+  vanSeen = false;
+  vanRide = { from: performance.now(), way: 1 };
+  sfx.travel();
+  buzz([10, 30, 10]);
+  notice(nameOf(who) + " takes the van. Back in " + spell(vanTrips[k][1]), portrait(who));
+  persist();
+  hudNow();
+  reopen();
+}
+const spell = (minutes) => (minutes < 60 ? Math.max(1, Math.ceil(minutes)) + " min" : Math.floor(minutes / 60) + "h" + (Math.ceil(minutes % 60) ? " " + Math.ceil(minutes % 60) + "m" : ""));
+function watchVan(now) {
+  if (!vanBack() || vanSeen || menu || panel || home) return;
+  vanSeen = true;
+  vanRide = { from: now, way: -1 };
+  notice(nameOf(save.trip.who) + " is back with the van! Look in Travel", portrait(save.trip.who));
+}
+// It drives past, nearer than everybody, as it leaves and when it's back.
+function paintVan(s, now = performance.now()) {
+  if (!vanRide) return;
+  const k = (now - vanRide.from) / 4200;
+  if (k > 1) return void (vanRide = null);
+  const x = vanRide.way * (k * (W + 90) - W / 2 - 45),
+    f = Math.floor(s * 8) % 2,
+    y = Math.min(290, Math.round(floorLine) - 15);
+  oval(x, y + 1, 30, 3, "#2a223050");
+  stamp(["van", vanRide.way, f, save.place === 4].join(), x, y - (save.place === 4 ? 6 : 0) - (Math.floor(s * 6) % 2 ? 1 : 0), [-34, -40, 69, 46], (m) => {
+    const d = vanRide.way;
+    m.slab(-27, -30, 54, 24, "#ff9fb0", { corner: 5, gloss: 1 }).next().slab(-27, -16, 54, 11, "#fff6e6", { corner: 3 }).next();
+    for (const a of [-20, -6, 8]) m.slab(a, -27, 11, 9, "#bfe6f4", { corner: 2, gloss: 1 });
+    m.next().slab(-18, -34, 34, 3, "#a8683f", { corner: 1 }).next().slab(-14, -39, 12, 6, "#5a9fc0", { corner: 2 }).slab(0, -38, 11, 5, "#ffce65", { corner: 2 });
+    m.next().ball(d * 26, -11, 2.4, 2.4, "#fff0a0", { gloss: 1 }).next().ball(0, -11, 3, 3, "#ff9fb0");
+    if (save.place === 4) for (const a of [-16, 16]) m.next().ball(a, -2, 7, 3, "#7ff3ff", { gloss: 1 }).ball(a, 1 + f, 4, 2, "#c9fbff");
+    else for (const a of [-16, 16]) m.next().ball(a, -4, 6, 6, "#3f3547").next().ball(a, -4, 2.8, 2.8, "#e8edf2").dot(a - 1 + f, -7 + f, 1, 2, solid("#8a93a4"));
+  });
+}
+
+// ---- What it brings home
+const findArt = [
+  (m) => m.slab(-10, -6, 20, 12, "#e8b45a", { corner: 1 }).dot(-7, -3, 9, 1, solid("#8a5324")).dot(-7, 0, 6, 1, solid("#8a5324")).dot(4, -5, 1, 10, solid("#fff0c0")).dot(6, -2, 2, 4, solid("#c0453e")),
+  (m) => m.ball(0, 0, 8, 8, "#d8824a", { gloss: 1 }).next().ball(0, 0, 5.4, 5.4, "#e99a5e").dot(-1, -4, 2, 8, solid("#9a4f28")).dot(-3, -2, 6, 1, solid("#9a4f28")),
+  (m) => m.slab(-7, 6, 14, 4, "#3f3547").next().limb(-2, 6, 4.4, 1, -3, 4, "#4c4254", { gloss: 1 }).limb(1, -3, 4, -6, -2, 2.4, "#4c4254").limb(3, -6, 1.4, 4, -10, 0.9, "#4c4254").dot(0, -4, 1, 1, glint),
+  (m) => m.ball(-5, 0, 5, 5, "#c9963a", { gloss: 1 }).next().ball(-5, 0, 2.2, 2.2, "#6b4a2a").next().limb(0, 0, 1.4, 11, 0, 1.4, "#c9963a").limb(8, 0, 1.2, 8, 5, 1.2, "#c9963a").limb(11, 0, 1.2, 11, 4, 1.2, "#c9963a"),
+  (m) => m.slab(-7, -5, 13, 12, "#f6d774", { corner: 3, gloss: 1 }).next().limb(7, -2, 1.3, 9, 1, 1.3, "#e9b93a").limb(9, 1, 1.3, 7, 4, 1.3, "#e9b93a").next().ball(0, -5, 6, 1.8, "#7a4531").dot(-2, 0, 2, 2, solid("#ff6277")).dot(1, 0, 2, 2, solid("#ff6277")).dot(-1, 2, 3, 1, solid("#ff6277")),
+  (m) => m.ball(-4, 2, 5, 4, "#7fd0c0", { gloss: 1, tilt: 0.4 }).next().ball(5, 3, 4, 3, "#8fc4ee", { gloss: 1 }).next().ball(1, -4, 4, 3.4, "#b9e6a8", { gloss: 1, tilt: -0.5 }),
+  (m) => m.ball(0, -8, 2.6, 2.6, "#8a93a4").next().limb(0, -6, 1.5, 0, 7, 1.5, "#8a93a4", { gloss: 1 }).limb(-5, -3, 1.2, 5, -3, 1.2, "#8a93a4").limb(0, 8, 1.6, -8, 3, 1.2, "#8a93a4").limb(0, 8, 1.6, 8, 3, 1.2, "#8a93a4"),
+  (m) => m.ball(0, -3, 9, 5.4, "#fffaf0", { gloss: 1 }).next().slab(-8, -1, 16, 5, "#2f4a6b").next().ball(0, 5, 8.4, 2, "#24374f").dot(-2, 0, 4, 3, solid("#f2bd3a")),
+  (m) => m.slab(-9, -4, 14, 9, "#a8dcc0", { corner: 3, gloss: 1 }).next().slab(5, -2, 4, 5, "#a8dcc0").next().slab(8, -2, 3, 5, "#b98a5a").next().slab(-6, -1, 8, 4, "#fff4dc").dot(-5, 0, 5, 1, solid("#8a5324")),
+  (m) => m.ball(0, 3, 10, 5, "#e9a9b8", { gloss: 1 }).next().ball(0, -2, 10, 5, "#f6cdd4").next().ball(0, 1, 4, 4, "#ffd6e4", { gloss: 1 }).dot(-2, -1, 2, 2, glint),
+  (m) => { m.slab(-9, -9, 18, 18, "#fff8ec", { corner: 1 }).next(); for (let k = 0; k < 5; k++) m.ball(Math.cos(k * 1.257 - 1.57) * 4, Math.sin(k * 1.257 - 1.57) * 4, 2.8, 2.5, "#ffb3c6"); m.next().ball(0, 0, 1.5, 1.5, "#e9a52c"); },
+  (m) => m.limb(0, 2, 3, -9, -5, 0.8, "#f4f7fb").limb(0, 2, 3, 9, -5, 0.8, "#dfe8f4").next().limb(0, 3, 2, 8, 6, 0.7, "#f4f7fb").limb(0, 3, 1.6, -7, 3, 0.6, "#ff8f86"),
+  (m) => m.ball(0, 3, 9, 6, "#4a6b5a", { floor: 9, gloss: 1 }).next().ball(0, -1, 8.4, 2.4, "#a8d86a").dot(-6, 4, 3, 1, solid("#d9a24e")).dot(1, 6, 4, 1, solid("#d9a24e")),
+  (m) => { m.slab(-8, -9, 16, 3, "#a8683f").next(); for (const [x, h] of [[-6, 9], [-2, 13], [2, 11], [6, 7]]) m.limb(x, -5, 1.1, x, -5 + h, 1.1, "#b9d4dc", { gloss: 1 }); m.next().ball(0, 1, 2, 2, "#e4705c"); },
+  (m) => m.ball(-1, 0, 8, 4.4, "#f2b02e", { gloss: 1, tilt: 0.3 }).limb(6, 2, 2.4, 11, -2, 1, "#f2b02e").limb(6, 2, 2.2, 10, 7, 1, "#ff8a3c").next().ball(-3, -2, 3.4, 2.4, "#fff4dc").dot(-7, -2, 1, 1, dark),
+  (m) => m.slab(-6, -8, 11, 13, "#c8473f", { corner: 4, gloss: 0.4 }).ball(6, -1, 2.6, 3.4, "#c8473f").next().slab(-7, 4, 13, 5, "#fff6e6", { corner: 1 }).dot(-3, -4, 5, 1, solid("#fff6e6")).dot(-1, -6, 1, 5, solid("#fff6e6")),
+  (m) => m.limb(0, -8, 1, 0, -6, 1, "#c8473f").next().ball(0, 0, 7, 7, "#f2bd3a", { gloss: 1 }).dot(-6, 1, 13, 1, solid("#9a6a1c")).dot(-1, 1, 2, 5, solid("#6b4420")),
+  (m) => m.slab(-8, 5, 16, 5, "#a8683f", { corner: 1 }).next().ball(0, -2, 8.4, 8.4, "#cfeaf6", { gloss: 1 }).next().ball(0, 4, 6.6, 2.2, "#ffffff").next().limb(1, 3, 3, 1, -5, 0.6, "#3f7a56").dot(-5, -4, 1, 1, solid("#ffffff")).dot(4, -6, 1, 1, solid("#ffffff")),
+  (m) => m.slab(-8, -3, 16, 12, "#a8683f", { corner: 1 }).next().limb(-9, -3, 1.6, 0, -10, 1.6, "#7a4531").limb(9, -3, 1.6, 0, -10, 1.6, "#7a4531").next().ball(0, 3, 4, 4, "#fff6e6").dot(0, 0, 1, 3, dark).dot(0, 3, 3, 1, dark).dot(-1, -5, 3, 3, solid("#ffce65")),
+  (m) => m.slab(-6, -9, 12, 3, "#b98a5a").next().slab(-7, -6, 14, 15, "#2f3a63", { corner: 3, gloss: 1 }).dot(-4, -2, 2, 8, solid("#6effc0")).dot(-1, -4, 2, 9, solid("#5fd8ff")).dot(2, -1, 2, 7, solid("#c98aff")),
+  (m) => m.ball(0, 1, 9, 7.4, "#a8a4bc", { gloss: 0.4, tilt: 0.3 }).next().ball(-3, -1, 2.2, 1.8, "#7f7a98").ball(3, 3, 1.8, 1.4, "#7f7a98").ball(3, -3, 1.3, 1.1, "#7f7a98"),
+  (m) => m.limb(-8, 8, 0.7, -5, 5, 1.6, "#3f3547").next().limb(-5, 5, 2, 6, -6, 2, "#8a72e6", { gloss: 1 }).next().limb(6, -6, 1.6, 9, -9, 1.2, "#eef1fb"),
+  (m) => m.slab(-8, -3, 16, 6, "#eef1fb", { corner: 1, gloss: 1 }).next().slab(-4, -9, 9, 5, "#5a7ac0", { corner: 1 }).limb(6, -3, 0.9, 6, -8, 0.9, "#8a93a4").next().ball(-6, 5, 3.4, 3.4, "#3f3547").ball(1, 5, 3.4, 3.4, "#3f3547").ball(7, 5, 3, 3, "#3f3547"),
+  (m) => m.slab(-4, -4, 8, 8, "#e9d6a0", { gloss: 1 }).next().slab(-14, -3, 9, 6, "#4a6fc0", { corner: 0 }).slab(5, -3, 9, 6, "#4a6fc0", { corner: 0 }).dot(-10, -3, 1, 6, glint).dot(9, -3, 1, 6, glint).next().limb(0, -4, 0.8, 0, -9, 0.8, "#b9c4cc").ball(0, -10, 1.6, 1.6, "#ff7f8f"),
+  (m) => { m.slab(-3, -11, 6, 4, "#b98a5a").next().ball(0, 1, 8, 8, "#3a3568", { gloss: 1 }).next(); iconModels.star(m, "#ffe45e"); m.parts.slice(-5).forEach((p) => { for (const k of ["x", "y", "X", "Y", "a", "b"]) p[k] *= 0.62; }); },
+];
+const findPicture = (i, known = true) => picture("find" + i + known, [-15, -13, 30, 26], (m) => {
+  findArt[i](m);
+  if (!known) for (const p of m.parts) p.color = p.kind === 3 ? 0 : "#c9a07c";
+});
+const findStars = (i) => "★".repeat(findLevel(i)) + "☆".repeat(5 - findLevel(i));
+const copiesFor = (lv) => (lv * (lv + 1)) / 2;
+let lastHaul = null;
+function emptyVan() {
+  const haul = unloadVan();
+  if (!haul) return sfx.no();
+  lastHaul = haul;
+  vanSeen = false;
+  persist();
+  sfx.fanfare();
+  openPanel("Look what came back");
+}
+sheets["Look what came back"] = (list) => {
+  if (!lastHaul) return;
+  const { who, got, dp } = lastHaul,
+    seen = new Map();
+  list.append(node('<div class="badge">' + portrait(who) + "</div><p>" + nameOf(who) + ": “" + ["Found some things you’ll like.", "The van smells like fries now. Sorry.", "Best view, worst map.", "I may have taken the long way."][(who + stat("vans")) % 4] + "”</p>", "intro"));
+  for (const g of got) seen.set(g.i, { ...g, n: (seen.get(g.i)?.n || 0) + 1, first: g.first || seen.get(g.i)?.first, up: g.up || seen.get(g.i)?.up });
+  [...seen.values()].forEach(({ i, n, first, up }) => {
+    const [name, kind, by, rare] = finds[i];
+    list.append(node('<div class="tile">' + findPicture(i) + "</div><div><b>" + name + (n > 1 ? " ×" + n : "") + '</b><small><span style="color:' + rarities[rare][2] + '">' + rarities[rare][0] + "</span> · " + kindText(kind, by * Math.max(1, findLevel(i))) + "</small></div>" + (first || up ? '<span class="new">' + (first ? "New!" : "Better!") + "</span>" : ""), "row"));
+  });
+  if (dp) list.append(node(icon("star") + "<div><b>" + dp + " Dream Point" + (dp > 1 ? "s" : "") + "</b><small>From under the seat</small></div>", "row"));
+  list.append(button("Thank you!", () => {
+    travelTab = "van";
+    openPanel("Travel");
+  }, "action"));
+};
+let travelTab = "towns";
+function travelTabs() {
+  if (!unlocked("trips")) return void (travelTab = "towns");
+  if (travelTab === "towns" && !unlocked("travel")) travelTab = "van";
+  const tabs = node("", "tabs");
+  for (const [id, label] of [["towns", unlocked("travel") ? "Towns" : icon("lock")], ["van", "The van"], ["finds", "Finds"]]) {
+    const b = button(label, () => {
+      if (id === "towns" && !unlocked("travel")) return sfx.no(), notice("There’s more out there. First: a real shop");
+      travelTab = id;
+      sfx.click();
+      $("article").scrollTop = 0;
+      openPanel("Travel");
+    }, travelTab === id ? "on" : "");
+    b.setAttribute("aria-label", id === "towns" ? "Towns" : label);
+    if (id === "van") {
+      const dot = document.createElement("i");
+      dot.textContent = "!";
+      b.append(dot);
+      checks.push(() => (dot.hidden = !vanBack()));
+    }
+    tabs.append(b);
+  }
+  $("#tools").append(tabs);
+}
+function vanPage(list) {
+  const out = vanOut();
+  if (out) {
+    const who = save.trip.who,
+      card = node('<div class="badge">' + portrait(who) + '</div><p></p><div class="bar"><i></i><span></span></div>', "intro van");
+    list.append(card);
+    const open = button("Unload the van", emptyVan, "action");
+    list.append(open);
+    const wasBack = vanBack();
+    checks.push(() => {
+      const [name, minutes] = vanTrips[save.trip.kind] || vanTrips[0],
+        left = Math.max(0, save.trip.until - Date.now());
+      setText(card.querySelector("p"), vanBack() ? nameOf(who) + " is back!" : nameOf(who) + " took the van: " + name.toLowerCase());
+      card.querySelector(".bar i").style.width = (1 - left / (minutes * 60e3)) * 100 + "%";
+      setText(card.querySelector(".bar span"), left ? spell(left / 60e3) + " to go" : "Home again");
+      open.hidden = !vanBack();
+      if (vanBack() !== wasBack) reopen();
+    });
+    return;
+  }
+  list.append(node("Somebody takes it out for you, even while you’re away.", "empty"));
+  vanTrips.forEach(([name, minutes, n, needs], k) => {
+    const open = tripOpen(k),
+      row = node((open ? icon("Travel") : icon("lock")) + "<div><b>" + (open ? name : "???") + "</b><small>" + (open ? spell(minutes) + " · brings back " + n + " thing" + (n > 1 ? "s" : "") + (n > 1 ? " and " + Math.floor(n / 2) + " ★" : "") : needs - stat("vans") + " more trip" + (needs - stat("vans") > 1 ? "s" : "") + " first") + "</small></div>", "row" + (open ? "" : " locked"));
+    if (open) {
+      const b = button("Go!", () => leaveInVan(k), "buy");
+      b.setAttribute("aria-label", "Send " + name);
+      row.append(b);
+    }
+    list.append(row);
+  });
+}
+function findsPage(list) {
+  const room = shelfSize(),
+    next = shelfRoom.find((n) => Object.keys(save.finds).length < n);
+  list.append(node("What stands on the shelf helps the shop: <b>" + save.shown.length + "</b> of " + room + (next ? " spots. The next one opens at " + next + " finds." : " spots.") + " More of the same make a find better.", "empty"));
+  places.forEach(([name], t) => {
+    if (!townUnlocked(t)) return;
+    const got = finds.map((_, i) => i).filter((i) => Math.floor(i / 5) === t),
+      all = got.every((i) => save.finds[i]);
+    list.append(node(townUnlocked(t) && save.towns.includes(t) ? name + (all ? " · complete, all sales +10%" : "") : "???", "title"));
+    if (!save.towns.includes(t)) return;
+    const grid = node("", "finds");
+    got.forEach((i) => {
+      const have = save.finds[i] || 0,
+        [label, , , rare] = finds[i];
+      const b = button(findPicture(i, !!have) + "<b>" + (have ? label : "???") + "</b><small>" + (have ? findStars(i) : rarities[rare][0]) + "</small>", () => {
+        if (!have) return sfx.no();
+        shownFind = i;
+        openPanel("Find");
+      }, save.shown.includes(i) ? "on" : "");
+      b.setAttribute("aria-label", have ? label : "Not found yet");
+      b.style.setProperty("--rare", rarities[rare][2]);
+      grid.append(b);
+    });
+    list.append(grid);
+  });
+}
+let shownFind = 0;
+sheets.Find = (list) => {
+  const [name, kind, by, rare] = finds[shownFind],
+    lv = findLevel(shownFind),
+    on = save.shown.includes(shownFind);
+  $("h2").textContent = name;
+  list.append(node('<div class="badge">' + findPicture(shownFind) + '</div><p><span style="color:' + rarities[rare][2] + '">' + rarities[rare][0] + "</span> " + findStars(shownFind) + "<br>" + kindText(kind, by * lv) + (lv < 5 ? "<br><small>" + (copiesFor(lv + 1) - save.finds[shownFind]) + " more for " + kindText(kind, by * (lv + 1)) + "</small>" : "") + "</p>", "intro"));
+  list.append(button(on ? "Take it off the shelf" : "Put it on the shelf", () => {
+    if (on) save.shown = save.shown.filter((i) => i !== shownFind);
+    else {
+      // With a full shelf the one that has stood there longest makes room.
+      if (save.shown.length >= shelfSize()) save.shown.shift();
+      save.shown.push(shownFind);
+    }
+    on ? sfx.click() : sfx.shiny();
+    persist();
+    travelTab = "finds";
+    openPanel("Travel");
+  }, "action"));
+  list.append(button("Back", () => {
+    travelTab = "finds";
+    openPanel("Travel");
+  }));
+};

@@ -77,7 +77,7 @@ with game() as g:
     assert near("shine", "goldenPrize()", 150 / 120)
     assert near("touch", "tapValue()", 1.1) and near("mikayla", "powerTime()", 38 / 30)
     assert near("fame", "perSecond()", 1.25) and near("harvest", "beanTarget(1)*0+(save.run=1e60,pendingBeans(),beansFor(save.run))", 1.05)
-    js("save.run=1e40;Object.assign(save.perks,{pages:2,crew:3,spout:4,brady:2});Object.assign(save,{open:1,shop:12,staff:5,cafe:6,decor:10})")
+    js("save.run=1e40;Object.assign(save.perks,{pages:2,crew:3,spout:4,brady:2});Object.assign(save,{open:1,shop:12,staff:5,cafe:6,decor:10,local:{0:10,1:10,2:10}})")
     assert js("shopReady() && travel(3)>0 && save.recipes.length===4 && save.staff===3 && save.kettle===4 && save.lv[0]===35 && save.lv[9]===0")
     # The scene and every menu still draw with a crew that is there before the shop is.
     js("page();for(let i=0;i<20;i++)paint(i*400,.03);['Upgrade','Travel','Goals','Golden Beans'].forEach(n=>openPanel(n));closePanel()")

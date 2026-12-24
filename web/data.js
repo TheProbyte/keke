@@ -64,26 +64,28 @@ const staffCosts = [10e3, 1.3e6, 170e6, 30e9, 900e9];
 const rankCosts = [130e6, 600e6, 2.8e9, 13e9, 60e9];
 const openCost = 60e9;
 const fittings = [
-  ["Bakery case", 150e9],
-  ["Single-origin bean wall", 700e9],
-  ["Hanging gardens", 3.5e12],
-  ["Copper espresso bar", 18e12],
-  ["Signature syrup shelf", 90e12],
-  ["Golden Origin sign", 450e12],
+  ["Bakery case", 450e9],
+  ["Single-origin bean wall", 2.1e12],
+  ["Hanging gardens", 10.5e12],
+  ["Copper espresso bar", 54e12],
+  ["Signature syrup shelf", 270e12],
+  ["Golden Origin sign", 1.35e15],
 ];
 // Ten things that make the shop a place to stay. Each one shows, and adds 15%.
 const comforts = [
-  ["Cookie oven", 120e9, "Guests take a warm cookie"],
-  ["Burrito grill", 600e9, "Breakfast burritos, all day"],
-  ["Potted trees", 6e12, "Green in every corner"],
-  ["Record corner", 80e12, "It plays while they wait"],
-  ["Oak ceiling", 600e12, "Warm slats over the bar"],
-  ["Reading nook", 2e15, "One good chair and a lamp"],
-  ["Hill mural", 5e15, "Painted right on the counter"],
-  ["Rattan lamps", 8e15, "Softer light, prettier shadows"],
-  ["Long table", 12e15, "Room for everybody"],
-  ["Neon cup", 17e15, "It glows in the window"],
+  ["Cookie oven", 720e9, "Guests take a warm cookie"],
+  ["Burrito grill", 3.6e12, "Breakfast burritos, all day"],
+  ["Potted trees", 36e12, "Green in every corner"],
+  ["Record corner", 480e12, "It plays while they wait"],
+  ["Oak ceiling", 3.6e15, "Warm slats over the bar"],
+  ["Reading nook", 12e15, "One good chair and a lamp"],
+  ["Hill mural", 30e15, "Painted right on the counter"],
+  ["Rattan lamps", 48e15, "Softer light, prettier shadows"],
+  ["Long table", 72e15, "Room for everybody"],
+  ["Neon cup", 102e15, "It glows in the window"],
 ];
+// After the plaza every town has its own stripes
+const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0"];
 const canopy = [
   "#fffbee", "#ff927f", "#93cfb4", "#97a8ee", "#e695b9", "#ffce65",
 ];
@@ -96,6 +98,62 @@ const places = [
   ["Snowglow Village", "Warm mugs under the northern lights.", 125],
   ["Moon Base Mocha", "Low gravity. Very high foam.", 625],
 ];
+
+// ---- What makes every town its own. The drink it loves pays three times as much.
+const townDrink = [-1, 4, 7, 3, 8];
+const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon"];
+// What happens there every few minutes: name, what people shout
+const townEvents = [
+  ["Market bells", "The bells! Everybody’s out!"],
+  ["The ferry", "The ferry is in!"],
+  ["Petal storm", "Petal storm!"],
+  ["Northern lights", "Look up! Northern lights!"],
+  ["Meteor shower", "Meteor shower!"],
+];
+// Local know-how: name, what it does, how much a level adds, tier. Ten levels each. A
+// tier stays a secret until enough of the ones before it is bought.
+const localTiers = [0, 8, 22, 40];
+const locals = [
+  [["Sidewalk chalk", "all", 0.03, 0], ["A smile for everyone", "taps", 0.06, 0], ["Warm cups", "d0", 0.15, 0],
+    ["Bike rack", "all", 0.03, 1], ["Punch cards", "orders", 0.06, 1], ["Bell ringer", "event", 0.03, 1],
+    ["Beans by the sack", "cheap", 0.01, 2], ["Sunday paper", "all", 0.04, 2],
+    ["Word on the street", "all", 0.05, 3], ["Keys to the plaza", "taps", 0.1, 3]],
+  [["Salt air", "all", 0.03, 0], ["Ice from the fish market", "d4", 0.15, 0], ["Sailor’s knots", "taps", 0.06, 0],
+    ["Ferry timetable", "event", 0.03, 1], ["Deck chairs", "all", 0.03, 1], ["Order by flag", "orders", 0.06, 1],
+    ["Wholesale by boat", "cheap", 0.01, 2], ["Lighthouse blend", "all", 0.04, 2],
+    ["Captain’s table", "all", 0.05, 3], ["Tide in, tide out", "event", 0.04, 3]],
+  [["Bamboo whisks", "d7", 0.15, 0], ["Paper lantern path", "all", 0.03, 0], ["Calm hands", "taps", 0.06, 0],
+    ["Picnic blankets", "all", 0.03, 1], ["Petal counting", "event", 0.03, 1], ["Tea house manners", "orders", 0.06, 1],
+    ["Terrace garden", "cheap", 0.01, 2], ["Mountain water", "all", 0.04, 2],
+    ["Hundred-year cherry", "all", 0.05, 3], ["Slow mornings", "taps", 0.1, 3]],
+  [["Fireside moka", "d3", 0.15, 0], ["Wool blankets", "all", 0.03, 0], ["Mittens with holes", "taps", 0.06, 0],
+    ["Sled deliveries", "orders", 0.06, 1], ["Hot stones", "all", 0.03, 1], ["Stargazers’ club", "event", 0.03, 1],
+    ["Pine workshop", "cheap", 0.01, 2], ["Candlelit windows", "all", 0.04, 2],
+    ["Village choir", "all", 0.05, 3], ["Longest night", "event", 0.04, 3]],
+  [["Bubble siphons", "d8", 0.15, 0], ["Low-gravity foam", "taps", 0.06, 0], ["Dome garden", "all", 0.03, 0],
+    ["Meteor forecast", "event", 0.03, 1], ["Rover drive-through", "orders", 0.06, 1], ["Earthrise terrace", "all", 0.03, 1],
+    ["Printed spare parts", "cheap", 0.01, 2], ["Solar roasting", "all", 0.04, 2],
+    ["Zero-G cups", "taps", 0.1, 3], ["Coffee for the stars", "all", 0.05, 3]],
+];
+const localCosts = [[600, 1800, 5e3], [1e6, 3e6, 9e6], [3e10, 1e11], [2e14, 6e14]],
+  localGrowth = [2.8, 3.1, 3.1, 2.4];
+// Marks a town leaves on your name for good
+const medalNames = ["Shop open", "Shop finished", "Local expert", "Any machine at level 150"];
+
+// ---- The van. name, minutes, how many things come back, trips before it's offered
+const vanTrips = [["Quick errand", 10, 1, 0], ["Day out", 60, 2, 2], ["Road trip", 240, 4, 6], ["Long weekend", 600, 7, 12]];
+// What it brings home, five from each town: name, what it does, how much a level adds, how
+// rare. More of the same make it better, up to level 5.
+const rarities = [["Common", 60, "#8a6f5a"], ["Uncommon", 25, "#4f8a4a"], ["Rare", 11, "#3f78b8"], ["Legendary", 4, "#c07a12"]];
+const finds = [
+  ["Tram ticket", "taps", 0.04, 0], ["Lucky penny", "golden", 0.12, 0], ["Chess knight", "orders", 0.12, 1], ["Old plaza key", "away", 0.1, 2], ["The very first cup", "all", 0.08, 3],
+  ["Sea glass", "all", 0.02, 0], ["Tiny anchor", "orders", 0.08, 0], ["Captain’s cap", "event", 0.06, 1], ["Message in a bottle", "beans", 0.03, 2], ["Pink pearl", "all", 0.08, 3],
+  ["Pressed blossom", "all", 0.02, 0], ["Paper crane", "taps", 0.04, 0], ["Tea bowl", "d7", 0.15, 1], ["Wind chime", "event", 0.08, 2], ["Golden koi", "golden", 0.25, 3],
+  ["Wool mitten", "all", 0.02, 0], ["Sleigh bell", "orders", 0.08, 0], ["Snow globe", "taps", 0.06, 1], ["Cuckoo clock", "away", 0.1, 2], ["Aurora in a jar", "event", 0.15, 3],
+  ["Moon rock", "all", 0.02, 0], ["Space pen", "taps", 0.04, 0], ["Little rover", "cheap", 0.01, 1], ["Lost satellite", "golden", 0.2, 2], ["Bottled star", "beans", 0.06, 3],
+];
+// How many can stand on the shelf, once this many different ones are found
+const shelfRoom = [0, 0, 4, 10, 18];
 
 // What Golden Beans buy. id, name, description per level, levels, first cost, cost
 // growth, shelf. The shelves open one after another as more is bought.
@@ -365,6 +423,8 @@ const features = [
   ["pour", () => stat("best") >= 10, "cup", "Hold to pour", "Hold the button, then let go on the green. That boosts sales for 25 seconds. Pour again before it ends for an even bigger boost, up to ×4, but each cup is harder. Miss, and the boost is gone and the cup needs washing."],
   ["guests", () => met() >= 4, "Guests", "You have regulars", "Guests come back and grow fond of you. Every heart they earn adds 2% to all sales. Tap someone waiting in line to say hello: it counts as an extra visit. See them all in Guests."],
   ["goals", () => stat("kinds") >= 2, "Goals", "Goals", "Finish goals to earn purple Dream Points. Every goal also adds to all sales."],
+  ["local", () => stat("kinds") >= 2 && (stat("cups") >= 120 || save.trips > 0), "note", "Local know-how", "The plaza has its own tricks. They’re in Upgrade, on their own page, and there are more than you can see. Every town has different ones."],
+  ["trips", () => stat("kinds") >= 4 || save.trips > 0, "Travel", "The van", "Somebody will take the van out for you, even while you’re away, and bring back whatever they find. Put the best finds on the shelf: they help the shop. It’s all in Travel."],
   ["order", () => stat("kinds") >= 3, "order", "Big orders", "One guest at a time asks for a big batch. Their card sits at the top left and fills as you sell cups. When it’s full, tap it to get paid."],
   ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Swipe sideways to go home and back. Spend Dream Points on things for her room, aprons and sweaters for Lulu. Each piece of furniture adds 5% to all sales."],
   ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],

@@ -32,7 +32,8 @@ class Game:
 
 @contextmanager
 def game(width=390, height=844, init=None, plain_day=True, dry=False):
-    # Days and seasons follow the real calendar, so most suites switch them off.
+    # Days and seasons follow the real calendar, and secrets turn up whenever they like
+    # and pay a point, so most suites switch them off.
     with sync_playwright() as p:
         browser = p.chromium.launch(
             executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"), args=["--no-sandbox"])
@@ -43,7 +44,7 @@ def game(width=390, height=844, init=None, plain_day=True, dry=False):
             tab.add_init_script(init)
         tab.goto(URL)
         if plain_day:
-            tab.evaluate("()=>{today=()=>'';season=()=>'summer'}")
+            tab.evaluate("()=>{today=()=>'';season=()=>'summer';secretStart.next=1e15}")
         if dry:
             # Showers follow the clock too. Start just after one has dried up.
             tab.evaluate("()=>{const n=Date.now.bind(Date),k=((560-n()/1000%430)%430)*1000;Date.now=()=>n()+k;save.time=Date.now()}")

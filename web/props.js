@@ -84,9 +84,10 @@ function machineModel(m, id, k = -1, beat = 0) {
     for (let i = 0; i < 7; i++) m.slab(-10 + i * 0.7, -41 + i, 13 - i * 1.4, 1, steelTone, { corner: 0, level: i < 2 ? 4 : 3 });
   } else if (id === "kettle") kettle(m, [6, -9], 0, -1, kettles[Math.min(save.kettle + 1, kettles.length - 1)]);
   else if (id === "sign") signModel(m);
+  if (typeof id === "number") dressMachine(m, id);
 }
 const machineArea = [-24, -53, 48, 58];
-const machine = (id, x, y, size = 1, k = -1, beat = 0) => stamp(["machine", id, size, k, beat, id === "kettle" ? save.kettle : ""].join(), x, y, machineArea, (m) => {
+const machine = (id, x, y, size = 1, k = -1, beat = 0) => stamp(["machine", id, size, k, beat, id === "kettle" ? save.kettle : finishKey(id)].join(), x, y, machineArea, (m) => {
   machineModel(m, id, k, beat);
   if (size !== 1) m.resize(size);
 });
@@ -96,11 +97,11 @@ const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32,
 function machineFrame(i) {
   const k = Math.min(7, Math.floor((save.timers[i] / stations[i][2]) * 8)),
     beat = i === 7 ? (k > 3 && k < 7 ? 1 + (Math.floor(performance.now() / 140) % 4) : 0) : i === 9 ? Math.floor(performance.now() / 170) % 9 : 0,
-    id = ["mf", i, k, beat].join();
+    id = ["mf", i, k, beat, finishKey(i)].join();
   if (!pictures[id]) picture(id, machineBox[i], (m) => machineModel(m, i, i === 9 || i === 7 ? 0 : k, beat));
   return pictures[id];
 }
-const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : ""), machineBox[id], (m) => machineModel(m, id));
+const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : "." + finishKey(id)), machineBox[id], (m) => machineModel(m, id));
 // The hanging sandwich board: a bent tube frame and one honey-coloured plank.
 // A little chalkboard on the pavement: a wooden A-frame with a cup drawn on it.
 const chalkWords = {
@@ -370,7 +371,7 @@ function paintStand() {
 }
 // White pop-up canvas pulled to a peak. Later it gets stripes and scallops.
 function paintCanopy(trim, striped, glory) {
-  const color = trim === "#fffbee" ? "#f0a08a" : trim,
+  const color = townCloth[save.place] || (trim === "#fffbee" ? "#f0a08a" : trim),
     cloth = "#f7f9fd",
     edge = shade("#8a93a4", 1);
   for (let y = 0; y < 39; y++) {
@@ -426,6 +427,7 @@ function paintCanopy(trim, striped, glory) {
       for (let i = 0; i < 22; i++) m.ball(-14 + (i % 11) * 2.8, Math.sin(i * 2.2) * 2.4 + ((i % 11) - 5) * s * 0.35, 2.8, 2.4, leafy[i % 3], { tilt: i });
       for (let i = 0; i < 5; i++) bloom(m, -12 + i * 6, Math.sin(i * 1.7) * 2.4, ["#ff9a99", "#fff4d8", "#ffce65"][i % 3], 0.9);
     });
+  townTopper(calm ? 0 : airTime);
   for (let j = 0; j < save.rank; j++) stamp("rankstar", (j - (save.rank - 1) / 2) * 13, 77, [-9, -9, 18, 18], (m) => iconModels.star(m, "#ffc93c"));
 }
 // Night over a see-through layer: darken it, then cut it back to its shape.
@@ -666,6 +668,7 @@ const upgradeModels = {
 function upgradePicture(id) {
   if (id === "kettle") return machinePicture("kettle");
   if (id === "staff") return crewPicture(Math.min(save.staff, crew.length - 1));
+  if (id.startsWith("local")) return localPicture(+id.slice(5));
   if (id.startsWith("recipe")) return drinkPicture(+id.slice(6));
   const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : id === "decor" ? "decor" + save.decor : id,
     area = k === "rank" ? [-9, -9, 18, 18] : [-18, -29, 37, 33];

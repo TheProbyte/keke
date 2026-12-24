@@ -3,12 +3,12 @@ from game import game
 
 with game() as g:
     tab, js, tap = g.tab, g.js, g.tap
-    js("(()=>{features.forEach(([id])=>unlocked(id)||unlockFeature(id));Object.assign(save,{open:1,shop:12,staff:2,cafe:6,decor:0,lv:Array(10).fill(9),cash:1e30,run:1e17});menu=false;openShop();page()})()")
+    js("(()=>{features.forEach(([id])=>unlocked(id)||unlockFeature(id));Object.assign(save,{open:1,shop:12,staff:2,cafe:6,decor:0,local:{0:10,1:10,2:10},lv:Array(10).fill(9),cash:1e30,run:1e17});menu=false;openShop();page()})()")
 
     # Nobody leaves the first town before the shop is finished, and the list says why.
     assert js("pendingBeans()>0 && !shopReady() && travel(1)===0 && save.trips===0")
     js("openPanel('Travel')")
-    assert js("document.querySelectorAll('.todo > div').length===5 && document.querySelectorAll('.todo .done').length===4")
+    assert js("document.querySelectorAll('.todo > div').length===6 && document.querySelectorAll('.todo .done').length===5")
     assert js("[...document.querySelectorAll('.town button')].every(b=>b.disabled)")
     js("closePanel()")
     # Every comfort can be bought, shows in the shop and raises sales.

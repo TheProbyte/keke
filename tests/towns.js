@@ -19,6 +19,8 @@ function play(P) {
   for (const f of ["data", "economy"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../web", f + ".js"), "utf8"), ctx);
   return vm.runInContext("(" + function () {
     const towns = [], priced = furniture.map((f, i) => [f[1], i]).sort((a, b) => a[0] - b[0]);
+    let seed = 7;
+    const roll = () => ((seed = (seed * 16807) % 2147483647) % 1e6) / 1e6;
     let t = 0, start = 0, busy = 0, last = 0, wait = 0, guests = 0;
     while (towns.length < 5 && t < 100 * 3600) {
       t++;
@@ -31,6 +33,13 @@ function play(P) {
         if (stat("kinds") >= 4 && t % 240 === 0) boost("rush", 3 + perk("wind") * 0.25, 20 + perk("rush") * 8);
         if (stat("kinds") >= 5 && t % 260 === 0) gainCash(perSecond() * (125 + perk("shine") * 30));
         if (stat("kinds") >= 5 && t % 420 === 0) gainCash(perSecond() * 45 * (1 + perk("lulu") * 0.5));
+        // The van goes out again as soon as it's back, the town has its moments, and medals
+        if (unlocked("trips") && t % 30 === 0) {
+          if (vanBack()) unloadVan(roll);
+          if (!vanOut()) sendVan([3, 2, 1, 0].find((k) => tripOpen(k) && (P.breaks ? k < 3 : k < 2)), 0);
+        }
+        if (localLevels() >= localTiers[1] && t % 290 === 0) boost("local", eventMult(), 25);
+        if (t % 20 === 0) earnMedals();
         claimOrder();
         if (t % 45 === 0) { const f = features.find(([id, when]) => !unlocked(id) && when()); if (f) unlockFeature(f[0]); }
         if (t % 5 === 0) {

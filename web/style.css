@@ -242,6 +242,63 @@ header.tight {
   width: 20px;
   height: 20px;
 }
+.medals {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.medals i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: #e2cfae;
+}
+.medals .won {
+  background: #ffc93c;
+  box-shadow: inset 2px 2px #fff0a8;
+}
+.finds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 7px;
+}
+.finds button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 4px 9px;
+  border-bottom: 4px solid var(--rare);
+  background: #fffaf0;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.finds img {
+  width: 60px;
+  height: 52px;
+  image-rendering: pixelated;
+}
+.finds small {
+  color: var(--rare);
+  font-size: 11px;
+}
+.finds .on {
+  background: #dff0bd;
+}
+.row .new {
+  align-self: center;
+  color: #3e7a3a;
+  font: 700 14px Round;
+}
+.badge img.pic {
+  min-width: 90px;
+}
+.van .bar {
+  width: 100%;
+  margin-top: 8px;
+}
 .shelves button {
   font-size: 13.5px;
 }

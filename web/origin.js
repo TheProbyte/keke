@@ -157,7 +157,7 @@ function interior() {
     night = phase() === "night",
     gold = save.cafe >= 6,
     green = townWall[save.place],
-    tan = "#d3b98f";
+    tan = ["#d3b98f", "#dcdfd6", "#ecd2cb", "#c39c80", "#a5a2c6"][save.place];
   seed = 84;
   ceiling(L);
   // Two flat colours and one big window
@@ -194,7 +194,7 @@ function interior() {
   if (save.cafe >= 3) hanging(-83, 58, 22), hanging(82, 52, 7);
   if (save.decor < 3) for (const s of [-1, 1]) floorPlant(s * (L - 8), 214);
   // The bar: oak slats under one long pale stone
-  const oak = "#c79a68";
+  const oak = ["#c79a68", "#6f9fb6", "#dd9ca6", "#8f5a45", "#8a82c4"][save.place];
   for (let i = 0; i < 6; i++) r(-88 + i * 2, 206 + i, 177 - i * 4, 1, "#23202a50");
   box(-86, barTop, 173, 35, oak, shade(oak, 0));
   for (let x = -85; x < 86; x += 4) {

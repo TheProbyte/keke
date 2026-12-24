@@ -71,7 +71,7 @@ function paintGolden(now) {
   paintBeanKind(now);
 }
 // The ordinary kind is always the same prize, so you always know what you're chasing.
-const goldenPrize = () => Math.max(100, perSecond() * (120 + perk("shine") * 30));
+const goldenPrize = () => Math.max(100, perSecond() * (120 + perk("shine") * 30) * added("golden"));
 function catchGolden() {
   const [x, y] = goldenAt(performance.now()),
     { kind } = golden,

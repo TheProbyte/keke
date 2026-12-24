@@ -203,6 +203,7 @@ function unearth(kind = lootKind()) {
     pop(nameOf(id) + "’s lost sock!", 0, 92, "#ffffff");
     pop("Counts as a visit", 0, 106, "#ffb9c6");
     befriend(id);
+    count("socks");
     sfx.fine();
   } else {
     const won = Math.max(20, perSecond() * 45 * (1 + perk("lulu") * 0.5));

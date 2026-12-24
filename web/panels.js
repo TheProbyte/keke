@@ -152,6 +152,7 @@ function batch(i) {
 }
 function buyUpgrade(item) {
   if (item.cost > save.cash) return sfx.no();
+  if (item.id.startsWith("local")) return buyLocal(item);
   save.cash -= item.cost;
   item.buy();
   nextUp = null;
@@ -178,19 +179,22 @@ function celebrate(text) {
 sheets.Upgrade = (list) => {
   const tools = $("#tools"),
     tabs = node("", "tabs"),
-    upgrades = cartUpgrades();
-  for (const [id, label] of [["machines", "Machines"], ["cart", inside() ? "Shop" : "Cart"]]) {
+    everything = cartUpgrades(),
+    known = everything.filter((u) => u.id.startsWith("local")),
+    upgrades = everything.filter((u) => !known.includes(u));
+  if (tab === "local" && !unlocked("local")) tab = "machines";
+  for (const [id, label] of [["machines", "Machines"], ["cart", inside() ? "Shop" : "Cart"], ...(unlocked("local") ? [["local", townShort[save.place]]] : [])]) {
     const b = button(label, () => {
       tab = id;
       sfx.click();
       $("article").scrollTop = 0;
       openPanel("Upgrade");
     }, tab === id ? "on" : "");
-    if (id === "cart") {
+    if (id !== "machines") {
       const dot = document.createElement("i");
       b.append(dot);
       checks.push(() => {
-        const n = upgrades.filter((u) => u.cost <= save.cash).length;
+        const n = (id === "cart" ? upgrades : known).filter((u) => u.cost <= save.cash).length;
         dot.hidden = !n;
         setText(dot, String(n));
       });
@@ -198,6 +202,7 @@ sheets.Upgrade = (list) => {
     tabs.append(b);
   }
   tools.append(tabs);
+  if (tab === "local") return localPage(list);
   if (tab === "cart") {
     const listed = upgrades.map((u) => u.id).join();
     upgrades.forEach((u) => {
@@ -218,7 +223,7 @@ sheets.Upgrade = (list) => {
     if (locked >= 0) list.append(node("Level 10 " + stations[locked][0] + " unlocks a recipe", "empty"));
     if (!save.open && save.shop < 12) list.append(node("Finish all 12 renovations to open a real shop", "empty"));
     checks.push(() => {
-      if (cartUpgrades().map((u) => u.id).join() !== listed) reopen();
+      if (cartUpgrades().filter((u) => !u.id.startsWith("local")).map((u) => u.id).join() !== listed) reopen();
     });
     return;
   }
@@ -335,6 +340,8 @@ sheets.Regular = (list) => {
 };
 
 sheets.Goals = (list) => {
+  goalTabs();
+  if (goalsTab === "secrets") return secretPage(list);
   const open = goals.map((g, i) => i).filter((i) => !save.claimed.includes(i));
   list.append(node("Each finished goal adds " + short(goalShare() * 100) + "% to all sales · <b>" + save.claimed.length + "</b> of " + goals.length, "empty"));
   if (treatReady()) {
@@ -440,6 +447,9 @@ sheets.Wardrobe = (list) => {
 
 const postcards = {};
 sheets.Travel = (list) => {
+  travelTabs();
+  if (travelTab === "van") return vanPage(list);
+  if (travelTab === "finds") return findsPage(list);
   const won = shopReady() ? pendingBeans() : 0;
   const intro = node(icon("bean") + "<div><b></b><small></small></div>", "hero beans");
   // The first town is only left behind once the shop is finished: what's to go.
@@ -462,7 +472,7 @@ sheets.Travel = (list) => {
   places.forEach(([name, desc, bonus], i) => {
     const here = save.place === i,
       open = townUnlocked(i);
-    const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + (here ? townBonus(i) : bonus) + "</small></div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
+    const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + (here ? townBonus(i) : bonus)  + "</small>" + (open ? (townDrink[i] < 0 ? "" : "<small>Loves " + stations[townDrink[i]][1] + ": ×3</small>") + medalRow(i) : "") + "</div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
     if (here && !won) card.append(node("You are here", "tag"));
     else if (open) {
       const b = button(here ? "Start fresh here" : shopReady() ? "Move here" : "Finish this shop first", () => askTravel(i));
@@ -748,6 +758,8 @@ sheets["Dev settings"] = (list) => {
     ["Unlock every feature", () => features.forEach(([id]) => unlocked(id) || unlockFeature(id))],
     ["Send a golden bean", () => (unlocked("golden") || unlockFeature("golden"), (nextGolden = 0), closePanel())],
     ["Send a special bean", () => (unlocked("golden") || unlockFeature("golden"), sendBean(performance.now(), ["rainbow", "shower", "shy"][stat("cheat") % 3]), count("cheat"), closePanel())],
+    ["The van is back", () => ((save.trip.until = 1), (vanSeen = false), closePanel())],
+    ["Town moment", () => (closePanel(), startMoment())],
     ["Lulu digs", () => (unlocked("golden") || unlockFeature("golden"), (nextDig = 0), closePanel())],
     ["Open the shop", () => ((save.shop = 12), (save.open = save.stats.opened = 1), paintLayers(false), openShop())],
     ["Reach the next town", () => (save.run = Math.max(save.run, beanUnit() * 1.01, beanTarget(2)))],
