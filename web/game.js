@@ -110,6 +110,7 @@ function paint(t, dt) {
   if (!lulu.inBed) bedFront(bedSpot());
   dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride);
   if (lulu.inBed) bedFront(bedSpot());
+  if (hiding()) chalkboard();
   if (!menu) {
     paintDay(s, false);
     if (save.staff > 1) destiny(...destinySpot(), s);
@@ -311,7 +312,7 @@ function hudNow() {
   coach();
   const now = Date.now(),
     lift = boostNow(now),
-    left = Math.max(...boostKinds.map((k) => (save.boosts[k]?.until || 0) - now));
+    left = Math.max(...boostKinds.map((k) => (k !== "kade" && save.boosts[k]?.until) || 0)) - now;
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : cash(tapValue()) + " a tap");
   const extra = justGained();
   if (extra) setText($("#cash small"), "+" + cash(extra));
@@ -319,10 +320,11 @@ function hudNow() {
   $("#cash").classList.toggle("hot", lift > 1);
   // One chip says what is boosted and for how long.
   // During a rush the bar at the bottom already says it.
-  $("#boost").hidden = lift <= 1 || inRush();
+  // Kade needs no chip: you can see him.
+  $("#boost").hidden = left <= 0 || inRush();
   setText($("#boost span"), "Sales ×" + short(lift) + " · " + Math.ceil(left / 1000) + "s");
   // The rest of the time the same spot says what kind of day it is.
-  $("#today").hidden = lift > 1 || !todayPlan();
+  $("#today").hidden = left > 0 || !todayPlan();
   if (todayPlan()) {
     setText($("#today span"), todayPlan().title);
     // It says the name for a while, then keeps only the picture.
@@ -409,7 +411,7 @@ scene.onpointerdown = (e) => {
   let answered = false;
   if (!tappingFast()) {
     if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) answered = petDog() || true;
-    else answered = tapVisitor(x, y) || greet(x, y) || tapStaff(x, y) || touchWorld(x, y);
+    else answered = tapVisitor(x, y) || greet(x, y) || tapShift(x, y) || tapStaff(x, y) || touchWorld(x, y);
   }
   tapCart(x, y, answered);
 };
@@ -510,6 +512,8 @@ function loop(t) {
     if (Date.now() - save.time > 90000) wake();
     else earn();
     greetDay();
+    runShifts();
+    familyPhoto();
     hudNow();
     updatePanel();
     if (performance.now() - lastSave > 4000) persist();

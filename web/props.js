@@ -88,6 +88,7 @@ const chalkWords = {
   LIVE: ["100 111 101 111", "100 010 101 100", "100 010 101 110", "100 010 101 100", "111 111 010 111"],
 };
 const chalkWord = () => ({ market: "SALE", fair: "FAIR", music: "LIVE" })[today()] || "OPEN";
+const chalkboard = () => stamp("signboard" + chalkWord() + (special()?.[0] || ""), -71, 241, [-16, -37, 35, 41], signModel);
 function signModel(m) {
   const wood = "#b87a4a", chalk = solid("#fff4dc"), pink = solid("#ffb3a0");
   // The back leg, then the board.
@@ -95,9 +96,10 @@ function signModel(m) {
   m.limb(-10, -5, 1.4, -11, 1, 1.4, wood).limb(10, -5, 1.4, 11, 1, 1.4, wood);
   m.next().slab(-12, -33, 25, 30, wood, { corner: 2, round: 0.3 });
   m.next().slab(-10, -31, 21, 26, "#3d4a48", { corner: 1, round: 0, level: 2 });
-  // Steam, cup, saucer
+  // Steam, cup, saucer; this month's drink goes in the cup
   m.dot(-3, -29, 1, 2, chalk).dot(-2, -27, 1, 1, chalk).dot(1, -29, 1, 2, chalk).dot(2, -27, 1, 1, chalk);
-  m.dot(-5, -25, 10, 2, chalk).dot(-5, -23, 10, 2, chalk).dot(-4, -21, 8, 1, chalk).dot(-3, -20, 6, 1, chalk);
+  const now = special();
+  m.dot(-5, -25, 10, 2, now ? solid(now[2]) : chalk).dot(-5, -23, 10, 2, now ? solid(shade(now[1], 4)) : chalk).dot(-4, -21, 8, 1, chalk).dot(-3, -20, 6, 1, chalk);
   m.dot(5, -24, 2, 1, chalk).dot(7, -23, 1, 1, chalk).dot(5, -22, 2, 1, chalk).dot(-1, -23, 1, 1, pink).dot(1, -23, 1, 1, pink).dot(-1, -22, 3, 1, pink).dot(0, -21, 1, 1, pink);
   m.dot(-7, -18, 14, 1, chalk);
   chalkWords[chalkWord()].forEach((row, y) => [...row].forEach((bit, x) => bit === "1" && m.dot(-7 + x, -14 + y, 1, 1, chalk)));
@@ -288,7 +290,7 @@ function paintStand() {
     });
   }
   sunShadow(-69, 240, 25, 18);
-  stamp("signboard" + chalkWord(), -71, 241, [-16, -37, 35, 41], signModel);
+  chalkboard();
   if (save.shop >= 10) for (let i = 0; i < 13; i++) {
     const x = -72 + i * 12, y = 114 + Math.round(Math.abs(Math.sin(i * 0.8)) * 3), flag = ["#ffce65", "#ff9a99", "#85c8ba"][i % 3];
     for (let j = 0; j < 7; j++) r(x - 4 + j / 2, y + j, 8 - j, 1, j < 2 ? shade(flag, 4) : flag);
@@ -486,7 +488,8 @@ function paintCart(s) {
   c.rect(-W, 100, W * 2, barTop - 99);
   c.clip();
   // Side by side on the same ground: Keke makes room when help arrives.
-  if (save.staff) helper(15, s, barTop + 12 + hopOf("hunter"));
+  if (save.staff) helper(15, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
+  kadeWorks(s, barTop + 12);
   barista(kekeX(), s, barTop + 15);
   c.restore();
   machinesOn(barTop + 1, s);

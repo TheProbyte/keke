@@ -10,7 +10,7 @@ function openShop() {
   lastSale = -1e4;
 }
 // Some people only ever order one thing.
-const theirDrink = (id, drink) => (id === 1 && !isNamed(1) ? "Espresso" : drink);
+const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 && !isNamed(1) ? "Espresso" : drink);
 const ours = (id) => isFriend(id) || isNamed(id);
 // New faces turn up slowly as you serve. Each town brings three of its own.
 function guestPool(everyone = false) {
@@ -32,7 +32,7 @@ function nextGuest() {
   const other = couples[lastGuest];
   if (other !== undefined && lastGuest === waiting.at(-1)?.id && !isNamed(other) && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
-    busy = [...waiting, ...leaving].map((p) => p.id),
+    busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : []),
     away = (id) => id !== lastGuest && !busy.includes(id),
     free = pool.filter(away),
     unmet = free.filter((id) => !save.visits[id]);
@@ -64,7 +64,7 @@ function updateGuests(t, dt) {
   if (t >= nextArrival && waiting.length < lineSize() && !(waiting.at(-1)?.x > door - elbow)) {
     const id = nextGuest();
     if (id !== null) {
-      waiting.push({ id, x: door, stride: 0, readyAt: 0, brolly: raining() ? 1 : 0, flowers: id === 3 && flowersDue() ? 1 + Math.floor(Math.random() * bunches.length) : 0 });
+      waiting.push({ id, x: door, stride: 0, readyAt: 0, special: wantsSpecial(id) ? special()[0] : "", brolly: raining() ? 1 : 0, flowers: id === 3 && flowersDue() ? 1 + Math.floor(Math.random() * bunches.length) : 0 });
       guestAhead(id);
       if (!home && !menu) sfx.bell();
     }
@@ -105,12 +105,19 @@ function updateGuests(t, dt) {
     const payment = serveOne();
     if (payment) {
       waiting.shift();
-      const served = { ...first, flowers: 0, drink: theirDrink(first.id, payment.drink), time: t, from: first.x };
+      const served = { ...first, flowers: 0, drink: theirDrink(first.id, payment.drink, first), time: t, from: first.x };
       leaving.push(served);
       guestAhead(first.id, { holding: served.drink });
       if (first.id === 26 && !isNamed(26)) takePhoto(waiting.map((p) => p.id));
-      if (first.id === 0 && save.staff && !isNamed(0)) hearts((first.x + 15) / 2, 190, 2);
+      if (first.id === 0 && save.staff && !onShift() && !isNamed(0)) hearts((first.x + 15) / 2, 190, 2);
       welcomeGuest(first.id);
+      if (first.special) {
+        // A bit extra for the drink of the month
+        const more = payment.paid * 0.25;
+        gainCash(more);
+        payment.paid += more;
+        count("specials");
+      }
       if (first.id === "critic") takeGift(first.x, 200, "Five stars!");
       else if (partyFor(first.id) && giftOpen("birthday")) takeGift(first.x, 200, "Happy birthday!");
       sale(payment, first.x);
@@ -171,12 +178,12 @@ function queue(t) {
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],
       mode = person.walking ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    guest(person.id, person.x, y + (near ? 0 : 3), mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person), party: partyFor(person.id) });
+    guest(person.id, person.x, y + (near ? 0 : 3), patting(person) ? "pat" : mode, person.walking ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person), party: partyFor(person.id) });
   });
   // What the next guest would like.
   const first = waiting[0];
-  if (first && !inRush() && !first.walking && !someoneTalks(t) && (!inside() || !first.ordered))
-    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 17)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee"));
+  if (first && !inRush() && !first.walking && !patting(first) && !someoneTalks(t) && (!inside() || !first.ordered))
+    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 17)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee", first));
   for (const person of [...leaving, ...waiting])
     if (person.saying?.until > t) {
       noteSeen(person, 1 / 60);

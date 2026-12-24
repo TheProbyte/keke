@@ -11,7 +11,7 @@ let lastTouch = -1e9,
   slowFor = 0,
   coarse = false;
 function restThisFrame(gap) {
-  if (gap > 3 && gap < 40) screenPace += (gap - screenPace) * 0.05;
+  if (gap > 3 && gap < 120) screenPace += (gap - screenPace) * 0.05;
   // A phone that can't keep up draws at the art's own size instead.
   slowFor = screenPace > 22 && !document.hidden ? slowFor + 1 : 0;
   if (slowFor > 90 && !coarse) {
@@ -39,13 +39,13 @@ for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, () => 
 // "from" is the one a slide began on, x how far it has moved, in CSS pixels.
 let slide = null,
   // Who's home is settled at the first peek, and kept if the finger goes back.
-  expected = false;
+  peeked = false;
 const spring = { pull: 210, damp: 28 };
 const pageWide = () => innerWidth;
 function beginSlide() {
   slide = { from: home, x: 0, v: 0, way: 1, held: false, goal: 0, flipped: false, at: 0, trail: [] };
-  if (!home && !expected) comeHome();
-  expected = !home;
+  if (!home && !peeked) comeHome();
+  peeked = !home;
   // Lulu is not there yet when the page comes into view.
   Object.assign(chase, { on: true, view: !home, x: 999, wait: 1e9 });
   for (const el of [$("header"), $("#side"), $("footer")]) el.style.willChange = "transform, opacity";
@@ -78,8 +78,8 @@ function goHome(there, way = there ? 1 : -1) {
 // The buttons change over while neither set is showing.
 function arrive(there) {
   if (home === there) return;
-  if (there && !expected) comeHome();
-  expected = false;
+  if (there && !peeked) comeHome();
+  peeked = false;
   home = there;
   bits = [];
   page(true);

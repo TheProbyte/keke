@@ -69,6 +69,7 @@ function greetDay() {
 // Who has to turn up today, if they haven't yet.
 function specialGuest() {
   const here = [...waiting, ...leaving].map((p) => p.id);
+  if (onShift()) here.push(3);
   // Kade has something to say today, whatever else is going on.
   if (hasNote(3) && !here.includes(3)) return 3;
   if (flowersDue() && !inRush() && lastGuest !== 3 && !here.includes(3)) return 3;

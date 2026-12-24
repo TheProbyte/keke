@@ -43,7 +43,7 @@ function lineFor(id, kind) {
 const readingTime = (text) => 1300 + 48 * text.length;
 // kind: 0 when ordering, 1 when tapped.
 function speakUp(person, now, kind = 1) {
-  const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : lineFor(person.id, kind);
+  const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : person.flowers ? flowerLines[Math.floor(Math.random() * flowerLines.length)] : kind === 0 && person.special && Math.random() < 0.7 ? monthlyNamed(person.special)[5][Math.floor(Math.random() * monthlyNamed(person.special)[5].length)] : lineFor(person.id, kind);
   // One voice at a time, and nobody talks over the note.
   if (!text || (text !== noteToday() && [...waiting, ...leaving].some((p) => p.saying?.until > now && p.saying.text === noteToday()))) return false;
   hush();
@@ -79,6 +79,7 @@ function tapStaff(x, y) {
 }
 function paintStaffTalk(t) {
   const now = performance.now();
+  if (staffTalk.kade?.until > now && onShift()) talkBubble(shiftSpot(), barTop - 40, staffTalk.kade.text);
   if (staffTalk.hunter?.until > now) talkBubble(inside() ? 36 : 15, barTop - 40, staffTalk.hunter.text);
   if (staffTalk.destiny?.until > now) talkBubble(destinySpot()[0], destinySpot()[1] - 54, staffTalk.destiny.text);
 }
@@ -103,10 +104,7 @@ let flashAt = -1e4;
 function takePhoto(people) {
   const now = Date.now();
   if (now - (save.photos.at(-1)?.at || 0) < 12 * 60e3 && save.photos.length) return;
-  save.photos.push({ at: now, who: people.filter((id) => id !== 26 && regulars[id]).slice(0, 2), place: save.place, open: save.open, sky: phase(), text: Math.floor(Math.random() * captions.length) });
-  save.photos = save.photos.slice(-40);
-  flashAt = performance.now();
-  sfx.shutter();
+  keepPhoto({ at: now, who: people.filter((id) => id !== 26 && regulars[id]).slice(0, 2), place: save.place, open: save.open, sky: phase(), text: Math.floor(Math.random() * captions.length) });
   notice("Eric took a photo. It’s in Guests, under Photos.");
   persist();
 }
@@ -145,6 +143,12 @@ function photoPicture(photo) {
     if (who === "keke") stamp("photokeke" + save.apron, x, 79, [-34, -60, 68, 62], (m) => kekeModel(m, "wave", 1, false));
     else guest(who, x, 80, "happy", 0.5, { seconds: 1.5 });
   });
+  if (photo.lulu) {
+    c.translate(72, 81);
+    c.scale(-1, 1);
+    stamp("photolulu" + save.coat, 0, 0, [-20, -34, 44, 37], (m) => dogModel(m, "sit", 2, true));
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
   [c, save.place, save.sky, save.open, shadeNow] = keep;
   panes = glassBefore;
   const url = crop.toDataURL();

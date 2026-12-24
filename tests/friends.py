@@ -138,22 +138,73 @@ with game(init=CLOCK, plain_day=False) as g:
         js("([x,y])=>tapRoom(x,y)", js("i=>[furnitureSpot[i][0],furnitureSpot[i][1]+furnitureBox[i][1]+furnitureBox[i][3]/2]", i))
         js("paintRoom(performance.now()/1000,.03)")
     # Kade keeps her company, and answers when tapped.
-    js("kadeSays=null;tapRoom(kadeSeat,seatY(1)-20)")
+    js("danceAt=-1e9;kadeSays=null;tapRoom(kadeSeat,seatY(1)-20)")
     assert js("cosyLines.includes(kadeSays.text) || kadeSays.text===noteToday()")
-    # A sideways swipe goes home and back; anything else stays put.
-    swipe = """([a,b,dy])=>{const e=(x,y)=>({clientX:x,clientY:y});scene.onpointerdown(e(a,400));for(let i=1;i<7;i++)scene.onpointermove(e(a+(b-a)*i/6,400+dy*i/6));scene.onpointerup();return home}"""
+    # The page follows the finger. Far enough or fast enough and it goes over; else it springs back.
     js("features.forEach(([id])=>unlockFeature(id));goHome(false)")
-    assert js(swipe, [300, 100, 10]) and not js(swipe, [100, 300, 10])
-    assert not js(swipe, [200, 220, 5]) and not js(swipe, [200, 280, 200])
-    # Lulu comes running after her, both ways, and ends up where she sits.
+    tab.wait_for_function("!slide && !home")
+    cdp = tab.context.new_cdp_session(tab)
+
+    def finger(kind, x=None, y=430):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touch" + kind, "touchPoints": [] if x is None else [{"x": x, "y": y}]})
+
+    def drag(start, end, down=0, lift=True):
+        finger("Start", start)
+        for i in range(1, 9):
+            finger("Move", start + (end - start) * i / 8, 430 + down * i / 8)
+        if lift:
+            finger("End")
+
+    # Half way across, both places are on screen, exactly under the finger.
+    drag(330, 180, lift=False)
+    tab.wait_for_timeout(60)
+    assert js("slide.held && !home && Math.abs(slide.x+150*7/8)<16"), js("slide.x")
+    x = js("slide.x")
+    finger("Move", 160)
+    tab.wait_for_function("x=>Math.abs(slide.x-x+20)<2", arg=x)
+    finger("Move", 120)
+    finger("End")
+    tab.wait_for_function("!slide && home")
+    assert js("document.querySelector('footer').style.transform===''")
+    taps = js("stat('taps')")
+    drag(120, 300)
+    tab.wait_for_function("!slide && !home")
+    assert js("stat('taps')") == taps
+    # A small move, one that goes down, and a change of mind all stay put.
+    for a, b, down in ((200, 209, 0), (200, 230, 250)):
+        drag(a, b, down)
+        assert js("!slide && !home")
+    drag(300, 220, lift=False)
+    tab.wait_for_timeout(150)
+    finger("Move", 219)
+    finger("End")
+    tab.wait_for_function("!slide")
+    assert not js("home")
+    # The button goes the same way, and a touch can catch the page as it moves.
     js("goHome(true)")
-    assert js("chase.on && Math.abs(chase.x)>W/2")
+    tab.wait_for_function("slide && Math.abs(slide.x)>60")
+    finger("Start", 200)
+    assert js("slide.held")
+    finger("End")
+    tab.wait_for_function("!slide")
+    js("home||goHome(true)")
+    tab.wait_for_function("!slide && home")
+    # Both places are kept, so going back paints nothing again.
+    kept = js("[pages.true.seen!=='',pages.false.seen!=='']")
+    assert kept == [True, True]
+    # Lulu comes running after her, both ways, and ends up where she sits.
+    js("luluFollows(true,1)")
+    assert js("chase.on && chase.view && Math.abs(chase.x)>W/2")
     js("for(let i=0;i<120;i++)paintRoom(i/30,1/30)")
     assert js("!chase.on")
-    js("goHome(false);for(let i=0;i<120;i++)moveDog(1/30,i/30)")
-    assert js("!chase.on && lulu.x>=dogRange()[0] && lulu.x<=dogRange()[1] && Math.abs(lulu.y-(inside()?220:226))<9")
+    js("goHome(false)")
+    tab.wait_for_function("!slide && !home")
+    js("waiting.length=0;nextArrival=1e12;pals.who=null;for(let i=0;i<150;i++)moveDog(1/30,i/30)")
+    assert js("!chase.on && lulu.x>=dogRange()[0]-1 && lulu.x<=dogRange()[1]+1 && Math.abs(lulu.y-(inside()?220:226))<9")
+    js("goHome(true)")
+    tab.wait_for_function("!slide && home")
     # Lights out: a yawn, then everyone sleeps until the lights come back.
-    js("goHome(true);setLights(true);kadeHome=true;kadeSays=null;tapRoom(0,55)")
+    js("setLights(true);kadeHome=true;danceAt=-1e9;kadeSays=null;tapRoom(0,55)")
     assert js("!lampOn && yawning() && !dozing()")
     js("dimAt-=5000;paintRoom(1,.03);tapRoom(kadeSeat,seatY(1)-20)")
     assert js("dozing() && (sleepyLines.includes(kadeSays.text) || kadeSays.text===noteToday())")
@@ -164,7 +215,9 @@ with game(init=CLOCK, plain_day=False) as g:
         R.prototype.getHours=()=>12;setLights(false);comeHome();const d=lampOn;R.prototype.getHours=h;return [a,b,d]})()""")
     assert late == [True, True, True], late
     # Kade's flowers: at most one bunch, handed over with a line, on the counter for two days.
-    js("""goHome(false);openShop();save.flowers={day:0,kind:0};save.visits[3]=5;guestClock=99;window.keptDay=today;nextArrival=1e12;
+    js("goHome(false)")
+    tab.wait_for_function("!slide && !home")
+    js("""openShop();save.flowers={day:0,kind:0};save.visits[3]=5;guestClock=99;window.keptDay=today;nextArrival=1e12;
         waiting.push({id:3,x:17,stride:0,readyAt:0,brolly:0,flowers:2});window.T=performance.now();for(let i=0;i<9;i++)updateGuests(T+=50,.05)""")
     assert js("waiting[0].saying.text===noteToday() || flowerLines.includes(waiting[0].saying.text)")
     assert js("!flowersOut() && flowersDue()")

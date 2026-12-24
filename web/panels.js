@@ -274,8 +274,16 @@ sheets.Photos = (list) => {
   const grid = node("", "album");
   for (const photo of [...save.photos].reverse()) {
     const day = new Date(photo.at).toLocaleDateString("en", { month: "short", day: "numeric" });
-    grid.append(node('<img alt="" src="' + photoPicture(photo) + '"><b>' + captions[photo.text] + "</b><small>" + day + " · " + places[photo.place][0] + "</small>", "polaroid"));
+    const up = save.frame === photo.at,
+      card = node('<img alt="" src="' + photoPicture(photo) + '"><b>' + captions[photo.text] + "</b><small>" + day + " · " + places[photo.place][0] + "</small>" + (up && has(17) ? "<i>On the wall</i>" : ""), "polaroid" + (up && has(17) ? " up" : ""));
+    if (has(17)) card.onclick = () => {
+      pickPhoto(photo);
+      sfx.click();
+      sheets.Photos(list, list.replaceChildren());
+    };
+    grid.append(card);
   }
+  if (save.photos.length && has(17)) list.append(node("Tap one to hang it at home.", "empty"));
   list.append(save.photos.length ? grid : node("Eric takes a photo now and then when he visits.", "empty"));
   list.append(button("All regulars", () => openPanel("Guests")));
 };
@@ -663,6 +671,7 @@ sheets.Today = (list) => {
   $("h2").textContent = plan.title;
   if (noteToday()) list.append(node(portrait(3) + "<div><b>" + nameOf(3) + "</b><small>" + noteToday() + "</small></div>", "hero"));
   list.append(node(plan.text, "story"));
+  if (specialOut()) list.append(node(picture("month" + special()[0], [-14, -28, 29, 32], (m) => drinkModel(m, special()[0])) + "<div><small>Drink of the month</small><b>" + special()[0] + "</b></div>", "row"));
   if (["cats", "critic", "birthday", "date"].includes(plan.id)) list.append(node(save.today.done ? "Gift collected. Come back tomorrow." : "Not collected yet.", "empty"));
   const name = (n) => (n === 1 ? "Tomorrow" : new Date(new Date().setDate(new Date().getDate() + n)).toLocaleDateString("en", { weekday: "long" }));
   for (const n of [1, 2, 3]) list.append(node(icon("Goals") + "<div><b>" + name(n) + "</b><small>" + dayPlan(n).title + "</small></div>", "row"));

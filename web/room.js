@@ -165,14 +165,14 @@ const furnitureModels = [
   },
   (m) => {
     // The two of them, framed
-    m.slab(-10, -15, 21, 15, "#d9b98a", { corner: 0 }).dot(-8, -13, 17, 11, solid("#e4ece8"));
-    m.next().ball(-3, -4, 4.4, 3.4, "#3f5a6e", { floor: -3 }).ball(4, -4, 4.4, 3.4, "#33303d", { floor: -3 }).next().ball(-2.4, -9, 2.8, 2.8, "#ffd0aa").ball(3.4, -8.6, 2.8, 2.8, "#ffd9bd").next().ball(-2.4, -11, 3, 1.8, "#dfb35c").ball(2.6, -10.6, 2.4, 2.2, "#f4cf86").ball(4.8, -10.4, 2, 2.4, "#c25f32");
-    m.dot(-8, -13, 2, 2, solid("#ff7f92")).dot(7, -13, 2, 2, solid("#ff7f92"));
+    m.slab(-13, -19, 27, 19, "#c79a63", { corner: 1, round: 0.25, gloss: 1 }).dot(-11, -17, 23, 15, solid("#fff6e6")).dot(-10, -16, 21, 13, solid("#e4ece8"));
+    m.next().ball(-4, -3, 5.4, 4.2, "#3f5a6e", { floor: -4 }).ball(5, -3, 5.4, 4.2, "#33303d", { floor: -4 }).next().ball(-3, -9, 3.4, 3.4, "#ffd0aa").ball(4, -8.6, 3.4, 3.4, "#ffd9bd").next().ball(-3, -11.6, 3.6, 2.1, "#dfb35c").ball(3, -11, 2.6, 2.6, "#c25f32").ball(6, -11, 2.4, 2.6, "#f4cf86");
+    m.dot(-10, -16, 2, 2, solid("#ff7f92")).dot(9, -16, 2, 2, solid("#ff7f92"));
   },
 ];
-const furnitureBox = [[-15, -97, 31, 101], [-55, -49, 111, 52], [-20, -58, 41, 61], [-21, -28, 43, 31], [-17, -22, 35, 25], [-15, -18, 32, 21], [-15, -27, 31, 30], [-51, -23, 103, 27], [-51, -28, 104, 32], [-11, -67, 23, 70], [-14, -13, 29, 16], [-16, -32, 35, 35], [-12, -32, 25, 36], [-19, -21, 39, 24], [-20, -63, 41, 66], [-12, -72, 25, 76], [-20, -52, 41, 54], [-12, -17, 25, 20]];
+const furnitureBox = [[-15, -97, 31, 101], [-55, -49, 111, 52], [-20, -58, 41, 61], [-21, -28, 43, 31], [-17, -22, 35, 25], [-15, -18, 32, 21], [-15, -27, 31, 30], [-51, -23, 103, 27], [-51, -28, 104, 32], [-11, -67, 23, 70], [-14, -13, 29, 16], [-16, -32, 35, 35], [-12, -32, 25, 36], [-19, -21, 39, 24], [-20, -63, 41, 66], [-12, -72, 25, 76], [-20, -52, 41, 54], [-15, -21, 31, 24]];
 // Where each hangs or stands. The last ones are in front of the others.
-const furnitureSpot = [[-58, 246], [3, couchY + 8], [1, 166], [-38, 175], [-2, 99], [-36, 122], [30, 134], [6, couchY - 37], [3, couchY - 13], [78, 150], [-36, 98], [54, 166], [-61, 121], [-58, 155], [76, couchY + 4], [-82, 176], [-78, couchY + 14], [54, 126]];
+const furnitureSpot = [[-58, 246], [3, couchY + 8], [1, 166], [-38, 175], [-2, 99], [-36, 122], [30, 134], [6, couchY - 37], [3, couchY - 13], [78, 150], [-36, 98], [54, 166], [-61, 121], [-58, 155], [76, couchY + 4], [-82, 176], [-78, couchY + 14], [51, 128]];
 const furnitureOrder = [12, 10, 5, 3, 2, 4, 6, 17, 11, 9, 15, 14, 1, 8, 7, 0, 13, 16];
 const piece = (i, x, y) => stamp("piece" + i, x, y, furnitureBox[i], furnitureModels[i]);
 const piecePicture = (i) => picture("piece" + i, furnitureBox[i], furnitureModels[i]);
@@ -328,7 +328,7 @@ let kadeHome = false,
 function comeHome() {
   homecomings++;
   kadeSays = null;
-  kadeHome = !isNamed(3) && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
+  kadeHome = !isNamed(3) && !onShift() && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
   // Late in the evening the lights are out already, once a night.
   const night = lateNow() && dayKey(new Date().getHours() < 6 ? -1 : 0);
   if (night && night !== sleptOn) {
@@ -342,6 +342,7 @@ const kekeSeat = () => (kadeHome ? -11 : 3);
 const kadeSeat = 17;
 const cosyLines = ["Best seat in the house.", "Movie or nap? Or both?", "Lulu took my spot again.", "I’ll get the lights. In a minute.", "How was the stand today?", "Can we keep the avocado?", "You make the best coffee, you know."];
 let cosyNext = Math.floor(Math.random() * cosyLines.length);
+const pickOne = (list) => list[cosyNext++ % list.length];
 function sitter(id, look, pose, x, blink) {
   const y = seatY(has(1) ? pose.sit : 2);
   if (!has(1)) pose.sit = 2;
@@ -363,6 +364,7 @@ function paintRoom(s, dt) {
     footer = floorLine;
   shadeNow = lampOn ? "room" : "roomDark";
   paintMove(now);
+  paintFrame();
   shadeNow = lampOn ? "room" : "roomDark";
   if (!lampOn) ceilingStars(s);
   ceilingFan(dt, now);
@@ -422,18 +424,26 @@ function paintRoom(s, dt) {
     dim = dozing() ? "sleep" : yawning() ? "yawn" : "",
     stirred = now - stirAt < 1700,
     act = dim || (now - waveAt < 1500 ? "wave" : kadeHome && beat % 4 === 2 ? "lean" : sipping(["mug", "read", "sip", "pet", "mug", "look"][beat % 6], 0));
-  if (kadeHome) {
+  const film = watching();
+  if (dancing()) {
+    // They're up; see below.
+  } else if (film) {
+    const frame3 = [f > 3, (s % 5 < 1.1) + "" + (s % 2.5 > 1.2), s % 31 < 0.9, f % 2].join();
+    sitter(["kadesit", "film", frame3, (s + 2.4) % 5 < 1.1].join(), { ...lookOf(3), offDuty: true }, moviePose(true, f, s), kadeSeat, s % 5.1 < 0.14);
+    sitter(["kekesit", save.apron, "film", frame3].join(), { ...kekeLook(), offDuty: true }, moviePose(false, f, s), kekeSeat(), blink);
+    popcorn(3, seatY(1) - 5);
+  } else if (kadeHome) {
     const his = dim || (now - kadeWave < 1500 ? "wave" : beat % 4 === 2 ? "lean" : sipping(["look", "mug", "laugh", "sip", "look"][beat % 5], 2));
     sitter(["kadesit", his, f, dim && stirred, s % 5.1 < 0.14].join(), { ...lookOf(3), offDuty: true }, dim ? (dim === "yawn" ? yawnPose((f + 4) % 8) : sleepPose(-1, f, stirred)) : kadePose(his, f), kadeSeat, !dim && s % 5.1 < 0.14);
   }
-  sitter(["kekesit", save.apron, act, f, blink, dim && stirred, kadeHome].join(), { ...kekeLook(), offDuty: true }, dim ? (dim === "yawn" ? yawnPose(f) : sleepPose(kadeHome ? 1 : -0.6, f, false)) : sitPose(act, f), kekeSeat(), !dim && blink);
+  if (!film && !dancing()) sitter(["kekesit", save.apron, act, f, blink, dim && stirred, kadeHome].join(), { ...kekeLook(), offDuty: true }, dim ? (dim === "yawn" ? yawnPose(f) : sleepPose(kadeHome ? 1 : -0.6, f, false)) : sitPose(act, f), kekeSeat(), !dim && blink);
   if (dim) blanket(s);
   if (dim === "sleep") {
     snores(s, kekeSeat() - 8, seatY(2) - 44, 0);
     if (kadeHome && !stirred) snores(s, kadeSeat + 5, seatY(2) - 42, 0.5);
   }
-  if (kadeHome && !dim && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(5, 184, 1);
-  if (kadeSays?.until > now) talkBubble(kadeSeat, 178, kadeSays.text);
+  if (kadeHome && !dim && !film && !dancing() && beat % 4 === 2 && s % 6 > 2 && every("leanheart", 2600)) hearts(5, 184, 1);
+  if (kadeSays?.until > now) dancing() ? talkBubble(danceSpot()[0] + 8, danceSpot()[1] - 58, kadeSays.text) : talkBubble(kadeSeat, 178, kadeSays.text);
   // Lulu curls up beside her.
   lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
   if (running(roomDog(), dt)) dog(chase.x, chase.y, s, lulu.face, "walk", lulu.stride);
@@ -450,6 +460,11 @@ function paintRoom(s, dt) {
     }
     for (let k = 5; k < 20; k += 4) for (let i = 0; i < 40; i++) r(x + Math.cos((i / 40) * tau) * k * 1.05, y - 32 + Math.sin((i / 40) * tau) * k, 1, 1, "#26232c");
     oval(x, y - 32, 3, 3, "#3b3644");
+  }
+  if (dancing()) paintDance(s);
+  if (film) {
+    shadeNow = "";
+    screenLight(s);
   }
 }
 // Five wooden blades seen almost edge-on, all of them above the lights.
@@ -499,15 +514,21 @@ function tapRoom(x, y) {
     sfx.pet();
     return buzz([8, 30, 8]);
   }
+  if (dancing() && Math.abs(x - danceSpot()[0]) < 24 && y > danceSpot()[1] - 56 && y < danceSpot()[1] + 6) {
+    hearts(danceSpot()[0], danceSpot()[1] - 50, 4);
+    sfx.touch("sweet");
+    return;
+  }
   const top = seatY(1) - 46;
-  if (kadeHome && Math.abs(x - kadeSeat) < 12 && y > top && y < top + 60) {
+  if (watching() && Math.abs(x - 3) < 20 && y > top && y < top + 60) tossPopcorn(3, seatY(1) - 14);
+  if (!dancing() && kadeHome && Math.abs(x - kadeSeat) < 12 && y > top && y < top + 60) {
     kadeWave = stirAt = now;
-    const text = noteToday() || (dozing() ? sleepyLines : cosyLines)[cosyNext++ % (dozing() ? sleepyLines : cosyLines).length];
+    const text = noteToday() || pickOne(dozing() ? sleepyLines : watching() ? movieLines : cosyLines);
     if (!(kadeSays?.until > now + 400)) kadeSays = { text, until: now + readingTime(text) + 600 };
     sfx.touch("sweet");
     return buzz(6);
   }
-  if (Math.abs(x - kekeSeat()) < 14 && y > top && y < top + 62) {
+  if (!dancing() && Math.abs(x - kekeSeat()) < 14 && y > top && y < top + 62) {
     waveAt = now;
     hearts(kekeSeat(), top - 2, 2);
     sfx.touch("sweet");
@@ -531,7 +552,7 @@ function tapRoom(x, y) {
     if (y > 256) dust(x, y, "#d8b8a0"), sfx.touch("pat");
     return;
   }
-  movePiece(hit);
+  if (hit !== 17 || !save.photos.length) movePiece(hit);
   const [px, py] = furnitureSpot[hit],
     [, bt, , bh] = furnitureBox[hit];
   if (hit === 0) setLights(!lampOn);
@@ -539,6 +560,7 @@ function tapRoom(x, y) {
   else if (hit === 9) signal++;
   if ([0, 9, 10].includes(hit)) sfx.latch();
   else if (hit === 17) {
+    nextFrame();
     hearts(px, py - 14, 3);
     sfx.touch("sweet");
   } else if (hit === 7 || hit === 8) {
@@ -550,6 +572,7 @@ function tapRoom(x, y) {
     for (let i = 0; i < 3; i++) add("puff", px - 12, py - 8, { vx: -12 - i * 5, vy: -5, life: 0.6, wait: i * 0.12, size: 1 });
     sfx.touch("toot");
   } else if (hit === 11) {
+    startDance();
     sfx.touch("strum");
     for (let i = 0; i < 3; i++) add("note", px + 4 + i * 5, py - 24, { vx: spread(8), vy: -16, life: 1.2, wait: i * 0.14, color: ["#ffb3c0", "#ffe08a", "#a9dcff"][i] });
   } else if (hit === 13) {

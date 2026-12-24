@@ -51,6 +51,8 @@ function fresh() {
     people: {},
     // Eric’s snapshots. See talk.js.
     photos: [],
+    // Which of them hangs at home; 0 goes through them all
+    frame: 0,
     dates: [],
     intros: [],
     sky: "auto",
@@ -133,8 +135,8 @@ function revive(text) {
   s.people = cleanPeople(s.people);
   s.dates = cleanDates(s.dates);
   s.flowers = { day: Math.max(0, Math.floor(+s.flowers?.day) || 0), kind: Math.abs(Math.floor(+s.flowers?.kind) || 0) % 4 };
-  s.photos = s.photos.filter((p) => p && p.at > 0 && Array.isArray(p.who) && places[p.place]).slice(-40)
-    .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: p.open ? 1 : 0, sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0 }));
+  s.photos = s.photos.filter((p) => p && p.at > 0 && Array.isArray(p.who) && places[p.place]).slice(-60)
+    .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: p.open ? 1 : 0, sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0, ...(p.lulu ? { lulu: 1 } : {}) }));
   if (!["auto", "day", "dusk", "night"].includes(s.sky)) s.sky = "auto";
   return s;
 }
@@ -190,7 +192,7 @@ const stationRate = (i) => (save.lv[i] * cupPrice(i)) / stations[i][2];
 const perSecond = () => stations.reduce((n, _, i) => n + (owned(i) ? stationRate(i) : 0), 0);
 const cupsPerSecond = () => stations.reduce((n, s, i) => n + save.lv[i] / s[2], 0);
 
-const boostKinds = ["pour", "rush"];
+const boostKinds = ["pour", "rush", "kade"];
 function boostNow(now = Date.now()) {
   return boostKinds.reduce(
     (m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);

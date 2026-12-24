@@ -148,7 +148,8 @@ function originFrame(s, t) {
     }
   }
   if (owned(4)) machine(4, -60, barTop + 1 + hopOf("m4"), 0.74);
-  if (save.staff) helper(36, s, barTop + 12 + hopOf("hunter"));
+  if (save.staff) helper(36, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
+  kadeWorks(s, barTop + 12);
   barista(0, s, barTop + 15);
   c.restore();
   const y = barTop + 1,

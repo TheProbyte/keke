@@ -618,6 +618,9 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     const f = Math.floor(k * 4) % 4;
     pose = { ...idlePose(0), turn: 0.35, mouth: f % 2 ? "open" : "smile", handR: [14, -26 - (f % 2) * 2] };
     slot = "o" + (f % 2);
+  } else if (mode === "pat") {
+    pose = patPose(k);
+    slot = "pat" + (Math.floor(k * 8) % 8);
   } else if (mode === "sip") {
     pose = { ...rest, turn: -0.4, eyes: "shut", mouth: "smile", handL: [-9, -25] };
     slot = "s";
@@ -635,7 +638,8 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     slot += holding;
     const color = drinkColors[stations.findIndex((s) => s[1] === holding)] || "#b9693e",
       hand = mode === "walk" ? near : "handR";
-    pose.after = (m, p, by) => cupInHand(m, p[hand][0], p[hand][1] + by + 1, color);
+    const month = monthlyNamed(holding);
+    pose.after = (m, p, by) => (month ? monthlySmall(m, p[hand][0], p[hand][1] + by + 1, month) : cupInHand(m, p[hand][0], p[hand][1] + by + 1, color));
   }
   // Flowers are carried at his side, where they don't hide his face.
   if (flowers) {
@@ -826,6 +830,7 @@ function destiny(x, y, s) {
 // ---- Drinks
 const shortCups = ["Espresso", "Moka", "Flat White"];
 function drinkModel(m, name) {
+  if (monthlyNamed(name)) return monthlyCup(m, monthlyNamed(name));
   const i = Math.max(0, stations.findIndex((s) => s[1] === name)),
     color = drinkColors[i];
   if (name === "Cold Brew" || name === "Siphon") {
@@ -898,7 +903,10 @@ function moveDog(dt, s) {
     if (running(spot, dt)) return void Object.assign(lulu, { x: chase.x, y: chase.y, mood: "walk" });
     Object.assign(lulu, { x: spot[0], to: spot[0], y: spot[1], mood: "sit", until: s + 5 });
   }
+  if (luluCares(dt, s)) return void (lulu.hop = Math.max(0, lulu.hop - dt * 2.4));
   const [from, to] = dogRange();
+  // Coming back from wherever she was, she walks; she doesn't jump.
+  if (lulu.mood === "walk" && (lulu.x < from - 1 || lulu.x > to + 1)) return void trot([lulu.x < from ? from + 1 : to - 1, inside() ? 220 : 226], dt * 40);
   lulu.x = Math.max(from, Math.min(to, lulu.x));
   lulu.to = Math.max(from, Math.min(to, lulu.to));
   lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
@@ -988,8 +996,8 @@ function dogModel(m, mood, f, happy, fur = lulusFur, sweater = sweaters[save.coa
 }
 function dog(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
   if (!lulu.inBed) sunShadow(x, y, 19, 7);
-  const happy = lulu.hop > 0,
-    f = mood === "walk" ? (Math.floor(stride * 16) & 15) / 2 : Math.floor(s * (mood === "wash" ? 6 : 3)) & 7;
+  const happy = lulu.hop > 0 || lulu.glad > performance.now(),
+    f = mood === "walk" ? (Math.floor(stride * 16) & 15) / 2 : Math.floor(s * (mood === "wash" ? 6 : happy ? 9 : 3)) & 7;
   c.save();
   c.translate(snap(x), snap(y - Math.sin(lulu.hop * Math.PI) * 9));
   c.scale(face, 1);

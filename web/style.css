@@ -97,11 +97,12 @@ header,
 footer {
   backface-visibility: hidden;
 }
-#shade.leaving {
-  pointer-events: none;
+/* What's on its way out never takes a touch */
+#shade.leaving,
+#shade.leaving section {
+  pointer-events: none !important;
 }
 #shade.leaving section {
-  pointer-events: none;
   animation: none;
 }
 button:disabled {
@@ -328,6 +329,15 @@ header {
   box-shadow: 0 3px 0 #60383733, 0 6px 14px #60383733;
   text-align: center;
   transform: rotate(-1.4deg);
+}
+.polaroid.up {
+  box-shadow: 0 0 0 3px #ff9f9a, 0 6px 14px #60383733;
+}
+.polaroid i {
+  display: block;
+  margin-top: 3px;
+  color: #c2485a;
+  font: 700 12px Round;
 }
 .polaroid:nth-child(even) {
   transform: rotate(1.6deg);

@@ -196,7 +196,7 @@ function wisp(x, y, s, tall = 17) {
   }
   c.globalAlpha = 1;
 }
-const hot = (name) => name !== "Cold Brew" && name !== "Siphon";
+const hot = (name) => name !== "Cold Brew" && name !== "Siphon" && !monthlyNamed(name)?.[3];
 
 // ---- Lulu's bed: a round cushion against the counter, with her name on it.
 const bedSpot = () => (inside() ? [0, 213] : [save.staff > 1 ? -13 : -22, 218]);
