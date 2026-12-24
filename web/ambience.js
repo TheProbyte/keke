@@ -69,62 +69,10 @@ function windows() {
 }
 
 // ---- Puddles fill while it rains and dry up slowly afterwards.
-const puddleSpots = [[-14, 270, 21, 4], [53, 297, 27, 5], [-73, 264, 14, 3], [4, 307, 17, 4], [80, 249, 12, 2]];
 function wetness() {
   if (!showery()) return 0;
   const t = (Date.now() / 1000) % 430 - rainFrom();
   return t > 0 ? Math.min(1, t / 14) : Math.max(0, 1 - (t + rainFrom()) / 60);
-}
-function puddles(s) {
-  const wet = wetness();
-  if (!wet) return;
-  const sky = phase(),
-    tone = { day: "#a4cdea", dusk: "#e8a9a0", night: "#34397c" }[sky],
-    left = Math.floor(W / 2);
-  for (const [px, py, w, h] of puddleSpots) {
-    const deep = Math.max(1, Math.round(h * wet));
-    // One smooth pool with a smaller one running into it
-    const edge = (j, side) => {
-      const main = w * wet * Math.sqrt(Math.max(0, 1 - (j / (deep + 0.6)) ** 2)),
-        extra = j > 0 ? 0 : w * 0.45 * wet * Math.sqrt(Math.max(0, 1 - ((j + deep * 0.5) / (deep * 0.6 + 0.6)) ** 2));
-      return side < 0 ? Math.round(px - main) : Math.round(Math.max(px + main, extra ? px + w * 0.75 * wet + extra : -W));
-    };
-    for (let j = -deep; j <= deep; j++) {
-      const y = py + j,
-        a = edge(j, -1),
-        b = edge(j, 1);
-      if (b <= a) continue;
-      // A damp rim, then the water
-      r(a - 2, y, b - a + 4, 1, "#3a28382e");
-      r(a, y, b - a, 1, tone);
-      // The scene upside down, swaying in broad slow bands.
-      const from = Math.round(424 - y - j * 0.6),
-        sway = Math.round(Math.sin(s * 1.3 + j * 0.8) * 1.2);
-      c.globalAlpha = sky === "night" ? 0.62 : 0.3;
-      for (const layer of [layers.back, layers.front]) if (layer) c.drawImage(layer, a + left + sway, from, b - a, 1, a, y, b - a, 1);
-      c.globalAlpha = 1;
-      if (j === -deep) r(a, y, b - a, 1, "#2a162650");
-      if (j === deep) r(a, y, b - a, 1, "#ffffff80");
-    }
-    // A glint that wanders over the water
-    const at = Math.sin(s * 0.5 + px) * w * 0.5 * wet;
-    r(px + at, py, 4, 1, "#ffffff90");
-    if (raining()) for (let i = 0; i < 2; i++) {
-      const q = s * 1.6 + i * 0.5 + px * 0.13,
-        k = q % 1,
-        x = px + (chance(Math.floor(q), i + py) - 0.5) * w * 1.1 * wet,
-        size = 1 + k * 4;
-      if (k > 0.75) continue;
-      c.globalAlpha = 1 - k;
-      r(x - size, py, 2, 1, "#ffffff");
-      r(x + size - 1, py, 2, 1, "#ffffff");
-      if (deep > 2) {
-        r(x - size / 2, py - 1, size, 1, "#ffffff");
-        r(x - size / 2, py + 1, size, 1, "#ffffff");
-      }
-      c.globalAlpha = 1;
-    }
-  }
 }
 
 // ---- The season in the air, and what of it has landed.

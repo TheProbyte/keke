@@ -157,6 +157,7 @@ class Model {
           let v = p.level ?? light(nx, ny);
           if (!p.gloss && v === 5) v = 4;
           if (grain && Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 < grain) v = Math.max(1, Math.min(5, v + (((x * 7 + y * 3) & 1) ? 1 : -1)));
+          if (p.weave) v = Math.max(1, Math.min(5, v + weave(p, x, y)));
           level[i] = v;
           owner[i] = id;
           raw[i] = 0;
@@ -196,6 +197,25 @@ class Model {
     return img;
   }
 }
+// Cloth. Each kind darkens a few threads, and creases follow the way it swings.
+const weaves = {
+  knit: (x, y) => (y & 1 ? 0 : (x + (y >> 1)) % 3 === 0),
+  denim: (x, y) => (x + y) % 4 === 0 && y % 2 === 0,
+  plaid: (x, y) => x % 4 === 0 || y % 4 === 0,
+  wool: (x, y) => (x + (y % 6 < 3 ? y : 6 - y)) % 5 === 0,
+  jersey: () => false,
+};
+function weave(p, x, y) {
+  const X = Math.round(x) + 60, Y = Math.round(y) + 120;
+  if (weaves[p.weave](X, Y)) return -1;
+  if (!p.crease) return 0;
+  const { at, lean: way, mid = 0, wide = 3 } = p.crease;
+  for (const [k, row] of at.entries()) {
+    const dx = x - mid - way * (k ? -2 : 2);
+    if (Math.abs(dx) <= wide && Math.round(y - row - dx * 0.45 * (way || (k ? -0.6 : 0.6))) === 0) return -1;
+  }
+  return 0;
+}
 const solid = (hex) => {
   const n = parseInt(hex.slice(1, 7), 16);
   return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
@@ -208,22 +228,27 @@ const shades = { night: "#9b93d8", dusk: "#ffdcc8", inside: "#dcc2d4", room: "#e
 let shadeNow = "",
   shaded = new WeakMap();
 function inShade(img) {
-  if (!shadeNow) return img;
+  const kind = shadeNow + edgeNow;
+  if (!kind) return img;
   let set = shaded.get(img);
   if (!set) shaded.set(img, (set = {}));
-  if (!set[shadeNow]) {
-    const copy = (set[shadeNow] = document.createElement("canvas"));
+  if (!set[kind]) {
+    const copy = (set[kind] = document.createElement("canvas"));
     copy.width = img.width;
     copy.height = img.height;
     const g = copy.getContext("2d");
     g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = "multiply";
-    g.fillStyle = shades[shadeNow];
-    g.fillRect(0, 0, img.width, img.height);
-    g.globalCompositeOperation = "destination-in";
-    g.drawImage(img, 0, 0);
+    if (shadeNow) {
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = shades[shadeNow];
+      g.fillRect(0, 0, img.width, img.height);
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = "source-over";
+    }
+    if (edgeNow) paintEdge(g, img);
   }
-  return set[shadeNow];
+  return set[kind];
 }
 function stamp(id, x, y, area, build, options) {
   area = area.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));

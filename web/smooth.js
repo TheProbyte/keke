@@ -14,7 +14,7 @@ function restThisFrame(gap) {
   if (gap > 3 && gap < 120) screenPace += (gap - screenPace) * 0.05;
   // A phone that can't keep up draws at the art's own size instead.
   slowFor = screenPace > 22 && !document.hidden ? slowFor + 1 : 0;
-  if (slowFor > 90 && !coarse) {
+  if (slowFor > 200 && !coarse) {
     coarse = true;
     resize();
   }
@@ -189,6 +189,7 @@ function workAhead(spent) {
   }
   // Nothing to do: have the other page ready for the next swipe.
   if (!unlocked("home") || panel || performance.now() - lastTouch < 1200) return;
+  if (!home && (!shellStep() || warmPiece())) return;
   home = !home;
   layers = pages[home];
   if (layers.seen !== layerKey()) paintLayers(false);

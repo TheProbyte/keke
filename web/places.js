@@ -93,23 +93,37 @@ function crown(m, x, y, w, h, tones, lobes = 9, spin = 0) {
     m.ball(x + Math.cos(a) * w * d, y - 1 + Math.sin(a) * h * d, 3.6, 2.8, tones[(i * 5) % tones.length], { tilt: a });
   }
 }
+// Single leaves over a crown: dark ones low down, bright ones where the sun is.
+function leaves(m, x, y, w, h, many, low, mid, tip) {
+  const tones = [low, mid, tip].map((set) => set.map((t) => solid(t)));
+  for (let i = 0; i < many; i++) {
+    const a = i * 2.399,
+      d = Math.sqrt((i + 0.5) / many) * 0.97,
+      u = Math.cos(a) * d,
+      v = Math.sin(a) * d,
+      sunny = -v * 0.8 - u * 0.5 + (chance(i, many) - 0.5) * 0.9,
+      set = tones[sunny > 0.42 ? 2 : sunny > -0.2 ? 1 : 0];
+    m.dot(x + u * w, y + v * h, 2, 1, set[i % set.length]).dot(x + u * w + (i & 1), y + v * h - 1, 1, 1, set[(i + 1) % set.length]);
+  }
+}
 const leafy = ["#4e8f58", "#63a557", "#7fb95a"], pinkLeaf = ["#f08ba0", "#f7a3b2", "#ffbdc4"];
 function tree(x, y, size, tones = leafy, trunk = "#7d5648") {
-  stamp(["tree", size, tones[0], tones.length].join(), x, y, [-size - 10, -size * 2.6 - 8, size * 2 + 20, size * 2.6 + 12], (m) => {
+  windStamp(["tree", size, tones[0], tones.length].join(), x, y, [-size - 10, -size * 2.6 - 8, size * 2 + 20, size * 2.6 + 12], (m) => {
     m.limb(0, 0, size * 0.17, 1, -size * 1.2, size * 0.1, trunk).limb(0, -size * 0.8, size * 0.09, size * 0.5, -size * 1.4, size * 0.06, trunk).limb(0, -size * 0.7, size * 0.09, -size * 0.5, -size * 1.3, size * 0.06, trunk);
     m.next();
     crown(m, 0, -size * 1.65, size, size * 0.82, tones, 11, size);
-  }, { grain: 0.1 });
+    leaves(m, 0, -size * 1.65, size * 0.98, size * 0.84, Math.round(size * 5), [shade(tones[0], 2), tones[0]], [tones[1], shade(tones[1], 4)], [shade(tones[2], 4), shade(tones[2], 5)]);
+  }, { grain: 0.1 }, size * 0.075);
 }
 function hedge(x, y, w, h, tones = leafy, flowers = []) {
-  stamp(["hedge", w, h, tones[0], flowers.length].join(), x, y, [-w - 8, -h - 10, w * 2 + 16, h + 14], (m) => {
+  windStamp(["hedge", w, h, tones[0], flowers.length].join(), x, y, [-w - 8, -h - 10, w * 2 + 16, h + 14], (m) => {
     for (let i = 0; i < w / 2.6; i++) {
       const a = -w + i * 5.2;
       m.ball(a, -h * 0.55 + Math.sin(i * 1.9) * 2, 6.5, h * 0.56, tones[i % tones.length]);
     }
     for (let i = 0; i < w * 0.9; i++) m.ball(-w + ((i * 37) % (w * 2)), -h * 0.35 - ((i * 13) % Math.ceil(h * 0.75)), 3, 2.4, tones[(i * 7) % tones.length], { tilt: i });
     for (let i = 0; i < flowers.length * 3; i++) bloom(m, -w + 4 + ((i * 29) % (w * 2 - 6)), -h * 0.4 - ((i * 11) % Math.ceil(h * 0.6)), flowers[i % flowers.length], 0.8);
-  }, { grain: 0.08 });
+  }, { grain: 0.08 }, 1.2);
 }
 // Paving in perspective: rows grow taller towards you.
 function paving(top, color, { size = 34, first = 5, grow = 2.1, gap = 1, worn = 0.4 } = {}) {
@@ -187,7 +201,9 @@ function paintTown() {
   lights = [];
   panes = [];
   if (heaven.on) newSky();
+  if (heaven.on) (swaying.back.length = 0), (planting = "back");
   towns[save.place](night, dusk);
+  planting = "";
   openSky();
   if (seasonal()) settledGround();
   findGlass();
@@ -233,7 +249,17 @@ function plaza(night, dusk) {
     r(x, y + 11, 1, 3, shade(wall, 2));
   }
   for (const x of [-60, -14, 32]) r(x, 60, 1, 60, shade(wall, 2));
-  for (let i = 0; i < 40; i++) r(rand() * W - L, 62 + rand() * 50, 3 + rand() * 5, 1, shade(wall, 4));
+  for (let y = 60; y < 132; y++) for (let x = -L; x < 50; x += 2) {
+    const v = noise(x * 0.05, y * 0.16) + (y % 9 === 0 ? -0.12 : 0);
+    if (v < 0.36) r(x, y, 2, 1, "#b7b4ab");
+    else if (v > 0.66) r(x, y, 2, 1, "#cdcac2");
+  }
+  for (let y = 68; y < 130; y += 18) for (let x = -L + 4; x < 50; x += 23) r(x, y, 1, 1, "#9d9a91");
+  // Rain has left its marks under the roof
+  for (let i = 0; i < 14; i++) {
+    const x = rand() * (L + 50) - L, n = 6 + rand() * 18;
+    for (let j = 0; j < n; j++) r(x, 60 + j, 1, 1, "#8f8c8440");
+  }
   r(-L, 132, W + 1, 54, "#2f3640");
   for (const x of [-86, -70, -54, -38, 26]) pane(x, 68, 10, 11, wall);
   // The near wing, with its deep eave
@@ -281,7 +307,7 @@ function plaza(night, dusk) {
   // Olive trees, bronzed at the tips
   const low = ["#2b4634", "#345239", "#3e6040"], mid = ["#4c6d3c", "#5f8040", "#728f43"], tip = ["#8fa647", "#a9b550", "#c29a52"];
   for (const [x, size, up] of [[-L - 2, 36, 20], [-58, 34, 14], [-26, 35, 17], [8, 32, 10], [36, 27, 8]]) {
-    stamp("olive" + size + up, x, 186, [-size - 16, -size * 3.8 - 20, size * 2 + 32, size * 3.8 + 26], (m) => {
+    windStamp("olive" + size + up, x, 186, [-size - 16, -size * 3.8 - 20, size * 2 + 32, size * 3.8 + 26], (m) => {
       m.limb(0, 2, 2.6, 2, -40, 2, "#5a443c").limb(1, -14, 2, -size * 0.45, -52, 1.4, "#5a443c").limb(1, -10, 2, size * 0.4, -50, 1.4, "#5a443c").next();
       crown(m, 0, -size * 1.5 - up, size, size * 0.72, low, 13, size);
       m.next();
@@ -290,25 +316,49 @@ function plaza(night, dusk) {
         const a = -Math.PI * (0.06 + 0.88 * ((i * 7) % 26) / 26), d = 0.72 + ((i * 5) % 7) / 16;
         m.ball(Math.cos(a) * size * 0.95 * d, -size * 2.05 - up + Math.sin(a) * size * 0.6 * d, 3.2, 2.4, tip[i % 3], { tilt: a });
       }
-    }, { grain: 0.16 });
+      leaves(m, 0, -size * 1.75 - up, size * 1.02, size * 0.95, Math.round(size * 5), low, mid, tip);
+    }, { grain: 0.16 }, 2.6, 159);
   }
   // Deep shade and a couple of bins under the branches
   for (let y = 160; y < 184; y++) r(-L, y, L + 48, 1, "#161c22" + Math.min(110, (y - 160) * 6).toString(16).padStart(2, "0"));
   for (const x of [-88, -76]) stamp("bin", x, 186, [-7, -19, 15, 21], (m) => m.slab(-5, -14, 11, 14, "#343a44", { round: 0.9 }).next().slab(-6, -16, 13, 3, "#4a525e").dot(-3, -12, 1, 10, solid("#20242c")).dot(0, -12, 1, 10, solid("#20242c")).dot(3, -12, 1, 10, solid("#20242c")));
   // Pale concrete
   const slab = "#ddd4c5";
-  r(-L, 183, W + 1, H, slab);
-  for (let i = 0; i < W * 6; i++) r(rand() * W - L, 184 + rand() * (H - 184), 1 + rand() * 3, 1, rand() < 0.55 ? shade(slab, 4) : "#cfc4b3");
-  for (let i = 0; i < 12; i++) {
-    const w = 8 + rand() * 18;
-    oval(rand() * W - L, 200 + rand() * (H - 210), w, 2 + w * 0.12, "#b3a69426");
+  // Years of weather: broad pale and dark patches under fine grit
+  softGround(183, ["#cabfae", "#d3c9b9", "#dad1c2", slab, "#e4dccf"], 0.9);
+  for (let i = 0; i < W * 4; i++) r(rand() * W - L, 184 + rand() * (H - 184), 1 + rand() * 2, 1, pick(["#e9e2d6", "#c6baa8", "#cfc4b3", "#f0eadf"]));
+  // Poured in bays. Moss and olive leaves settle in the joints.
+  const joints = [[188, 0], [206, 0], [238, 2], [292, 4], [372, 6]],
+    seams = [-150, -72, 12, 78];
+  for (const [y, tilt] of joints) for (let x = -L; x <= L; x++) {
+    const at = y + Math.round((x / L) * tilt),
+      worn = noise(x * 0.12, y);
+    r(x, at - 1, 1, 1, "#efe8dc");
+    r(x, at, 1, 1, worn > 0.42 ? "#a39684" : "#b8ac9a");
+    if (worn > 0.7) r(x, at + 1, 1, 1, "#b8ac9a");
+    if (noise(x * 0.09 + 50, y * 0.7) > 0.63) {
+      r(x, at, 1, 1, pick(["#7f9258", "#93a566", "#6d8050"]));
+      if (rand() < 0.5) r(x, at - 1, 1, 1, "#a7b676");
+      if (rand() < 0.2) r(x, at + 1, 1, 1, "#7f9258");
+    }
   }
-  for (const [y, tilt] of [[188, 0], [206, 0], [238, 2], [292, 4], [372, 6]]) for (let x = -L; x <= L; x++) {
-    const a = y + Math.round((x / L) * tilt);
-    r(x, a, 1, 1, "#aea190");
-    r(x, a + 1, 1, 1, "#ece5d9");
+  for (const x of seams) for (let y = 184; y < H; y++) {
+    const at = Math.round(x + (x * 1.1 * (y - 184)) / (H - 184));
+    r(at, y, 1, 1, "#ab9f8d");
+    r(at + 1, y, 1, 1, "#ece4d7");
+    if (noise(y * 0.11, x) > 0.66) r(at, y, 1, 1, "#849659");
   }
-  for (const x of [-150, -72, 12, 78]) line(x, 184, x * 2.1, H, "#b5a897");
+  // Hairline cracks that wander and fork
+  for (const [x0, y0, n, way] of [[-64, 214, 34, 1], [34, 246, 40, -1], [-22, 300, 46, 1], [66, 306, 30, 1], [-84, 268, 26, 1]]) {
+    let x = x0, y = y0;
+    for (let i = 0; i < n; i++) {
+      r(x, y, 1, 1, i % 7 === 6 ? "#c3b7a5" : "#a89b89");
+      if (rand() < 0.6) r(x, y + 1, 1, 1, "#ebe4d8");
+      if (i === n >> 1) for (let k = 0, X = x, Y = y; k < 9; k++) r((X += way), (Y += rand() < 0.4 ? 1 : 0), 1, 1, "#b8ab99");
+      x += way * (rand() < 0.75 ? 1 : 0);
+      y += rand() < 0.55 ? 1 : 0;
+    }
+  }
   r(-L, 183, W + 1, 2, "#8c8378");
   // Slatted sunlight from the pergola
   if (!night) {
@@ -321,7 +371,13 @@ function plaza(night, dusk) {
   for (let i = -8; i <= 8; i += 4) r(52 + i, 281, 2, 1, "#a39d92"), r(50 + i, 284, 2, 1, "#a39d92");
   hedge(-L - 3, 330, 15, 16, leafy, ["#fff4d8", "#ff9a99"]);
   hedge(L + 4, 334, 15, 16, leafy, ["#ffce65", "#ff9a99"]);
-  for (let i = 0; i < 14; i++) r(rand() * W - L, 215 + rand() * 120, 2, 1, pick(["#c29a52", "#a9b550"]));
+  // Olive leaves blown up against the edges, each with a dark side
+  for (let i = 0; i < 44; i++) {
+    const edge = (rand() < 0.5 ? -1 : 1) * (L - rand() ** 2 * L * 0.8), y = 192 + rand() * 140, t = pick(["#c29a52", "#a9b550", "#7f9446", "#b98a4a"]);
+    r(edge, y + 1, 3, 1, "#6b5a4840");
+    r(edge, y, 2, 1, t);
+    r(edge + 1, y - 1, 1, 1, shade(t, 4));
+  }
 }
 
 function harbor(night, dusk) {
@@ -486,7 +542,8 @@ function blossomHill(night, dusk) {
 }
 
 function pine(x, y, h, snowy = true) {
-  stamp("pine" + h, x, y, [-h * 0.42 - 3, -h * 1.35, h * 0.84 + 7, h * 1.35 + 4], (m) => {
+  // Only the big ones in front move; the far ones have a hill in front of them.
+  (h > 40 ? windStamp : stamp)("pine" + h, x, y, [-h * 0.42 - 3, -h * 1.35, h * 0.84 + 7, h * 1.35 + 4], (m) => {
     m.limb(0, 0, 2, 0, -5, 2, "#6a4a42");
     for (let k = 0; k < 4; k++) {
       const w = h * (0.38 - k * 0.075), cy = -6 - k * h * 0.27;
@@ -494,7 +551,7 @@ function pine(x, y, h, snowy = true) {
       for (let i = 0; i < h * 0.34; i++) m.slab(-w * (1 - i / (h * 0.34)), cy - i, Math.max(1, w * 2 * (1 - i / (h * 0.34))), 1, "#3f7a72", { corner: 0, round: 0.85 });
       if (snowy) for (let i = Math.floor(h * 0.1); i < h * 0.34; i++) m.slab(-w * (1 - i / (h * 0.34)), cy - i, Math.max(1, w * 1.3 * (1 - i / (h * 0.34))), 1, "#f1f7fd", { corner: 0, round: 0.4 });
     }
-  });
+  }, undefined, 1.6, 183);
 }
 function cabin(x, y, w, wall) {
   const h = 28;
@@ -747,20 +804,6 @@ function weather(s) {
   if (raining()) {
     const into = (Date.now() / 1000) % 430 - rainFrom(),
       force = Math.max(0, Math.min(1, into / 5, (430 - rainFrom() - into) / 5));
-    c.globalAlpha = force;
-    r(-L - 1, 0, W + 2, H, "#23365a2e");
-    for (let i = 0; i < 60; i++) {
-      const y = (s * (240 + (i % 7) * 22) + i * 83) % (H + 20),
-        x = ((i * 59 - y * 0.16 + W * 9) % W) - L;
-      flake(x, y, 1, 6, "#d5ecff99");
-    }
-    for (let i = 0; i < 22; i++) {
-      const k = (s * 2.2 + i * 0.37) % 1,
-        turn = Math.floor(s * 2.2 + i * 0.37),
-        x = ((i * 97 + turn * 41) % W) - L,
-        y = 192 + ((i * 53 + turn * 29) % 120);
-      if (k < 0.5) r(x - k * 6, y, 1 + k * 12, 1, "#e8f6ffaa");
-    }
-    c.globalAlpha = 1;
+    rainfall(s, force);
   }
 }

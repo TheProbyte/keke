@@ -4,7 +4,7 @@ from game import game
 START = """features.forEach(([id])=>unlockFeature(id));save.lv=[9,9,9,0,0,0,0,0,0,0];save.sky='day';lastIntro=1e12;familyAt=1e12;nextShift=1e12;
     save.stats.cups=900;openShop();nextArrival=1e12;guestClock=0;save.flowers={day:dayNumber()-1,kind:0};page()"""
 
-with game() as g:
+with game(dry=True) as g:
     js, tab = g.js, g.tab
     g.play()
     js(START)

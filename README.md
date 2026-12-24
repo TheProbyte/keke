@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.12.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.13.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -25,6 +25,7 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it, and some evenings Kade sits with her. The page follows your finger when you swipe home and back, and Lulu comes running after you. Tap the record while Kade is home and they get up and dance. Some evenings are movie nights, with popcorn. Tap the lamp or the ceiling lights and everybody falls asleep.
 - **Kade** brings flowers every couple of days, and now and then he covers Hunter’s break behind the counter. Sales go up a little. The coffee may not.
 - **Everybody waits in their own way**: Nana jogs on the spot, Meghan hums, Eric lines up a photo. The machines fill, drip, press and stir as they brew, and clouds drift behind the town.
+- **The light changes** through the day: soft mornings, long golden shadows before sunset, and lamps that catch people’s hair at night. A breeze comes through the trees and flags, and after rain the ground mirrors the stand.
 - **Lulu** runs up to the people she loves for a pat, and hides behind the chalkboard from strangers.
 - **The drink of the month** follows the calendar, from cocoa in January to peppermint in December. It has its own cup and pays a bit extra.
 - **Eric’s photos** take turns in the frame at home, until you tap one you like.
@@ -51,9 +52,10 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `rig.js` | The renderer that shades every character and object from simple parts |
 | `places.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
 | `cast.js`, `guests.js` | Keke, Lulu, the regulars and the queue |
-| `ambience.js` | Lit windows, puddles, falling leaves, steam and Lulu’s bed |
+| `ambience.js` | Lit windows, falling leaves, steam and Lulu’s bed |
 | `touch.js`, `cosy.js`, `life.js` | What answers a tap; flowers, Lulu’s runs and lights out; Kade’s shifts, dances, films, monthly drinks and the photo frame |
 | `alive.js` | Drifting clouds, machines at work, what people do while they wait, and the ground textures |
+| `light.js` | Edge light, the hours of the day, wind, rain, puddles and reflections |
 | `smooth.js` | Swiping between pages, sheets you can push away, and drawing ahead of time |
 | `talk.js` | What people say, special notes and Eric’s photo album |
 | `juice.js`, `sound.js`, `sounds.js` | Particles and numbers, effects and music, and the recordings they use |

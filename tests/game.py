@@ -31,7 +31,7 @@ class Game:
 
 
 @contextmanager
-def game(width=390, height=844, init=None, plain_day=True):
+def game(width=390, height=844, init=None, plain_day=True, dry=False):
     # Days and seasons follow the real calendar, so most suites switch them off.
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -44,6 +44,9 @@ def game(width=390, height=844, init=None, plain_day=True):
         tab.goto(URL)
         if plain_day:
             tab.evaluate("()=>{today=()=>'';season=()=>'summer'}")
+        if dry:
+            # Showers follow the clock too. Start just after one has dried up.
+            tab.evaluate("()=>{const n=Date.now.bind(Date),k=((560-n()/1000%430)%430)*1000;Date.now=()=>n()+k;save.time=Date.now()}")
         yield g
         assert not g.errors, g.errors
         browser.close()

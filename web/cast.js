@@ -135,6 +135,8 @@ function figure(m, look, pose) {
     } else m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6 + tall * 0.5, profile ? -side * 0.7 : -k * 0.12, look.dorito ? 2.4 : 3, look.dorito ? 1.9 : 2.5, pants);
     if (profile) m.limb(x - side * 0.8, y - 1.8 - Math.max(0, pitch), 2.2, x + side * 2.2, y - 1.5 + Math.min(0, pitch), 2.1, look.shoes);
     else m.limb(x - k * 0.2, y - 1.8, 2.3, x + k * 0.8, y - 1.5, 2.2, look.shoes);
+    // Jeans are turned up once at the ankle.
+    if (jeans && !p.sit && !profile) m.dot(x - 2, y - 5, 4, 1, ramp(pants)[4]);
   };
   const arm = (k) => {
     const goal = k < 0 ? p.handL : p.handR,
@@ -152,9 +154,23 @@ function figure(m, look, pose) {
     // out when they face us, down and behind them when they are side-on.
     const want = profile ? -side : k,
       bend = (-dy / d) * want + (dx / d) * 0.9 >= 0 ? 1 : -1;
-    m.next().reach(sx, sy, X, Y, len, bend * 0.9, look.dorito ? 3.4 : 3 - slim * 0.4, outfit === "flowy" || outfit === "puffer" ? 3.7 : 2.4 - slim * 0.2, sleeve).ball(X, Y, 2.5, 2.4, skin);
+    m.next().reach(sx, sy, X, Y, len, bend * 0.9, look.dorito ? 3.4 : 3 - slim * 0.4, outfit === "flowy" || outfit === "puffer" ? 3.7 : 2.4 - slim * 0.2, sleeve, cloth && sleeve === top ? { weave: cloth } : undefined).ball(X, Y, 2.5, 2.4, skin);
+  };
+  // What the clothes are made of, and which way they pull with each step.
+  const cloth = { knit: "knit", cardigan: "knit", hoodie: "jersey", flannel: "plaid", coat: "wool", puffer: "", suit: "", metal: "", track: "" }[outfit] ?? "jersey",
+    pull = Math.max(-1, Math.min(1, Math.round((p.footL[1] - p.footR[1]) / 1.5) || Math.round(p.sway * 0.7))),
+    [jr, jg, jb] = [1, 3, 5].map((n) => parseInt(pants.slice(n, n + 2), 16)),
+    jeans = jb > jr + 8 && jb >= jg && !["suit", "metal"].includes(outfit);
+  const dressIn = (from) => {
+    for (const q of m.parts.slice(from)) {
+      if (q.kind === 3 || q.weave) continue;
+      if (q.color === top && cloth) Object.assign(q, { weave: cloth, crease: { at: [by - 12, by - 17], lean: pull, mid: p.tip * 0.5, wide: 3 } });
+      else if (q.color === pants && !p.sit) Object.assign(q, { weave: jeans ? "denim" : "jersey" });
+      else if (q.color === look.apron && look.apron) Object.assign(q, { weave: "jersey", crease: { at: [by - 9, by - 12], lean: pull, mid: t * 2, wide: 3 } });
+    }
   };
   if (p.behind) p.behind(m, p, by);
+  const undressed = m.parts.length;
   // ---- behind the head
   const back = (fn) => {
     m.next();
@@ -280,6 +296,7 @@ function figure(m, look, pose) {
     m.dot(-3 + t * 2, by - 14, 7, 1, ramp(look.apron)[1]);
     m.dot(-1 + t * 2, by - 17, 1, 1, solid(look.apronTrim)).dot(1 + t * 2, by - 17, 1, 1, solid(look.apronTrim)).dot(-1 + t * 2, by - 16, 3, 1, solid(look.apronTrim)).dot(t * 2, by - 15, 1, 1, solid(look.apronTrim));
   }
+  dressIn(undressed);
   // ---- head
   if (p.back && style === "keke") {
     // From behind, her blonde side is on our right.
@@ -579,7 +596,30 @@ function visor(x, y) {
   line(x - 9, y - 6, x - 5, y - 10, "#ffffff", 2);
 }
 function cupInHand(m, x, y, color, lift = 0) {
-  m.next().slab(x - 3, y - 9 - lift, 7, 9, "#fff6e6", { corner: 1 }).dot(x - 3, y - 6 - lift, 7, 3, solid(color)).next().slab(x - 4, y - 10 - lift, 9, 2, "#7a4a3c", { corner: 1 });
+  const i = drinkColors.indexOf(color),
+    Y = y - lift,
+    px = (dx, dy, w, h, hex) => m.dot(x + dx, Y + dy, w, h, solid(hex));
+  m.next();
+  if (i === 4 || i === 8 || i === 7) {
+    // See-through cups: what's in them shows.
+    const [low, mid, high] = i === 4 ? ["#3a2019", "#6b3d2c", "#b07848"] : i === 8 ? ["#c9506f", "#ee92a8", "#ffd3da"] : ["#fff6e6", "#b9d889", "#6fa84c"];
+    m.limb(x + 1, Y - 9, 0.6, x + 2, Y - 13, 0.6, i === 7 ? "#f2e2c0" : "#ff8f86").next().slab(x - 3, Y - 9, 7, 9, "#e2f3f7", { corner: 1 });
+    px(-2, -3, 5, 2, low); px(-2, -5, 5, 2, mid); px(-2, -7, 5, 2, high);
+    if (i !== 7) px(-1, -7, 2, 2, "#f4fcff"), px(1, -5, 2, 2, "#d6eef5");
+    px(-3, -8, 1, 7, "#ffffff");
+  } else if (i === 5 || i === 3) {
+    m.limb(x + 4, Y - 5, 0.8, x + 4, Y - 3, 0.8, i === 3 ? "#d96a50" : "#fff6e6").next().slab(x - 3, Y - 7, 7, 7, i === 3 ? "#d96a50" : "#fff6e6", { corner: 1, round: 0.8 });
+    px(-2, -7, 5, 1, "#4a2a20"); px(-1, -7, 3, 1, "#d99a55");
+  } else if (i === 6) {
+    m.limb(x + 5, Y - 6, 0.8, x + 5, Y - 3, 0.8, "#fff6e6").next().slab(x - 4, Y - 8, 9, 8, "#fff6e6", { corner: 1, round: 0.8 });
+    px(-3, -8, 7, 2, "#c98a52"); px(-1, -8, 3, 1, "#fff8ea"); px(0, -7, 1, 1, "#fff8ea");
+  } else if (i === 1) {
+    m.slab(x - 3, Y - 9, 7, 9, "#dfeef2", { corner: 1 });
+    px(-2, -6, 5, 5, "#5a3226"); px(-2, -8, 5, 2, "#d9ab72"); px(-3, -4, 7, 2, color);
+  } else {
+    m.slab(x - 3, Y - 9, 7, 9, i === 9 ? "#e8cfa4" : "#fff6e6", { corner: 1 }).dot(x - 3, Y - 6, 7, 3, solid(color)).next().slab(x - 4, Y - 10, 9, 2, i === 2 ? "#fff6e6" : "#7a4a3c", { corner: 1 });
+    if (i === 9) px(0, -5, 1, 1, "#5a3226");
+  }
 }
 // An umbrella on a tilted shaft that runs from the hand, behind the head, to the
 // middle of the canopy. stage: 1 still furled, 2 opening, 3 open.
@@ -661,7 +701,13 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
       gaze = mode === "look" ? [-0.5, 0, 0.5][Math.floor(seconds * 0.4 + n) % 3] : 0;
     pose = { ...idlePose(f / 8), turn: gaze };
     slot = "i" + f + gaze;
-    const habit = !holding && !brolly && !flowers && habitOf(id, seconds);
+    const habit = !holding && !brolly && !flowers && habitOf(id, seconds),
+      air = habit ? 0 : Math.round(gust(x) * 3);
+    if (air) {
+      // Hair and hems go with the breeze.
+      pose = { ...idlePose(f > 3 ? 0.5 : 0), turn: gaze, sway: air * 1.1 };
+      slot = "a" + (f > 3) + gaze + air;
+    }
     if (habit) {
       pose = { ...rest, ...habit.pose };
       slot = "q" + habit.f;
@@ -720,7 +766,9 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   sunShadow(0, 0, 20, 14);
   // Everyone bounds along on the Moon.
   if (save.place === 4 && mode === "walk") c.translate(0, -snap(Math.abs(Math.sin(k * Math.PI)) * 9));
-  stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
+  const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
+  mirrored(body);
+  litBy(x, body);
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
   if (holding && hot(holding) && mode === "walk" && pose[near][1] > -20) wisp(pose[near][0], pose[near][1] - 8, seconds, 11);
   // Drops bouncing off the top.
@@ -733,10 +781,13 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
 }
 
 // ---- Keke
-const kekeLook = () => {
-  const [, , apron, trim] = aprons[save.apron];
+const kekeLook = (wearing = save.apron) => {
+  const [, , apron, trim] = aprons[wearing];
   return { hair: "#c25f32", hair2: "#f4cf86", skin: "#ffd9bd", top: "#8f845c", trim: "#756b48", pants: "#4a4458", shoes: "#c9573f", style: "keke", outfit: "henley", extra: "keke", build: 1, blush: "#ff9a90", apron, apronTrim: trim };
 };
+// How a new apron or sweater would look on them.
+const apronPicture = (i) => picture("apron" + i, [-17, -54, 35, 53], (m) => figure(m, kekeLook(i), { ...rest, turn: 0.12, eyes: "happy", handL: [-12, -15], handR: [10, -17] }));
+const sweaterPicture = (i) => picture("sweater" + i, [-19, -33, 40, 35], (m) => dogModel(m, "sit", 0, true, lulusFur, sweaters[i]));
 const kettles = ["#a9b4c4", "#7fb0c8", "#d98a5a", "#e8766a", "#8f7bd0", "#58b09a", "#f0b93a", "#f6f0ff"];
 const hatBase = hat;
 hat = function (m, x, y, t, side, look, p) {
@@ -802,8 +853,9 @@ function kekeAct(kind, f) {
   if (kind === "glance") return { ...rest, turn: 0.4, handL: [-10, -14], handR: [10, -14] };
   return { ...idlePose(f / 8), handL: [-10, -14], handR: [10, -14] };
 }
-function kekeModel(m, kind, f, eyes, from, k = 1) {
+function kekeModel(m, kind, f, eyes, from, k = 1, air = 0) {
   let pose = kekeAct(kind, f);
+  if (air) pose = { ...pose, sway: (pose.sway || 0) + air };
   if (from) pose = blendPose(kekeAct(...from), pose, k);
   if (eyes && pose.eyes === "open") pose.eyes = "shut";
   const way = pourWay(),
@@ -827,9 +879,10 @@ function barista(x, s, floor = 180) {
   const tween = Math.floor((now - acting.at) / 45),
     from = tween < 3 && acting.from,
     blink = !from && s % 4.3 < 0.14,
-    [kind, f] = next;
-  stamp(["keke", save.apron, save.kettle, inside(), kind, f, blink, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
-    kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween]));
+    [kind, f] = next,
+    air = kind === "idle" && !from ? Math.round(gust(x) * 2) : 0;
+  litBy(0, () => stamp(["keke", save.apron, save.kettle, inside(), kind, f, blink, air, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
+    kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween], air)));
 }
 // Hunter, the first barista you hire, and Destiny, the second.
 const destinyLook = { hair: "#2b2230", skin: "#d99a6c", top: "#f4f0ea", trim: "#e7b7c4", pants: "#3f4a6b", shoes: "#f4ead8", style: "waves", outfit: "tee", extra: "", blush: "#e8806c", streak: "#ff6fae", apron: "#4f7a5c", apronTrim: "#ffcb76" };
@@ -843,8 +896,8 @@ function helper(x, s, floor) {
   const wife = waiting[0]?.id === 0 && !waiting[0].walking && !isNamed(0),
     f = Math.floor(s * 5) % 8,
     busy = s % 9 < 5 && !wife;
-  stamp(["helper", wife, busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
-    figure(m, helperNow(), wife ? kekeAct("wave", f % 4) : busy ? { ...rest, turn: 0.08, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" }));
+  litBy(0, () => stamp(["helper", wife, busy, f].join(), x, floor, [-26, -60, 52, 62], (m) =>
+    figure(m, helperNow(), wife ? kekeAct("wave", f % 4) : busy ? { ...rest, turn: 0.08, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin((f / 8) * tau) * 2.5, -18], handR: [7 + Math.sin((f / 8) * tau) * 2.5, -19 + Math.cos((f / 8) * tau)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) } : { ...idlePose(f / 8), eyes: s % 3.9 < 0.14 ? "shut" : "open" })));
 }
 
 // Destiny works the floor beside the pickup side, wiping down a tray.
@@ -854,7 +907,7 @@ function destiny(x, y, s) {
     busy = (s + 4) % 11 < 5,
     way = Math.sin((f / 8) * tau) * 2.5;
   sunShadow(x, y, 18, 13);
-  stamp(["destiny", busy, f, s % 4.3 < 0.14].join(), x, y, [-26, -60, 52, 62], (m) =>
+  litBy(x, () => stamp(["destiny", busy, f, s % 4.3 < 0.14].join(), x, y, [-26, -60, 52, 62], (m) =>
     figure(m, destinyLook, {
       ...(busy ? { ...rest, turn: 0.25, eyes: "down", head: f % 4 === 1 ? 1 : 0 } : { ...idlePose(f / 8), turn: 0.2, eyes: s % 4.3 < 0.14 ? "shut" : "open" }),
       handL: [-6, -15], handR: busy ? [5 + way, -18] : [7, -15],
@@ -863,7 +916,7 @@ function destiny(x, y, s) {
         if (busy) n.next().slab(2 + way, by - 18, 7, 3, "#fff4e2", { corner: 1 });
         else for (const [k, color] of [[-4, "#b9693e"], [5, "#7ab459"]]) cupInHand(n, k, by - 14, color);
       },
-    }));
+    })));
 }
 
 // ---- Drinks
@@ -871,28 +924,88 @@ const shortCups = ["Espresso", "Moka", "Flat White"];
 function drinkModel(m, name) {
   if (monthlyNamed(name)) return monthlyCup(m, monthlyNamed(name));
   const i = Math.max(0, stations.findIndex((s) => s[1] === name)),
-    color = drinkColors[i];
-  if (name === "Cold Brew" || name === "Siphon") {
-    m.limb(2, -14, 0.8, 5, -21, 0.8, "#ff8f86");
-    m.next().slab(-6, -15, 13, 15, "#d8f0f6", { corner: 2, gloss: 1 }).next().slab(-5, -11, 11, 10, color, { corner: 1 });
-    m.dot(-3, -10, 3, 3, solid("#eafaff")).dot(1, -8, 3, 3, solid("#cfeaf4")).dot(-4, -14, 1, 11, glint);
-  } else if (shortCups.includes(name)) {
-    m.ball(0, 0, 10, 2.4, "#f6e7d0").next().ball(8, -6, 3, 3, "#fff6e6").ball(8, -6, 1.4, 1.4, "#c9a68c").next().slab(-7, -11, 14, 11, "#fff6e6", { corner: 3, round: 0.8 }).next().ball(0, -10.5, 6, 2, color);
-    m.dot(-7, -5, 14, 2, solid(color));
+    color = drinkColors[i],
+    px = (x, y, w, h, hex) => m.dot(x, y, w, h, solid(hex)),
+    saucer = (hex, w = 10) => m.ball(0, 0, w, 2.4, hex).next(),
+    // The top of a drink seen at an angle, one ring inside another
+    top = (y, w, h, rim, inside) => m.next().ball(0, y, w, h, rim, { level: 4 }).next().ball(0, y + 0.2, w - 1.2, h - 0.7, inside, { level: 3 }),
+    glass = (x, y, w, h) => m.next().slab(x, y, w, h, "#dcf1f6", { corner: 2, gloss: 1 }),
+    ice = (x, y) => (px(x, y, 4, 4, "#cfeaf4"), px(x, y, 3, 1, "#ffffff"), px(x, y, 1, 3, "#f2fbff"));
+  if (i === 0) {
+    // A round diner mug, black to the brim
+    m.limb(7, -10, 1.3, 9.4, -7.5, 1.3, "#fff6e6").limb(9.4, -7.5, 1.3, 7, -3.5, 1.3, "#fff6e6");
+    m.next().slab(-7, -13, 14, 14, "#fff6e6", { corner: 2, round: 0.8 });
+    px(-7, -5, 14, 1, color); px(-7, -3, 14, 1, color);
+    top(-13, 7, 2.6, "#fffaf0", "#3a201a");
+    px(-4, -14, 4, 1, "#7a4a34");
+  } else if (i === 1) {
+    // Straight glass with a thick tan head
+    glass(-6, -17, 13, 18);
+    px(-5, -12, 11, 11, "#4a281e"); px(-5, -5, 11, 4, "#5f3526"); px(3, -11, 1, 8, "#7d4a34");
+    px(-5, -15, 11, 3, "#d9ab72"); px(-5, -16, 11, 1, "#f3d3a0"); px(-3, -14, 2, 1, "#f3d3a0"); px(2, -13, 1, 1, "#f3d3a0"); px(-1, -12, 3, 1, "#a8713f");
+    px(-6, -7, 13, 3, color); px(-6, -7, 13, 1, "#c49ad6");
+    px(-4, -15, 1, 12, "#ffffff");
+  } else if (i === 2) {
+    // A little glass server with a wooden collar
+    m.limb(0, -10, 3, 0, -16, 5.6, "#dcf1f6", { floor: 1 }).ball(0, -4.5, 8, 5.6, "#dcf1f6", { gloss: 1, floor: 0 });
+    m.next().ball(0, -3.4, 6.6, 4, "#8a4a30", { floor: 0 });
+    px(-5, -6, 11, 1, "#c98a5a"); px(-6, -5, 1, 3, "#ffffff");
+    m.next().slab(-4, -12, 9, 3, "#c98a52", { corner: 1 }); px(0, -9, 1, 2, "#5496b6"); px(-1, -11, 3, 1, "#5496b6");
+  } else if (i === 3) {
+    saucer("#f1d9b4");
+    m.limb(6, -8, 1.2, 9, -6.5, 1.2, "#d96a50").limb(9, -6.5, 1.2, 6, -3.5, 1.2, "#d96a50").next().slab(-6, -10, 13, 10, "#d96a50", { corner: 3, round: 0.8 });
+    px(-5, -4, 11, 1, "#ffe0b8");
+    top(-10, 6.4, 2.4, "#f0917a", "#3a1f18");
+    px(-4, -11, 8, 1, "#b9713c"); px(-3, -9, 2, 1, "#b9713c");
+  } else if (i === 4) {
+    // Dark at the bottom, amber where the ice is
+    m.limb(2, -16, 0.8, 5, -22, 0.8, "#ff8f86");
+    glass(-6, -17, 13, 18);
+    px(-5, -4, 11, 4, "#2e1914"); px(-5, -7, 11, 3, "#4a281e"); px(-5, -10, 11, 3, "#7d4a30"); px(-5, -13, 11, 3, "#b57a45"); px(-5, -14, 11, 1, "#e2b57c");
+    ice(-4, -14); ice(1, -12); ice(-3, -9);
+    px(5, -11, 1, 1, "#ffffff"); px(5, -7, 1, 1, "#ffffff"); px(-6, -9, 1, 1, "#ffffff"); px(-5, -16, 1, 13, "#ffffff");
+  } else if (i === 5) {
+    // A shot in glass, so the layers show, and a spoon beside it
+    saucer("#fff6e6");
+    glass(-5, -12, 11, 12);
+    px(-4, -5, 9, 4, "#2e1712"); px(-4, -7, 9, 2, "#6b3420"); px(-4, -9, 9, 2, "#c27a38"); px(-4, -10, 9, 1, "#f0bd72"); px(-2, -9, 1, 1, "#f0bd72"); px(2, -8, 1, 1, "#e8a85c");
+    px(-4, -11, 1, 9, "#ffffff");
+    px(7, -2, 1, 1, "#b9c3d0"); px(8, -3, 1, 1, "#dfe6ee"); px(9, -4, 2, 1, "#dfe6ee");
+  } else if (i === 6) {
+    // A wide cup tipped towards us, with a leaf poured into it
+    saucer("#f6e7d0", 11);
+    m.limb(8, -8, 1.3, 10.4, -6.5, 1.2, "#fff6e6").limb(10.4, -6.5, 1.2, 7, -3, 1.2, "#fff6e6").next().ball(0, -7, 9, 7.4, "#fff6e6", { floor: 0 });
+    top(-10, 9, 5, "#fffaf0", "#c08048");
+    for (const [y, w] of [[-13, 1], [-12, 5], [-11, 3], [-10, 7], [-9, 3], [-8, 5], [-7, 1]]) px(-(w >> 1), y, w, 1, "#fff6e4");
+    px(0, -12, 1, 5, "#c08048");
+  } else if (i === 7) {
+    // A tea bowl with a head of fine green foam
+    m.slab(-4, -2, 9, 3, "#7a6a72", { corner: 1 }).next().ball(0, -8, 9.4, 7.6, "#8d7a86", { floor: -1, gloss: 1 });
+    px(-8, -6, 3, 1, "#c9b7bd"); px(3, -4, 4, 1, "#6a5963");
+    top(-10, 9, 4.2, "#a594a0", "#8cc25a");
+    for (const [x, y] of [[-5, -11], [-2, -12], [1, -9], [4, -11], [5, -10], [-3, -9]]) px(x, y, 1, 1, "#d4eda4");
+    px(-1, -11, 3, 1, "#c3e58e"); px(0, -10, 2, 1, "#5f9a40");
+  } else if (i === 8) {
+    // A stemmed glass, pink fading up to pale, with a blossom on top
+    m.ball(0, 0, 6, 1.6, "#dcf1f6").next().limb(0, -5, 1, 0, -1, 1, "#dcf1f6").next().ball(0, -11, 7.6, 7.4, "#dcf1f6", { gloss: 1 });
+    m.next().ball(0, -10, 6.2, 5.6, "#e0708f", { level: 3 });
+    px(-6, -11, 13, 2, "#f09ab0"); px(-6, -13, 12, 2, "#fbc3cd"); px(-5, -15, 11, 2, "#ffe3e4");
+    ice(-4, -13); ice(1, -11);
+    px(3, -17, 3, 1, "#ffb3c4"); px(2, -16, 5, 1, "#ffd3da"); px(3, -15, 3, 1, "#ffb3c4"); px(4, -16, 1, 1, "#ffd766");
+    px(-6, -13, 1, 4, "#ffffff");
   } else {
-    m.slab(-6, -15, 13, 16, "#fff6e6", { corner: 1, round: 0.8 }).next().slab(-6, -10, 13, 7, color, { corner: 0, round: 0.8 }).next().slab(-7, -17, 15, 3, "#7a4a3c", { corner: 1 });
-    m.dot(-1, -8, 3, 2, solid("#fff6e6"));
+    // To go: kraft sleeve with a bean on it and a dark lid
+    m.limb(0, -14, 6.4, 0, -2, 5, "#fff6e6", { floor: 0 }).next().slab(-6, -11, 13, 7, "#c99a5c", { corner: 0, round: 0.8 });
+    for (let x = -5; x < 6; x += 2) px(x, -11, 1, 7, "#b98748");
+    m.next().ball(0, -7.5, 2.8, 2.3, "#5a3226", { tilt: 0.5 }).dot(0, -9, 1, 2, solid("#e8cfa4")).dot(-1, -7, 1, 2, solid("#e8cfa4"));
+    m.next().slab(-7, -17, 15, 3, "#7a4a3c", { corner: 1 }).slab(-6, -19, 13, 2, "#7a4a3c", { corner: 1 }).dot(2, -19, 2, 1, dark);
   }
 }
 const drinkArea = [-12, -24, 25, 28];
 // The same drinks at the size people carry them, for the counter.
 function cupModel(m, name) {
-  const color = drinkColors[Math.max(0, stations.findIndex((s) => s[1] === name))];
-  if (name === "Cold Brew" || name === "Siphon")
-    m.limb(1, -8, 0.6, 2, -12, 0.6, "#ff8f86").next().slab(-3, -9, 7, 9, "#d8f0f6", { corner: 1 }).dot(-2, -6, 5, 5, solid(color)).dot(-1, -5, 1, 1, solid("#eafaff")).dot(1, -3, 1, 1, solid("#cfeaf4"));
-  else if (shortCups.includes(name))
-    m.ball(0, 0, 5, 1.2, "#f6e7d0").next().limb(4, -5, 0.8, 4, -2, 0.8, "#fff6e6").next().slab(-3, -6, 7, 6, "#fff6e6", { corner: 1 }).dot(-2, -6, 5, 1, solid(color));
-  else cupInHand(m, 0, 1, color);
+  if (shortCups.includes(name)) m.ball(0, 0, 5, 1.2, "#f6e7d0");
+  cupInHand(m, 0, shortCups.includes(name) ? 0 : 1, drinkColors[Math.max(0, stations.findIndex((s) => s[1] === name))]);
 }
 const cup = (name, x, y) => stamp("cup" + name, x, y, [-8, -16, 17, 20], (m) => cupModel(m, name));
 const drink = (name, x, y) => stamp("drink" + name, x, y, drinkArea, (m) => drinkModel(m, name));
@@ -1063,7 +1176,9 @@ function dog(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
   c.save();
   c.translate(snap(x), snap(y - Math.sin(lulu.hop * Math.PI) * 9));
   c.scale(face, 1);
-  stamp(["dog", save.coat, mood, f, happy].join(), 0, 0, [-20, -34, 44, 37], (m) => dogModel(m, mood, f, happy));
+  const body = () => stamp(["dog", save.coat, mood, f, happy].join(), 0, 0, [-20, -34, 44, 37], (m) => dogModel(m, mood, f, happy));
+  if (!lulu.inBed) mirrored(body);
+  litBy(x, body, face < 0);
   c.restore();
   if (mood === "nap") {
     const k = (s * 0.4) % 1;

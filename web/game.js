@@ -91,21 +91,27 @@ function paint(t, dt) {
   }
   c = ctx;
   shadeNow = "";
+  airTime = calm ? 0 : s;
+  wetNow = home || inShop ? 0 : wetness();
   stampLayer("back", "oldBack");
   if (home) {
     paintRoom(s, dt);
     shadeNow = "";
+    motes(s);
     showTalk();
     return;
   }
   // The Moon is lit the same all day.
   shadeNow = lightNow();
-  if (inShop) originFrame(s, t);
+  if (inShop) (originFrame(s, t), motes(s));
   else {
     driftClouds(s, layers.fade);
+    blow("back");
     townLife(s);
     stampLayer("front", "oldFront");
-    puddles(s);
+    blow("front");
+    bunting();
+    water(s);
     paintCart(s);
   }
   moveDog(dt, s);
@@ -123,6 +129,7 @@ function paint(t, dt) {
   }
   shadeNow = "";
   if (!inShop) {
+    daylight();
     weather(s);
     if (phase() === "night" && save.place !== 3) fireflies(s);
   }
@@ -283,12 +290,15 @@ function showNext() {
   const id = nextUp.id + (item ? item.name : owned(i));
   if (id !== nextShown) {
     nextShown = id;
-    el.querySelector(".tile").innerHTML = item ? upgradePicture(item.id) : machinePicture(i);
+    el.querySelector(".tile").innerHTML = item ? upgradePicture(item.id) : machinePicture(i) + (owned(i) ? "<em></em>" : "");
   }
   const name = item ? item.name : stations[i][0],
     lv = save.lv[i];
-  setText(el.querySelector("b"), name + (item || !lv ? "" : " · lv " + (lv + 1)));
-  setText(el.querySelector("em"), item ? item.desc.split(" · ").pop().replace(/^.* pays/, "Drink pays").replace(/all sales/i, "Sales") : !lv ? "Brews on its own" : nextMilestone(lv) === lv + 1 ? "This level pays double" : "+" + cash(levelGain(i) * 60) + "/min");
+  setText(el.querySelector("b"), name);
+  // Its next level sits on the picture, as it does in the Upgrade list.
+  const tag = el.querySelector(".tile em");
+  if (tag) setText(tag, "lv " + (lv + 1));
+  setText(el.querySelector("span em"), item ? item.desc.split(" · ").pop().replace(/^.* pays/, "Drink pays").replace(/all sales/i, "Sales").replace(/×\S+ → /, "") : !lv ? "Brews on its own" : nextMilestone(lv) === lv + 1 ? "Pays double" : "+" + cash(levelGain(i) * 60) + "/min");
   setText(el.querySelector("strong"), cash(nextUp.cost));
   el.setAttribute("aria-label", "Next up: " + name);
   el.disabled = nextUp.cost > save.cash;

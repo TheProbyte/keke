@@ -182,37 +182,154 @@ function room() {
   furnitureOrder.forEach(hang);
   roomLight();
 }
+// Plaster, carpet and rug take a moment to paint, so they're kept.
+const shell = { key: "", sheet: null, work: null, seed: 24 };
+// One small slice of it. True once it's all there.
+function shellStep() {
+  const key = [W, H, has(1)].join();
+  if (shell.key !== key) {
+    Object.assign(shell, { key, sheet: document.createElement("canvas"), work: paintShell(), seed: 24 });
+    shell.sheet.width = W;
+    shell.sheet.height = H;
+    shell.sheet.getContext("2d").translate(Math.floor(W / 2), 0);
+  }
+  if (!shell.work) return true;
+  const before = [c, seed];
+  c = shell.sheet.getContext("2d");
+  seed = shell.seed;
+  if (shell.work.next().done) shell.work = null;
+  shell.seed = seed;
+  [c, seed] = before;
+  return !shell.work;
+}
 function roomWalls() {
+  while (!shellStep());
+  c.drawImage(shell.sheet, -Math.floor(W / 2), 0);
+}
+// Fills a stretch with a soft, uneven tone. tones run from dark to light.
+function* mottled(x0, y0, x1, y1, tones, wide, high, fuzz = 0.3) {
+  for (let y = y0; y < y1; y++) {
+    if (y % 14 === 0) yield;
+    let from = x0, last = -1;
+    for (let x = x0; x <= x1; x++) {
+      const v = noise(x / wide + 60, y / high) * (1 - fuzz) + noise((x / wide) * 4.3, (y / high) * 4.3 + 20) * fuzz,
+        i = x === x1 ? -2 : Math.max(0, Math.min(tones.length - 1, dithered((v - 0.14) * tones.length * 1.12 - 0.5, x, y)));
+      if (i === last) continue;
+      if (last >= 0) r(from, y, x - from, 1, tones[last]);
+      from = x;
+      last = i;
+    }
+  }
+}
+function* paintShell() {
   const L = Math.ceil(W / 2),
     low = 250;
-  seed = 24;
-  r(-L, 0, W + 2, H, wallTone);
-  // Rolled plaster: soft patches, no pattern
-  for (let i = 0; i < 260; i++) r(rand() * W - L, roomTop + rand() * (low - roomTop), 2 + rand() * 5, 1, shade(wallTone, rand() < 0.5 ? 2 : 4) + "66");
+  // Rolled plaster, brushed on in uneven strokes
+  yield* mottled(-L, roomTop, L + 1, low, ["#bdae86", "#c4b58d", wallTone, "#cfc29c"], 24, 13, 0.42);
+  for (let i = 0; i < 150; i++) {
+    const x = rand() * W - L, y = roomTop + 4 + rand() * (low - roomTop - 14), n = 4 + rand() * 9, up = rand() < 0.5 ? 1 : -1;
+    for (let j = 0; j < n; j++) r(x + j, y + Math.round((j / n) ** 2 * 2) * up, 1, 1, i % 2 ? "#d8cca866" : "#a8997266");
+  }
   // Ceiling
-  r(-L, 0, W + 2, roomTop, "#b5a884");
-  for (let y = 0; y < roomTop; y++) r(-L, y, W + 2, 1, "#5a4a3c" + Math.round((1 - y / roomTop) * 90).toString(16).padStart(2, "0"));
+  yield* mottled(-L, 0, L + 1, roomTop, ["#ab9e7a", "#b1a480", "#b8ab88"], 30, 9);
+  for (let y = 0; y < roomTop; y++) r(-L, y, W + 2, 1, "#5a4a3c" + hex2((1 - y / roomTop) * 90));
   r(-L, roomTop, W + 2, 1, "#8f8262");
   r(-L, roomTop + 1, W + 2, 2, "#a89a74");
-  // Skirting and carpet
+  for (let i = 0; i < 9; i++) r(-L, roomTop + 3 + i, W + 2, 1, "#4a3c2c" + hex2(46 - i * 5));
+  // Carpet: short pile that lies in different directions
+  yield* mottled(-L, low - 1, L + 1, H, ["#75594a", "#806454", "#8a6f5c", "#947a66"], 22, 8, 0.45);
+  for (let i = 0; i < 2600; i++) {
+    const y = low + 1 + rand() ** 0.8 * (H - low), x = rand() * W - L, near = (y - low) / (H - low);
+    r(x, y, 1, 1 + near * 2, pick(["#6b5042aa", "#9f8571aa", "#a98f7a88", "#5f463ab0"]));
+  }
+  // Skirting, with the shadow it throws
+  r(-L, low - 8, W + 2, 1, "#8f805f");
   r(-L, low - 7, W + 2, 6, "#efe6d2");
+  r(-L, low - 7, W + 2, 1, "#fffaf0");
+  r(-L, low - 4, W + 2, 1, "#d8ccb2");
   r(-L, low - 2, W + 2, 1, "#a89a7c");
-  r(-L, low - 1, W + 2, H - low + 1, "#8a6f5c");
-  for (let i = 0; i < 900; i++) r(rand() * W - L, low + rand() * (H - low), 1 + rand() * 2, 1, shade("#8a6f5c", rand() < 0.5 ? 2 : 4) + "88");
-  // A round rug, mushroom red
-  for (const [w, h, t] of [[66, 21, "#7a2f2c"], [64, 19, "#c9483c"], [54, 15, "#d85a48"]]) oval(3, 276, w, h, t);
-  for (const [x, y, w] of [[-34, 272, 7], [-10, 284, 8], [18, 268, 6], [40, 280, 7], [4, 273, 4], [-22, 264, 4]]) oval(x + 3, y, w, Math.round(w / 3), "#fff0dc");
+  for (let i = 0; i < 6; i++) r(-L, low - 1 + i, W + 2, 1, "#2e1c1c" + hex2(96 - i * 16));
+  yield* rug(3, 277);
   if (!has(1)) {
     // Until the couch arrives there's a floor cushion and a moving box.
     stamp("floorcushion", 3, 254, [-24, -14, 49, 18], (m) => m.ball(0, -4, 22, 7, "#c9922e", { gloss: 1 }).next().ball(0, -6, 17, 4, "#e0b04c", { soft: 0.7 }));
     stamp("movingbox", 60, 250, [-18, -30, 37, 33], (m) => m.slab(-14, -20, 29, 20, "#c99a63", { round: 0.3 }).dot(-14, -11, 29, 2, solid("#e6c48e")).next().limb(-14, -20, 1.4, -17, -26, 1.2, "#d9ad78").limb(14, -20, 1.4, 17, -26, 1.2, "#d9ad78"));
   }
 }
+// A round mushroom rug with a deep shaggy pile, lit from the lamp's side.
+function* rug(cx, cy) {
+  const w = 66, h = 21,
+    red = ["#8f2f2a", "#ab3a31", "#c4473a", "#d85a48", "#e8745c"],
+    white = ["#c9b7a4", "#dfd0bd", "#f0e4d2", "#fff3e2", "#fffaf0"],
+    spots = [[-34, -5, 9, 3], [-9, 8, 10, 3.6], [18, -9, 8, 2.6], [40, 4, 9, 3.2], [5, -3, 5, 1.8], [-24, -13, 5, 1.6], [-46, 6, 5, 2]];
+  oval(cx + 2, cy + 4, w + 3, h + 1, "#2a181850");
+  for (let y = -h - 2; y <= h + 3; y++) {
+    if (y % 6 === 0) yield;
+    for (let x = -w - 3; x <= w + 3; x++) {
+    // Every tuft hangs a little below where it is rooted.
+    const tuft = noise(x * 0.62, y * 0.5 + 7),
+      Y = y - tuft * 3.4 + 1.2,
+      d = (x / w) ** 2 + (Y / h) ** 2;
+    if (d > 1 + (tuft - 0.5) * 0.14) continue;
+    const spot = spots.some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / (q + 0.8)) ** 2 < 1 + (tuft - 0.5) * 0.25),
+      v = 1.7 + (tuft - 0.5) * 3.4 - (x / w) * 0.7 - (Y / h) * 0.5 - (d > 0.86 ? 1 : 0);
+    r(cx + x, cy + y, 1, 1, (spot ? white : red)[Math.max(0, Math.min(4, dithered(v, x + 90, y + 40)))]);
+    }
+  }
+}
+// Shadows fall away from the lamp, so things near it throw them further aside.
+const hungThings = [2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 15, 17];
+const shadowsOf = new WeakMap();
+function silhouette(img) {
+  let copy = shadowsOf.get(img);
+  if (!copy) {
+    copy = document.createElement("canvas");
+    copy.width = img.width;
+    copy.height = img.height;
+    const g = copy.getContext("2d");
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = "#3a2618";
+    g.fillRect(0, 0, img.width, img.height);
+    shadowsOf.set(img, copy);
+  }
+  return copy;
+}
 function hangShadow(i) {
   const [x, y] = furnitureSpot[i];
-  if ([1, 14, 16].includes(i)) oval(x, y, Math.round(furnitureBox[i][2] * 0.46), 3, "#2a1c1c50");
-  // Hung things throw a little shadow on the wall.
-  else if (![0, 7, 13].includes(i)) r(x + furnitureBox[i][0] + 4, y + 1, furnitureBox[i][2] - 6, 2, "#5a4a3430");
+  if ([1, 14, 16].includes(i)) {
+    // Heavy things press into the carpet.
+    const w = Math.round(furnitureBox[i][2] * 0.48);
+    oval(x + 3, y + 1, w + 3, 4, "#2a1c1c38");
+    oval(x + 1, y, w, 2, "#2a1c1c60");
+  }
+  if (!hungThings.includes(i)) return;
+  const img = pieceImage(i);
+  if (!img) return;
+  const dx = Math.max(-2, Math.min(4, (x + 58) / 26 + 1)),
+    dy = Math.max(1, Math.min(3, 2 + (y - 160) / 50));
+  for (const [k, alpha] of [[1, 0.2], [1.7, 0.12]]) {
+    c.globalAlpha = alpha;
+    c.drawImage(silhouette(img), Math.round(x + Math.floor(furnitureBox[i][0]) + dx * k), Math.round(y + Math.floor(furnitureBox[i][1]) + dy * k));
+  }
+  c.globalAlpha = 1;
+}
+// Gets one more thing on the wall ready. False when they all are.
+function warmPiece() {
+  const i = furnitureOrder.find((k) => has(k) && !models.has("piece" + k));
+  if (i === undefined) return false;
+  const img = pieceImage(i);
+  if (img && hungThings.includes(i)) silhouette(img);
+  return !!img;
+}
+function pieceImage(i) {
+  if (!models.has("piece" + i)) {
+    const before = c;
+    c = nowhere;
+    piece(i, 0, 0);
+    c = before;
+  }
+  return models.get("piece" + i);
 }
 function hang(i) {
   if (!has(i)) return;
@@ -238,6 +355,16 @@ function roomLight() {
     shine(-58, 164, 74, "#fff0b0ff");
     c.restore();
     shine(-58, 160, 46, "#ffe6a055");
+    // The shade throws a cone up the wall and a pool on the floor
+    for (let i = 0; i < 74; i++) {
+      const w = 7 + i * 0.42;
+      r(-58 - w, 164 + i, w * 2, 1, "#fff0b8" + hex2(34 * (1 - i / 74)));
+      if (i < 46) r(-58 - 4 - i * 0.5, 150 - i, 8 + i, 1, "#fff0b8" + hex2(30 * (1 - i / 46)));
+    }
+    c.save();
+    c.scale(1, 0.36);
+    shine(-46, 262 / 0.36, 70, "#ffdf9c40");
+    c.restore();
   }
 }
 // ---- A tapped piece really moves. While it does, the room is drawn in three
@@ -350,14 +477,14 @@ function sitter(id, look, pose, x, blink) {
   if (blink && pose.eyes === "open") pose.eyes = "shut";
   // Where the cushion gives under them
   oval(x, has(1) ? 228 : y - 1, 12, has(1) ? 2 : 3, "#1c141c66");
-  stamp(id + pose.sit, x, y, [-28, -58, 56, 66], (m) => {
+  litBy(x, () => stamp(id + pose.sit, x, y, [-28, -58, 56, 66], (m) => {
     pose.after = (n, p, by) => {
       if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, id[1] === "a" ? "#6f9fc0" : "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
       if (pose.juice) juiceBox(n, p.handR[0], p.handR[1] + by + 1);
       if (pose.book) n.next().slab(-8, by - 20, 8, 10, "#3f8f96", { corner: 0 }).slab(1, by - 20, 8, 10, "#3f8f96", { corner: 0 }).dot(0, by - 20, 1, 10, solid("#fff6e6"));
     };
     figure(m, look, pose);
-  });
+  }));
 }
 let waveAt = -1e4;
 function paintRoom(s, dt) {

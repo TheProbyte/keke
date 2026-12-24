@@ -834,6 +834,10 @@ article {
 #next .tile {
   background: #fffaf0cc;
 }
+#next .tile em {
+  font: 700 11px/14px Round;
+  color: #fff;
+}
 .tile.big {
   width: 58px;
   height: 58px;
@@ -1108,14 +1112,6 @@ article {
 .week div:last-child {
   grid-column: span 2;
 }
-.swatch {
-  width: 34px;
-  height: 34px;
-  margin: 0 4px;
-  flex: none;
-  border: 2px solid var(--edge);
-  border-radius: 10px;
-}
 .quiet {
   background: #f1dcb8;
   box-shadow: none;
@@ -1386,4 +1382,33 @@ aside.show {
   #brand {
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Paper, and the clothes hanging in the wardrobe */
+section,
+aside,
+.row,
+.hero {
+  background-image: var(--grain);
+  background-size: 144px;
+  image-rendering: pixelated;
+}
+.tile.wear,
+.tile.coats {
+  width: 66px;
+  height: 84px;
+  background: radial-gradient(circle at 50% 62%, #fffaf0 0 38%, #ffe9c4 80%);
+}
+.tile.coats {
+  height: 66px;
+}
+.tile.wear .pic {
+  max-width: 62px;
+  max-height: 80px;
+  height: 80px;
+}
+.tile.coats .pic {
+  max-width: 62px;
+  max-height: 56px;
+  height: 56px;
 }

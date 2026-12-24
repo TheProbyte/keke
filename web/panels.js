@@ -92,6 +92,18 @@ function openPanel(title) {
   list.scrollTop = scroll;
   updatePanel();
 }
+// A little tooth to the paper every menu is printed on.
+(() => {
+  const sheet = document.createElement("canvas");
+  sheet.width = sheet.height = 96;
+  const g = sheet.getContext("2d");
+  for (let i = 0; i < 1500; i++) {
+    const n = (k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
+    g.fillStyle = n(1) < 0.55 ? "#a8683f0e" : "#ffffff38";
+    g.fillRect(Math.floor(n(2) * 96), Math.floor(n(3) * 96), n(4) < 0.14 ? 3 : 1, 1);
+  }
+  document.documentElement.style.setProperty("--grain", "url(" + sheet.toDataURL() + ")");
+})();
 const updatePanel = () => checks.forEach((fn) => fn());
 const reopen = () => openPanel(panel);
 function fill(el, have, cost) {
@@ -231,7 +243,7 @@ sheets.Upgrade = (list) => {
       return;
     }
     const row = node('<div class="tile">' + machinePicture(i) + "<i></i><em></em></div><div><b>" + name + '</b><small></small><div class="bar"><i></i><span></span></div></div>', "row"),
-      [label, bar, note, brew, level] = ["small", ".bar i", ".bar span", ".tile i", ".tile em"].map((q) => row.querySelector(q));
+      [label, bar, note, brew, level, art] = ["small", ".bar i", ".bar span", ".tile i", ".tile em", ".tile img"].map((q) => row.querySelector(q));
     const b = repeatable(button("<span></span><b></b>", () => {}, "buy"), () => buyStation(i, b));
     b.setAttribute("aria-label", "Buy " + name);
     row.append(b);
@@ -247,6 +259,9 @@ sheets.Upgrade = (list) => {
       setText(note, next ? "Pays ×2 at level " + next : "Every bonus earned");
       bar.style.width = next ? ((lv - from) / (next - from)) * 100 + "%" : "100%";
       brew.style.height = lv ? (save.timers[i] / period) * 100 + "%" : "0";
+      // It works away in the list too.
+      const now = lv ? machineFrame(i) : "";
+      if (now && art.src !== now) art.src = now;
       setText(b.firstChild, lv ? "+" + n : "Buy");
       setText(b.lastChild, cash(cost));
       b.disabled = cost > save.cash;
@@ -374,13 +389,12 @@ sheets.Furnish = (list) => {
   });
 };
 sheets.Wardrobe = (list) => {
-  const swatch = (color, light) => '<span class="swatch" style="background:' + color + ";box-shadow:inset 0 9px " + light + '"></span>';
-  const rack = (items, ownedKey, wornKey, what) => {
+  const rack = (items, ownedKey, wornKey, what, art) => {
     list.append(node(what, "title"));
-    items.forEach(([name, cost, a, b], i) => {
+    items.forEach(([name, cost], i) => {
       const have = save[ownedKey].includes(i),
         on = save[wornKey] === i;
-      shopRow(list, swatch(a || lulusFur.coat, b || lulusFur.light), name, on ? "Looking good" : have ? "In the wardrobe" : "New look", on ? "Wearing" : have ? "Wear" : "", cost, "dp", () => {
+      shopRow(list, '<div class="tile ' + ownedKey + '">' + art(i) + "</div>", name, on ? "Looking good" : have ? "In the wardrobe" : "New look", on ? "Wearing" : have ? "Wear" : "", cost, "dp", () => {
         if (!have) {
           if (save.dp < cost) return sfx.no();
           save.dp -= cost;
@@ -393,8 +407,8 @@ sheets.Wardrobe = (list) => {
       });
     });
   };
-  rack(aprons, "wear", "apron", "Keke’s aprons");
-  rack(sweaters, "coats", "coat", "Lulu’s sweaters");
+  rack(aprons, "wear", "apron", "Keke’s aprons", apronPicture);
+  rack(sweaters, "coats", "coat", "Lulu’s sweaters", sweaterPicture);
 };
 
 const postcards = {};

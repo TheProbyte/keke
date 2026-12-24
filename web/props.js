@@ -94,6 +94,14 @@ const machine = (id, x, y, size = 1, k = -1, beat = 0) => stamp(["machine", id, 
 });
 // Menu pictures are cropped to whatever the model covers.
 const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32, 35, 37], 3: [-14, -34, 28, 38], 4: [-14, -48, 28, 52], 5: [-18, -38, 36, 42], 6: [-23, -43, 47, 48], 7: [-17, -26, 34, 30], 8: [-12, -41, 25, 45], 9: [-17, -53, 34, 57], kettle: [-15, -17, 29, 18], helper: [-17, -57, 34, 36], destiny: [-17, -57, 34, 36], sign: [-16, -37, 35, 41] };
+// The same picture mid-brew, for the list of machines
+function machineFrame(i) {
+  const k = Math.min(7, Math.floor((save.timers[i] / stations[i][2]) * 8)),
+    beat = i === 7 ? (k > 3 && k < 7 ? 1 + (Math.floor(performance.now() / 140) % 4) : 0) : i === 9 ? Math.floor(performance.now() / 170) % 9 : 0,
+    id = ["mf", i, k, beat].join();
+  if (!pictures[id]) picture(id, machineBox[i], (m) => machineModel(m, i, i === 9 || i === 7 ? 0 : k, beat));
+  return pictures[id];
+}
 const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : ""), machineBox[id], (m) => machineModel(m, id));
 // The hanging sandwich board: a bent tube frame and one honey-coloured plank.
 // A little chalkboard on the pavement: a wooden A-frame with a cup drawn on it.
@@ -142,11 +150,11 @@ function planks(x, y, w, h, color, size = 6) {
   }
 }
 function planter(x, y, wide = 15) {
-  stamp("planter" + wide, x, y, [-16, -26, 33, 29], (m) => {
+  windStamp("planter" + wide, x, y, [-16, -26, 33, 29], (m) => {
     for (let i = 0; i < 13; i++) m.ball(Math.sin(i * 2.4) * wide * 0.42, -12 - ((i * 5) % 9), 4.2, 3.6, ["#4f8a55", "#6aa85a", "#8cc062"][i % 3], { tilt: i });
     for (const [a, b, p] of [[-5, -18, "#ff9a99"], [4, -20, "#fff4d8"], [7, -13, "#ffce65"], [-1, -13, "#ff9a99"]]) bloom(m, a, b, p, 0.9);
     m.next().slab(-wide / 2, -9, wide, 9, "#cf7a52", { corner: 1, round: 0.8 }).next().slab(-wide / 2 - 1, -11, wide + 2, 3, "#e0946a", { corner: 1 });
-  });
+  }, undefined, 1.4, y - 11);
 }
 
 // The sun sits high on the left, so shadows fall forward and to the right: short by
@@ -154,7 +162,7 @@ function planter(x, y, wide = 15) {
 function sunShadow(x, y, w, tall = 10) {
   const now = phase();
   if (inside() || now === "night") return oval(x, y, Math.round(w * 0.55), 2, "#1c143044");
-  const long = Math.round(tall * (now === "dusk" ? 1.5 : 0.8));
+  const long = Math.round(tall * (c.live ? shadowReach() : now === "dusk" ? 1.5 : 0.8));
   oval(x, y, Math.round(w * 0.55), 2, "#3a223038");
   for (let i = 0; i < long; i++) r(Math.round(x - w / 2 + i * 1.1), y + i, Math.max(2, Math.round(w * (1 - (i / long) * 0.45))), 1, "#3a2230" + ["2c", "26", "1c", "10"][Math.floor((i / long) * 4)]);
 }
@@ -191,6 +199,8 @@ function veneer(x, y, w, h) {
     }
 }
 function paintStand() {
+  swaying.front.length = 0;
+  planting = "front";
   seed = 1204;
   const night = phase() === "night",
     half = barHalf(),
@@ -300,17 +310,13 @@ function paintStand() {
   if (save.shop >= 8) for (const s of [-1, 1]) {
     const x = s * 62;
     r(x, 113, 1, 8, inkTone);
-    stamp("basket", x, 129, [-13, -12, 27, 27], (m) => {
+    windStamp("basket", x, 129, [-13, -12, 27, 27], (m) => {
       for (let i = 0; i < 12; i++) m.ball(Math.sin(i * 2.1) * 8, -4 + ((i * 5) % 11), 3.6, 3.4, ["#4f8a55", "#6aa85a", "#8cc062"][i % 3]);
       for (const [a, b, p] of [[-6, 0, "#ff9a99"], [4, -4, "#fff4d8"], [7, 4, "#ff9a99"], [-1, 5, "#ffce65"]]) bloom(m, a, b, p, 0.9);
-    });
+    }, undefined, 0.9);
   }
   sunShadow(-69, 240, 25, 18);
   chalkboard();
-  if (save.shop >= 10) for (let i = 0; i < 13; i++) {
-    const x = -72 + i * 12, y = 114 + Math.round(Math.abs(Math.sin(i * 0.8)) * 3), flag = ["#ffce65", "#ff9a99", "#85c8ba"][i % 3];
-    for (let j = 0; j < 7; j++) r(x - 4 + j / 2, y + j, 8 - j, 1, j < 2 ? shade(flag, 4) : flag);
-  }
   dressStand();
   if (phase() === "dusk") tintLayer("#ff7a3c26");
   if (night) {
@@ -341,6 +347,7 @@ function paintStand() {
     oval(x, y + 1, 1, 2, "#ffb53c");
     r(x, y, 1, 2, "#fff6c8");
   }
+  planting = "";
 }
 // White pop-up canvas pulled to a peak. Later it gets stripes and scallops.
 function paintCanopy(trim, striped, glory) {

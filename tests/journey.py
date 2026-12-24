@@ -7,14 +7,17 @@ with game(360, 740) as g:
     g.play()
     js("nextArrival=Infinity;lastIntro=performance.now()+1e9;save.lv=[60,50,40,30,30,20,12,10,0,0]")
     # Each renovation has to be visible on the cart.
-    look = js("layers.front.toDataURL()")
+    # Bunting hangs loose and moves with the wind, so it's drawn over the painted cart.
+    cart = """(()=>{const a=document.createElement('canvas');a.width=W;a.height=H;const g=a.getContext('2d');g.drawImage(layers.front,0,0);g.translate(Math.floor(W/2),0);
+        const o=c,t=airTime;c=g;airTime=6;shadeNow='';bunting();c=o;airTime=t;return a.toDataURL()})()"""
+    look = js(cart)
     for i in range(12):
         js("save.cash=1e15;tab='cart';openPanel('Upgrade')")
         assert not js("cartUpgrades().some(u=>u.id==='open')")
         rate = js("perSecond()")
         tap("Buy " + js("improvements[save.shop][0]"))
         assert js("save.shop") == i + 1 and abs(js("perSecond()") / rate - 1.1) < 1e-6 or i == 11
-        now = js("layers.front.toDataURL()")
+        now = js(cart)
         assert now != look, i
         look = now
     for name in js("recipes.slice(0,8).map(r=>r[0])"):

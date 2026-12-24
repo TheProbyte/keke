@@ -67,14 +67,14 @@ function kadeWorks(s, floor) {
           ? { ...rest, turn: 0.15, eyes: "down", handL: [-4 + Math.sin(a) * 2, -18], handR: [5 + Math.sin(a) * 2, -18 + Math.cos(a)], tool: 2 }
           : idlePose(f / 8);
   if (blink && pose.eyes === "open") pose.eyes = "shut";
-  stamp(["kadeshift", talks, job, f, blink].join(), shiftSpot(), floor + (1 - up * (2 - up)) * 46 + hopOf("kade"), [-28, -60, 56, 62], (m) =>
+  litBy(0, () => stamp(["kadeshift", talks, job, f, blink].join(), shiftSpot(), floor + (1 - up * (2 - up)) * 46 + hopOf("kade"), [-28, -60, 56, 62], (m) =>
     figure(m, { ...lookOf(3), ...kadeApron }, {
       ...pose,
       after: (n, p, by) => {
         if (pose.tool === 1) n.next().slab(-3, by + p.handL[1] - 6, 8, 11, "#c3cdd8", { corner: 2, gloss: 1 }).dot(-3, by + p.handL[1] - 3, 8, 1, solid("#7d8898"));
         if (pose.tool === 2) cupInHand(n, 1, by - 15, "#8a4f38");
       },
-    }));
+    })));
 }
 function tapShift(x, y) {
   if (!onShift() || Math.abs(x - shiftSpot()) > 12 || y < barTop - 42 || y > barTop - 4) return;
@@ -111,10 +111,10 @@ function paintDance(s) {
     drop = Math.max(0, -lean) * 1.8;
   oval(X, y + 1, 19, 3, "#1c141c55");
   // He holds her waist, she has her arms around his neck.
-  stamp(["dancehim", f].join(), X + 10, Y, [-28, -62, 56, 66], (m) =>
-    figure(m, { ...lookOf(3), offDuty: true }, { ...rest, turn: -0.62, eyes: "shut", tip: lean * 0.7 - 0.5, head: lean > 0 ? 1 : 0, footL: [-3, -lift, 0], footR: [4, -drop, 0], handL: [-11, -14], handR: [-10, -15] }));
-  stamp(["danceher", save.apron, f].join(), X - 10, Y + 1, [-28, -62, 56, 66], (m) =>
-    figure(m, { ...kekeLook(), offDuty: true }, { ...rest, turn: 0.62, eyes: "happy", tip: lean * 0.7 + 0.5, sway: -lean, head: lean < 0 ? 1 : 0, footL: [-4, -drop, 0], footR: [3, -lift, 0], handL: [11, -23], handR: [12, -24] }));
+  litBy(X, () => stamp(["dancehim", f].join(), X + 10, Y, [-28, -62, 56, 66], (m) =>
+    figure(m, { ...lookOf(3), offDuty: true }, { ...rest, turn: -0.62, eyes: "shut", tip: lean * 0.7 - 0.5, head: lean > 0 ? 1 : 0, footL: [-3, -lift, 0], footR: [4, -drop, 0], handL: [-11, -14], handR: [-10, -15] })));
+  litBy(X, () => stamp(["danceher", save.apron, f].join(), X - 10, Y + 1, [-28, -62, 56, 66], (m) =>
+    figure(m, { ...kekeLook(), offDuty: true }, { ...rest, turn: 0.62, eyes: "happy", tip: lean * 0.7 + 0.5, sway: -lean, head: lean < 0 ? 1 : 0, footL: [-4, -drop, 0], footR: [3, -lift, 0], handL: [11, -23], handR: [12, -24] })));
   if (every("danceheart", 1500)) hearts(X, Y - 54, 1);
   if (every("dancenote", 900)) add("note", furnitureSpot[11][0] + spread(8), furnitureSpot[11][1] - 24, { vx: -7 + spread(6), vy: -13, life: 1.5, color: ["#ffb3c0", "#ffe08a", "#a9dcff"][Math.floor(Math.random() * 3)] });
 }
