@@ -92,6 +92,23 @@ with game(init=CLOCK, plain_day=False) as g:
     js("tapRoom(...roomDog().map((v,i)=>v-i*8))")
     assert js("stat('pets')") == pets + 1
     js("for(let i=0;i<40;i++)paint(performance.now()+i*1000,.016)")
+    # Lulu walks to her bed to sleep, and gets up again when petted.
+    js("home=false;page();Object.assign(lulu,{mood:'walk',tired:true,inBed:false,to:bedSpot()[0],x:bedSpot()[0]+6});for(let i=0;i<40;i++)moveDog(.05,1)")
+    assert js("lulu.mood==='nap' && lulu.inBed && Math.abs(lulu.y-bedSpot()[1]+2)<.1")
+    js("petDog();for(let i=0;i<9;i++)moveDog(.05,1e9)")
+    assert js("lulu.mood!=='nap' && !lulu.inBed && lulu.y>bedSpot()[1]")
+    # Windows: dark by day, some lit at night, in every town, season and weather.
+    js("""window.keep=[save.place,save.sky,season,today,save.open];save.open=0;window.lit=[];
+        for(const p of places.keys())for(const sky of ['day','night'])for(const m of ['winter','spring','summer','autumn']){
+          save.place=p;save.sky=sky;season=()=>m;layers.seen='';paint(performance.now(),.016);
+          if(p===0&&m==='spring')lit.push([panes.length,[...Array(200)].filter((_,i)=>panes.some((_,j)=>windowOn(j,i*20))).length])}""")
+    assert js("lit[0][0]>=5 && lit[0][1]===0 && lit[1][1]>100"), js("lit")
+    js("[save.place,save.sky,season,today,save.open]=keep;home=true;page()")
+    # Puddles fill in the rain and dry up afterwards.
+    assert js("""(()=>{const now=Date.now,s=season,p=save.place,o=save.open;season=()=>'spring';save.place=0;save.open=0;
+        const at=t=>{Date.now=()=>(430*4e6+t)*1000;const w=wetness();paint(performance.now(),.016);return w};
+        home=false;const w=[at(200),at(rainFrom()+7),at(rainFrom()+40),at(30),at(70)];Date.now=now;season=s;save.place=p;save.open=o;home=true;
+        return w[0]===0&&w[1]>.3&&w[1]<.7&&w[2]===1&&w[3]===.5&&w[4]===0})()""")
     # Every recording unpacks, every effect plays, and muting silences them.
     js("home=false;page()")
     tab.mouse.click(200, 500)

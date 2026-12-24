@@ -423,6 +423,8 @@ function dripStand(x, y, s) {
     for (let i = 0; i < 6; i++) m.slab(-7 + i * 0.9, -15 + i, 15 - i * 1.8, 1, "#fff6e6", { corner: 0, level: i < 1 ? 5 : i < 3 ? 4 : i > 4 ? 2 : 3 });
     m.next().slab(-6, -9, 13, 1, "#d9a24e", { corner: 0 });
   });
+  // The more coffee in the glass, the more it steams.
+  if (level > 0.3) wisp(x, y - 18, s, 7 + Math.round(level * 8));
   if (!flowing) return;
   // Water into the cone, coffee into the glass.
   r(x, y - 21, 1, 5, "#bfe3ef");
@@ -492,9 +494,12 @@ function paintCart(s) {
   readyCups(s);
 }
 // Finished cups wait on the counter until somebody collects them.
-function readyCups() {
+function readyCups(s) {
   const all = Object.entries(save.stock);
-  all.slice(0, 2).forEach(([name], i) => cup(name, kekeX() + 17 + i * 9, barTop + 4));
+  all.slice(0, 2).forEach(([name], i) => {
+    cup(name, kekeX() + 17 + i * 9, barTop + 4);
+    if (hot(name)) wisp(kekeX() + 17 + i * 9, barTop - 13, s, 8);
+  });
 }
 // ---- Small pictures for the upgrade list
 const bottle = (m, x, color) => m.next().slab(x - 3, -13, 7, 13, color, { gloss: 1, round: 0.9 }).next().slab(x - 1, -17, 3, 4, "#fff6e6");

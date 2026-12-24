@@ -98,11 +98,14 @@ function paint(t, dt) {
   else {
     townLife(s);
     stampLayer("front", "oldFront");
+    puddles(s);
     paintCart(s);
   }
   moveDog(dt, s);
-  lulu.y = inShop ? 220 : 226;
+  bedBack(bedSpot());
+  if (!lulu.inBed) bedFront(bedSpot());
   dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride);
+  if (lulu.inBed) bedFront(bedSpot());
   if (!menu) {
     paintDay(s, false);
     if (save.staff > 1) destiny(...destinySpot(), s);

@@ -179,7 +179,10 @@ function paintTown() {
   const night = phase() === "night",
     dusk = phase() === "dusk";
   lights = [];
+  panes = [];
   towns[save.place](night, dusk);
+  if (seasonal()) settledGround();
+  findGlass();
   if (save.place < 4) {
     if (dusk) r(-W, 0, W * 2, H, "#ff7a3c26");
     if (night) nightfall(c);
@@ -224,6 +227,7 @@ function plaza(night, dusk) {
   for (const x of [-60, -14, 32]) r(x, 60, 1, 60, shade(wall, 2));
   for (let i = 0; i < 40; i++) r(rand() * W - L, 62 + rand() * 50, 3 + rand() * 5, 1, shade(wall, 4));
   r(-L, 132, W + 1, 54, "#2f3640");
+  for (const x of [-86, -70, -54, -38, 26]) pane(x, 68, 10, 11, wall);
   // The near wing, with its deep eave
   r(50, 66, L, 120, wing);
   for (let i = 0; i < 70; i++) r(51 + rand() * L, 74 + rand() * 108, 2 + rand() * 4, 1, shade(wing, rand() < 0.5 ? 2 : 4));
@@ -235,6 +239,7 @@ function plaza(night, dusk) {
     r(43 + i * 0.4, 54 + i, L, 1, i < 2 ? shade(roof, 4) : roof);
     if (i > 12) r(50, 54 + i, L, 1, shade(roof, 1));
   }
+  for (const x of [57, 72, 86]) pane(x, 80, 8, 14, wing);
   // Cedar entrance
   r(82, 112, L, 74, "#3a3038");
   for (let y = 113; y < 184; y += 5) {
@@ -332,8 +337,8 @@ function harbor(night, dusk) {
     const x = -L + 2 + i * 9, y = 108 + (i % 2) * 3 + i, roof = pick(["#d9604f", "#3f7c94", "#c9853f"]);
     box(x, y, 8, 9, pick(["#fff2dd", "#f6c7a8", "#f0dfb8"]), "#7c5a55");
     for (let k = 0; k < 4; k++) r(x - 1 + k, y - k, 10 - k * 2, 1, shade(roof, k > 1 ? 4 : 3));
-    r(x + 2, y + 3, 2, 3, night ? sun : "#5c7f94");
-    r(x + 5, y + 3, 2, 3, night ? sun : "#5c7f94");
+    pane(x + 2, y + 3, 2, 3);
+    pane(x + 5, y + 3, 2, 3);
   }
   // Lighthouse on its rock
   stamp("rock", 68, 124, [-26, -20, 54, 24], (m) => m.ball(-8, 0, 14, 10, "#8d8290").next().ball(8, 2, 17, 12, "#9d929c").next().ball(-1, 2, 10, 6, "#80758a"), { grain: 0.14 });
@@ -478,7 +483,7 @@ function pine(x, y, h, snowy = true) {
     }
   });
 }
-function cabin(x, y, w, wall, lit) {
+function cabin(x, y, w, wall) {
   const h = 28;
   for (let i = 4; i < h; i += 5) {
     box(x, y - h + i - 4, w, 6, wall, shade(wall, 0));
@@ -493,14 +498,7 @@ function cabin(x, y, w, wall, lit) {
     if (i > 3) r(a + b * 0.7, y - h - i, b * 0.3, 1, "#dfeaf6");
   }
   for (const dx of [6, w - 15]) {
-    if (lit) lights.push(() => {
-      glow(x + dx + 5, y - 14, 18, "#ffc85c90");
-      r(x + dx + 1, y - 19, 4, 8, "#ffe9a0");
-      r(x + dx + 6, y - 19, 3, 8, "#ffe9a0");
-    });
-    box(x + dx, y - 20, 10, 10, lit ? "#ffdf7d" : "#a9d4e6", "#54405a");
-    r(x + dx + 1, y - 19, 8, 2, lit ? "#fff5c9" : "#dff2f8");
-    r(x + dx + 5, y - 19, 1, 8, "#54405a");
+    pane(x + dx + 1, y - 19, 8, 8, "#7d5d66");
     r(x + dx - 1, y - 10, 12, 2, "#ffffff");
   }
 }
@@ -519,8 +517,8 @@ function village(night, dusk) {
   hill(56, 152, 76, 32, night ? "#4a6090" : "#c4d7eb");
   for (let i = 0; i < 9; i++) pine(-L + 4 + i * 23, 160 + (i % 2) * 5, [22, 28, 25][i % 3]);
   hill(0, 178, 130, 14, night ? "#aabbd8" : "#e6f0f9");
-  cabin(-L - 9, 184, 44, "#b8674e", night || dusk);
-  cabin(L - 33, 183, 42, "#8b739c", night || dusk);
+  cabin(-L - 9, 184, 44, "#b8674e");
+  cabin(L - 33, 183, 42, "#8b739c");
   pine(-42, 188, 44);
   pine(47, 187, 50);
   // Trodden snow
@@ -582,7 +580,7 @@ function moonBase(night, dusk) {
     line(x - s * 0.62, y - s * 0.4, x - s * 0.3, y - s * 0.8, "#ffffffc0", 2);
     box(x - s - 3, y, s * 2 + 7, 7, "#d3d0e6", "#57527a");
     r(x - s - 2, y + 1, s * 2 + 5, 1, "#ffffff");
-    for (let i = -s + 2; i < s; i += 7) r(x + i, y + 3, 3, 2, "#ffd98a");
+    for (let i = -s + 2; i < s; i += 7) pane(x + i, y + 3, 3, 2);
   }
   // Dust and craters
   const dust = "#aaa6c6";
@@ -612,11 +610,13 @@ function moonBase(night, dusk) {
 // Showers come round now and then; on a rainy day they last most of it. In
 // winter it snows instead.
 const rainFrom = () => (today() === "rain" ? 110 : 350);
-const raining = () => settled() && !inside() && save.place < 3 && (today() === "rain" || season() !== "winter" || save.place > 1) && Date.now() / 1000 % 430 > rainFrom();
+const showery = () => settled() && !inside() && save.place < 3 && (today() === "rain" || season() !== "winter" || save.place > 1);
+const raining = () => showery() && Date.now() / 1000 % 430 > rainFrom();
 function townLife(s) {
   const L = W / 2,
     now = phase(),
     night = now === "night";
+  windows();
   if (save.place === 0) {
     if (!night && !raining()) {
       // One butterfly, and now and then a pigeon crossing the rooftops.
@@ -695,23 +695,13 @@ function butterfly(x, y, s, color) {
 function weather(s) {
   const L = W / 2;
   snowfall(s);
-  if (save.place === 2)
-    for (let i = 0; i < 26; i++) {
-      const y = (s * (13 + (i % 5) * 3) + i * 47) % (H * 0.8),
-        x = ((i * 53 + s * 11 + Math.sin(s * 1.4 + i) * 14 + W * 4) % W) - L;
-      r(x, y, Math.sin(s * 4 + i) > 0 ? 3 : 2, 2, i % 3 ? "#ffb3c0" : "#ffe0e4");
-    }
-  else if (save.place === 3)
+  drifting(s);
+  if (save.place === 3)
     for (let i = 0; i < 46; i++) {
       const size = i % 4 ? 1 : 2,
         y = (s * (14 + (i % 6) * 4) + i * 41) % (H * 0.86),
         x = ((i * 67 + Math.sin(s * 0.8 + i) * 12 + s * 4 + W * 4) % W) - L;
       r(x, y, size, size, "#ffffff");
-    }
-  else if (save.place < 2 && !raining() && !snowing())
-    for (let i = 0; i < 6; i++) {
-      const a = s + i * 54;
-      r(Math.sin(a * 0.6) * 13 + ((i * 137 + s * 6) % W) - L, (a * 11) % 265, 2, 2, "#f9db79");
     }
   if (raining()) {
     const into = (Date.now() / 1000) % 430 - rainFrom(),

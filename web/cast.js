@@ -672,6 +672,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
   if (save.place === 4 && mode === "walk") c.translate(0, -Math.round(Math.abs(Math.sin(k * Math.PI)) * 9));
   stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
   if (look.extra === "helmet") visor(pose.turn * 1.2, -36 + Math.round(pose.bob));
+  if (holding && hot(holding) && mode === "walk" && pose[near][1] > -20) wisp(pose[near][0], pose[near][1] - 8, seconds, 11);
   // Drops bouncing off the top.
   if (brolly === 3) for (let i = 0; i < 3; i++) {
     const q = (seconds * 2.3 + i / 3 + n * 0.17) % 1,
@@ -878,7 +879,7 @@ function speech(x, y, name) {
 }
 
 // ---- Lulu trots about, tilts her head, naps, and accepts pets.
-const lulu = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0 };
+const lulu = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0, tired: false, inBed: false };
 // Where Lulu may wander: clear of the sandwich board outside, and between the
 // PICKUP and ORDER signs indoors.
 const dogRange = () => (inside() ? [-11, 11] : [save.staff > 1 ? -20 : -34, -4]);
@@ -893,13 +894,18 @@ function moveDog(dt, s) {
     lulu.face = d > 0 ? 1 : -1;
     lulu.x += Math.sign(d) * go;
     lulu.stride += go / 15;
-    if (Math.abs(d) < 1) Object.assign(lulu, { mood: "sit", until: s + 5 + Math.random() * 8 });
+    if (Math.abs(d) < 1 && lulu.tired) Object.assign(lulu, { mood: "nap", tired: false, inBed: true, until: s + 14 + Math.random() * 16 });
+    else if (Math.abs(d) < 1) Object.assign(lulu, { mood: "sit", until: s + 5 + Math.random() * 8 });
   } else if (s > lulu.until) {
-    const roll = Math.random();
-    if (roll < 0.4) Object.assign(lulu, { mood: "walk", to: from + Math.random() * (to - from) });
+    // She sleeps in her bed, and sleepier at night.
+    const roll = Math.random() + (phase() === "night" ? 0.15 : 0);
+    if (roll < 0.4 || lulu.inBed) Object.assign(lulu, { mood: "walk", inBed: false, to: from + Math.random() * (to - from) });
     else if (roll < 0.7) Object.assign(lulu, { mood: "wash", until: s + 4 });
-    else Object.assign(lulu, { mood: "nap", until: s + 12 + Math.random() * 14 });
+    else Object.assign(lulu, { mood: "walk", tired: true, to: bedSpot()[0] });
   }
+  const [, bedY] = bedSpot(),
+    want = lulu.inBed ? bedY - 2 : lulu.tired && Math.abs(lulu.to - lulu.x) < 5 ? bedY : inside() ? 220 : 226;
+  lulu.y += Math.sign(want - lulu.y) * Math.min(Math.abs(want - lulu.y), dt * 24);
 }
 // A small cream dog, mostly Chihuahua: big ears, a neat pointed nose,
 // thin legs and a curled tail. Sweaters go over the top.
@@ -967,7 +973,7 @@ function dogModel(m, mood, f, happy, fur = lulusFur, sweater = sweaters[save.coa
   }
 }
 function dog(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
-  sunShadow(x, y, 19, 7);
+  if (!lulu.inBed) sunShadow(x, y, 19, 7);
   const happy = lulu.hop > 0,
     f = mood === "walk" ? Math.floor(stride * 8) & 7 : Math.floor(s * (mood === "wash" ? 6 : 3)) & 7;
   c.save();

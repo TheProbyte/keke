@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.7.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.8.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -46,6 +46,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `rig.js` | The renderer that shades every character and object from simple parts |
 | `places.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
 | `cast.js`, `guests.js` | Keke, Lulu, the regulars and the queue |
+| `ambience.js` | Lit windows, puddles, falling leaves, steam and Lulu’s bed |
 | `talk.js` | What people say, special notes and Eric’s photo album |
 | `juice.js`, `sound.js`, `sounds.js` | Particles and numbers, effects and music, and the recordings they use |
 | `days.js`, `people.js` | Daily themes and seasons; guests as real people |

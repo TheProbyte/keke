@@ -173,5 +173,8 @@ function originFrame(s, t) {
     r(-34 + i * 8 + Math.sin(k * 7 + i) * 2, y - 34 - k * 12, 1, 3, "#ffffff");
     c.globalAlpha = 1;
   }
-  Object.keys(save.stock).slice(0, 2).forEach((name, i) => cup(name, pickup - 5 + i * 10, y + 3));
+  Object.keys(save.stock).slice(0, 2).forEach((name, i) => {
+    cup(name, pickup - 5 + i * 10, y + 3);
+    if (hot(name)) wisp(pickup - 5 + i * 10, y - 14, s);
+  });
 }
