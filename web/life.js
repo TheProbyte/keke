@@ -158,7 +158,7 @@ function tossPopcorn(x, y) {
 
 // ---- Lulu has favorites. She runs up to them and gets a pat. From somebody she
 // doesn't know yet, she hides behind the chalkboard.
-const lulusFriends = [3, 7, 6];
+const lulusFriends = [3, 7, 6, 43];
 const loved = (id) => lulusFriends.includes(id);
 const strange = (person) => regulars[person.id]?.[8] !== 0 && !((save.visits[person.id] || 0) >= 5);
 const pals = { who: null, at: 0, hide: 0, rest: 0 };

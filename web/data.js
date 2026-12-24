@@ -171,7 +171,7 @@ const regulars = [
     ["Keke’s friend. Stays to chat.", "“Just one more minute,” an hour ago.", "Has a spot at the counter that’s just hers."]],
   ["Sarah", "#2a2129", "#574452", "#a86a44", "#e89239", "#fff0c9", "", 7, 0,
     ["Always in a good mood by the first sip.", "Knows the whole menu by heart.", "The line feels shorter when she’s in it."]],
-  ["Nana", "#b3b0b8", "#e6e4ea", "#f7cfb2", "#8a73b8", "#efe6fa", "", 0, 0,
+  ["Nana", "#b9b4b4", "#eceaea", "#f7cfb2", "#eef1f8", "#3d4a78", "", 0, 0,
     ["Keke’s grandma. First in line, every time.", "Jogged here. Wasn’t even breathing hard.", "Challenged Lulu to a race. Won."]],
   ["Kelly", "#ecc873", "#fff0b8", "#ffd0aa", "#2f9a94", "#d6f4ee", "", 7, 0,
     ["Kade’s mom, and Keke’s mother-in-law.", "Has already worked out. Twice.", "Bought the whole stand a round of water."]],
@@ -246,6 +246,10 @@ const regulars = [
     ["Gail’s big sister. Taller, just barely.", "Reaches the top shelf for Gail. On tiptoe.", "They have the same laugh. It’s contagious."]],
   ["Cindy B.", "#7a5238", "#a87a58", "#ffd8c0", "#6f8fa8", "#f7f1e6", "", 6, 4,
     ["Doesn’t come often. The tip jar remembers every time.", "Paid for the whole line and left quietly.", "Says good things should be tipped."]],
+  ["Papa", "#e3dfdb", "#ffffff", "#f8c6aa", "#a9c0ec", "#f7f9ff", "", 0, 0,
+    ["Keke’s grandpa. Kind eyes, and never in a hurry.", "Always has a pen in his pocket, just in case.", "The whole line feels calmer when he’s in it."]],
+  ["Jaime", "#a09ca2", "#d6d3d8", "#fbd0b2", "#4f8a86", "#f2e6c8", "", 6, 0,
+    ["Terry’s wife. A teacher, and you can tell.", "Gave your latte art a gold star.", "Graded the menu. A-plus."]],
 ];
 // Made-up guests from before Keke's own people filled every town. They don't come by
 // any more, but the hearts they gave still count.

@@ -26,9 +26,9 @@ with game(init=CLOCK, plain_day=False) as g:
     js("closePanel()")
     # Small talk leaves long gaps and stops in a rush.
     assert js("(()=>{lastChat=performance.now();const soon=[...Array(50)].some(()=>chatty(performance.now()));lastChat=-1e9;const later=[...Array(50)].some(()=>chatty(performance.now()));boost('rush',3,20);const rush=[...Array(50)].some(()=>chatty(performance.now()));delete save.boosts.rush;return !soon&&later&&!rush})()")
-    # Tapping adds up under the total, with coins for the jar and no numbers in the way.
+    # Tapping adds up under the total, with a coin for the jar each time and no numbers in the way.
     js("bits=[];window.c0=save.cash;for(let i=0;i<30;i++){comboAt=0;tapCart(0,150)}hudNow()")
-    assert js("bits.filter(b=>b.kind==='text').length===0 && bits.filter(b=>b.kind==='penny').length===1")
+    assert js("bits.filter(b=>b.kind==='text').length===0 && bits.filter(b=>b.kind==='penny').length===30")
     # What one tap is worth is always on show, and matches what a tap pays.
     assert js("(()=>{const el=document.querySelector('#cash i');return el.textContent==='+'+cash(tapValue())+' per tap' && Math.abs(save.cash-c0-30*tapValue())<1e-6*save.cash})()")
     tab.wait_for_function("jar.coins>0")
@@ -242,6 +242,45 @@ with game(init=CLOCK, plain_day=False) as g:
         assert js("!slide && holdPace()>=holdRate()*.5*steady.length && holdPace()<=holdRate()*steady.length")
         fingers("End")
         assert js("!steady && fingers.size===0")
+    # Every brew sends its own coin, from the finger that made it.
+    js("""window.sent=[];window.add0=add;add=(k,x,...r)=>{if(k==='penny')sent.push(Math.round(toClient(x,0)[0]));return add0(k,x,...r)};save.grip=6;comboAt=-1e9;save.stats.taps=0;nextArrival=1e12;waiting.length=0;0""")
+    many = [(i, 60 + 60 * i) for i in range(5)]
+    for i in range(4):
+        fingers("Start", *many)
+        tab.wait_for_timeout(50)
+        fingers("End")
+        tab.wait_for_timeout(50)
+    assert js("stat('taps')") == 20 == js("sent.length")
+    assert all(js("(x)=>sent.filter(a=>Math.abs(a-x)<4).length", x) == 4 for _, x in many), js("sent")
+    js("comboAt=-1e9;quick.taps.length=0;sent.length=0;save.stats.taps=0")
+    fingers("Start", (0, 100))
+    fingers("Start", (0, 100), (1, 300))
+    tab.wait_for_timeout(1500)
+    left, right = js("[100,300].map(x=>sent.filter(a=>Math.abs(a-x)<4).length)")
+    assert left + right == js("stat('taps')") and abs(left - right) <= 1 and left > 4, (left, right)
+    fingers("End")
+    js("add=add0;0")
+    # A button answers another finger while one is brewing, once; not in the middle of quick tapping.
+    spot = js("(()=>{const b=document.querySelector('#nav-goals').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()")
+
+    def press_goals():
+        second = {"x": spot[0], "y": spot[1], "id": 1}
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 200, "y": 430, "id": 0}, second]})
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": [second]})
+        tab.wait_for_timeout(120)
+
+    js("window.opened=0;window.open0=openPanel;openPanel=(...a)=>{opened++;return open0(...a)};comboAt=-1e9;quick.taps.length=0;0")
+    finger("Start", 200)
+    tab.wait_for_function("!!steady")
+    js("noteTap(performance.now())")
+    press_goals()
+    assert js("opened===0 && !panel")
+    tab.wait_for_timeout(600)
+    press_goals()
+    assert js("opened===1 && panel==='Goals'"), js("[opened,panel]")
+    finger("End")
+    js("closePanel();openPanel=open0;0")
+    tab.wait_for_function("document.querySelector('#shade').hidden")
     js("sfx.tap=tap0;save.grip=2")
     # Tapping fast shows what it makes every second, by the real pace; slow taps show their own worth.
     assert js("""(()=>{const real=performance.now.bind(performance);let at=real()+1e5;performance.now=()=>at;save.boosts={};const box=()=>{hudNow();return document.querySelector('#cash i').textContent},seen=[];

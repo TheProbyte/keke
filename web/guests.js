@@ -14,7 +14,7 @@ const theirDrink = (id, drink, person) => (person?.special ? person.special : id
 // New faces turn up slowly as you serve. The plaza has its own crowd, and each town
 // after it brings a few more, who keep coming along from then on.
 // Her dad comes early on, and Ben with the first friends.
-const turnUp = (id) => ({ 27: 3.5, 28: 8.5 })[id] ?? id;
+const turnUp = (id) => ({ 27: 3.5, 44: 3.6, 43: 6.5, 28: 8.5 })[id] ?? id;
 function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
@@ -45,7 +45,9 @@ function nextGuest() {
   const locals = free.filter((id) => save.place && regulars[id][8] === save.place),
     from = unmet.length && Math.random() < 0.5 ? unmet : locals.length && Math.random() < 0.35 ? locals : free.length ? free : guestPool(true).filter(away).slice(0, 1);
   if (!from.length) return null;
-  return (lastGuest = from[Math.floor(Math.random() * from.length)]);
+  const id = from[Math.floor(Math.random() * from.length)];
+  // Nana always gets there first, so Papa stands on her right.
+  return (lastGuest = id === 43 && !busy.includes(6) ? 6 : id);
 }
 // Something from the kitchen with it, for two guests out of three
 const treatFor = (id) => id === "santa" ? "cookie" : (!save.decor || !save.open || id === "critic" || (id + save.stats.cups) % 3 === 0 ? "" : save.decor > 1 && (id + Math.floor(save.stats.cups / 3)) % 2 ? "burrito" : "cookie");
@@ -128,6 +130,8 @@ function updateGuests(t, dt) {
       guestAhead(first.id, { holding: served.drink, treat: treatFor(first.id) });
       if (first.id === 26) takePhoto(waiting.map((p) => p.id));
       if (first.id === 0 && crewAt("bar")?.id === "hunter" && !onShift()) hearts((first.x + 15) / 2, 190, 2);
+      // Keke lights up when it's Papa.
+      if (first.id === 43 && !home && !menu) hearts(inside() ? 0 : kekeX(), barTop - 44, 4);
       welcomeGuest(first.id);
       if (first.special) {
         // A bit extra for the drink of the month

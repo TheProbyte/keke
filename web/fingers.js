@@ -117,3 +117,25 @@ function earningLabel() {
   const pace = tapsASecond() + (steady ? holdPace() : 0);
   return "+" + cash(tapValue() * (pace || 1)) + (pace ? " a second" : " per tap");
 }
+
+// ---- Buttons while a finger is brewing. Browsers only make a click out of a finger
+// that is alone, so a second one gets its click from here. Never in the middle of
+// quick tapping, when a stray finger could land on anything.
+const presses = new Map();
+addEventListener("pointerdown", (e) => {
+  const el = e.target.closest?.("button:enabled");
+  if (el && steady && performance.now() - (quick.taps.at(-1) ?? -1e9) > 500) presses.set(e.pointerId, { el, x: e.clientX, y: e.clientY });
+}, { capture: true, passive: true });
+addEventListener("pointerup", (e) => {
+  const press = presses.get(e.pointerId);
+  presses.delete(e.pointerId);
+  if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14) return;
+  // Unless the browser made one after all.
+  const own = () => (press.done = true);
+  press.el.addEventListener("click", own, { capture: true, once: true });
+  setTimeout(() => {
+    press.el.removeEventListener("click", own, true);
+    if (!press.done && press.el.isConnected && !press.el.disabled) press.el.click();
+  }, 40);
+}, { capture: true, passive: true });
+addEventListener("pointercancel", (e) => presses.delete(e.pointerId), { capture: true, passive: true });

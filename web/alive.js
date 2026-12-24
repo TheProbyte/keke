@@ -202,6 +202,11 @@ Object.assign(habits, {
     after: (m, p, by) => { for (const h of [p.handL, p.handR]) m.next().limb(h[0], h[1] + by, 0.7, h[0] * 0.35, h[1] + by - 7, 0.6, "#e2b878"); },
   }),
   41: (f) => ({ bob: [0, 0, -1, -1, -1, -1, 0, 0][f], handL: [-8, -12], handR: [13, f > 1 && f < 6 ? -33 : -24], eyes: "happy" }),
+  // Papa gives her a slow wave, and a nod
+  43: (f) => ({ eyes: "happy", turn: -0.15, head: f > 4 ? 1 : 0, handL: [-11, -12], handR: [15 + [0, 1, 1, 0, -1, -1, 0, 0][f], -30] }),
+  // Jaime marks a paper and is pleased with it
+  44: (f) => ({ turn: -0.1, eyes: f < 6 ? "down" : "happy", handL: [-4, -14], handR: [4 + (f % 2) * 2, -18],
+    after: (m, p, by) => (m.next().slab(-7, by - 23, 10, 10, "#fffaf0", { corner: 0 }).dot(-5, by - 21, 6, 1, solid("#b9b3c4")).dot(-5, by - 19, 5, 1, solid("#b9b3c4")).dot(-5, by - 17, 6, 1, solid("#b9b3c4")), f > 5 && m.dot(-3, by - 20, 1, 3, solid("#f0b429")).dot(-4, by - 19, 3, 1, solid("#f0b429")), m.next().limb(p.handR[0], p.handR[1] + by, 0.7, p.handR[0] - 3, p.handR[1] + by + 4, 0.6, "#d2493f")) }),
   42: (f) => ({ eyes: "happy", handL: [-4, -15], handR: [6, -17 - (f % 4 === 1 ? 1 : 0)], after: (m, p, by) => m.next().slab(3, by - 22, 7, 4, "#8fbf7a", { corner: 0 }).dot(6, by - 21, 1, 2, solid("#e6f3d6")) }),
 });
 const habitLength = 2.6;

@@ -7,12 +7,13 @@ const dark = solid("#3a2230"),
 // Extra looks that data.js doesn't need to know about: hair, outfit, second colour.
 const looks = [
   ["waves", "flowy"], ["none", "henley"], ["curls", "coat"], ["wavy", "knit"], ["medium", "tee"],
-  ["waves", "dress"], ["perm", "cardigan"], ["bob", "track"], ["wolf", "scrubs"], ["beard", "coat"],
+  ["waves", "dress"], ["swept", "shirt"], ["bob", "track"], ["wolf", "scrubs"], ["beard", "coat"],
   ["long", "tee"], ["beard", "coat"], ["buns", "robe"], ["short", "robe"], ["sage", "robe"],
   ["braids", "coat"], ["bigbeard", "tee"], ["long", "dress"], ["short", "suit"], ["none", "suit"], ["none", "metal"],
   ["short", "cardigan"], ["curly", "polo"], ["medium", "dress"], ["medium", "hoodie"], ["waves", "cardigan"], ["short", "flannel"], ["none", "flannel"], ["short", "puffer"], ["mullet", "thrift"],
   ["bobwave", "knit"], ["medium", "cardigan"], ["short", "flannel"], ["waves", "xmas"], ["short", "polo"], ["none", "hoodie"], ["medium", "jacket"],
   ["mullet", "flannel"], ["long", "flowy"], ["long", "thrift"], ["short", "tee"], ["medium", "cardigan"], ["bob", "cardigan"],
+  ["none", "shirt"], ["long", "cardigan"],
 ];
 
 // Keke's own people. tall: taller or shorter by this much. build: broader.
@@ -24,7 +25,7 @@ const friendLooks = {
   3: { beard: "#c9803f", fullBeard: true, eyes: "#4f9fe0" },
   4: { glasses: true, rim: "#c4dde8" },
   5: {},
-  6: { tall: -4, slim: 0.9, pace: 1.35 },
+  6: { tall: -4, slim: 0.9, pace: 1.35, silver: "#eceaea", brow: "#8d8686", hoops: true, lashes: true, bare: true, aged: true },
   7: { tall: -3, pace: 1.15 },
   8: { tall: 2, dorito: true },
   21: { tall: -1, glasses: true, rim: "#8a6f9c", cane: true, pace: 0.6 },
@@ -49,11 +50,13 @@ const friendLooks = {
   40: { stubble: "#4b3a34", sticks: true },
   41: { tall: -4, slim: 0.6, lashes: true },
   42: { tall: 1, slim: 2.2, lanky: true, aged: true, brow: "#6a4a34", lashes: true, pace: 0.8 },
+  43: { tall: 4, build: true, wide: 1.7, sides: "#dedad6", glasses: true, rim: "#a39a94", tint: "#7d6a66", brow: "#cfc8c2", aged: true, undershirt: true, pen: true, warm: true, pants: "#39405c", shoes: "#3b3540", pace: 0.85 },
+  44: { tall: -1, glasses: true, rim: "#7d3f52", silver: "#cfccd2", brow: "#7f7a80", lashes: true },
 };
 const paceOf = (id) => friendLooks[id]?.pace || 1;
 // Who walks in with whom.
 const couples = {};
-for (const [a, b] of [[25, 26], [22, 23], [31, 32], [33, 34], [35, 36], [37, 38], [39, 40], [30, 41]]) (couples[a] = b), (couples[b] = a);
+for (const [a, b] of [[25, 26], [22, 23], [31, 32], [33, 34], [35, 36], [37, 38], [39, 40], [30, 41], [6, 43], [27, 44]]) (couples[a] = b), (couples[b] = a);
 const isFriend = (id) => id in friendLooks;
 
 // pose: turn -1..1 (left..right), feet and hands as [x, y], bob and head for
@@ -296,6 +299,16 @@ function figure(m, look, pose) {
     m.next().limb(-4.6 + t, by - 26, 2.3, 4.6 + t, by - 26, 2.3, top).dot(Math.round(t * 4), by - 26, 1, 18, solid(trim));
   }
   if (outfit === "hoodie") m.next().limb(-6 + t, by - 25, 2.6, 6 + t, by - 25, 2.6, top).dot(-2 + t * 3, by - 23, 1, 4, solid(trim)).dot(2 + t * 3, by - 23, 1, 4, solid(trim)).slab(-5 + t * 2, by - 14, 11, 4, top, { level: 2 });
+  if (outfit === "shirt" && !p.back) {
+    // Fine stripes, buttons down the front, an open collar and a pocket
+    const mid = Math.round(t * 3), wide = look.build ? 11 : 8, faint = look.pen ? ramp(top)[4] : solid(trim);
+    for (let x = -wide; x <= wide; x += 2) if (x !== mid) m.dot(x, by - 23, 1, 14, faint, top);
+    m.dot(mid, by - 23, 1, 14, ramp(top)[look.pen ? 2 : 4], top);
+    for (const y of [-20, -17, -14]) m.dot(mid, by + y, 1, 1, look.pen ? glint : solid(trim), top);
+    m.next().dot(mid - 1, by - 25, 3, 3, solid(look.undershirt ? "#ffffff" : skin)).dot(mid, by - 22, 1, 1, solid(look.undershirt ? "#ffffff" : skin));
+    m.next().limb(-4.4 + t, by - 25.6, 1.7, mid - 2, by - 22.6, 1, top).limb(4.4 + t, by - 25.6, 1.7, mid + 2, by - 22.6, 1, top);
+    if (look.pen && !profile) m.dot(mid + 4, by - 19, 4, 1, ramp(top)[1]).dot(mid + 5, by - 22, 1, 3, solid("#d8dde4")).dot(mid + 5, by - 20, 1, 1, solid("#d24a55"));
+  }
   if (outfit === "scrubs" && !p.back) {
     // A plain V-neck with a chest pocket and a badge
     const mid = Math.round(t * 3), seam = ramp(top)[1], open2 = profile ? 1 : 2;
@@ -427,8 +440,15 @@ function figure(m, look, pose) {
       }
       for (const x of [-5, -2, 1, 4]) m.dot(cx + x + Math.round(t * 2), hy - 11 + Math.abs(x + 0.5) * 0.4, 2, 1, few);
     }
+    if (look.sides) {
+      // Short and white round the sides and the back, and thin over the top
+      if (Math.abs(t) < 0.4) for (const k of [-1, 1]) m.next().ball(hx + k * 11.4 + t, hy - 3, 2.3, 4.6, look.sides);
+      else m.next().ball(hx - side * 9.6, hy - 2.4, 3.9, 6, look.sides);
+      const wisp2 = solid(between(skin, look.sides, 0.55));
+      for (const x of [-6, -2, 2, 5]) m.dot(Math.round(hx + x + t * 2), Math.round(hy - 13 + Math.abs(x) * 0.36), 3, 1, wisp2);
+    }
     // The ear on the near side.
-    if (["short", "beard", "bigbeard", "messy", "sage", "mullet", "wavy"].includes(style) || bald) if (extra !== "alien") {
+    if (["short", "beard", "bigbeard", "messy", "sage", "mullet", "wavy", "swept"].includes(style) || bald) if (extra !== "alien") {
       if (Math.abs(t) < 0.4) m.ball(hx - 12, hy + 2, 2, 2.6, skin).ball(hx + 12, hy + 2, 2, 2.6, skin);
       else m.ball(hx - side * 8, hy + 2, 2.2, 2.8, skin);
     }
@@ -463,6 +483,7 @@ function figure(m, look, pose) {
       m.next().ball(hx + t * 4, hy + 9.5 + big, 8 + big, 4.2 + big, hair).ball(hx + t * 5 - 3, hy + 6.4, 3.4, 1.6, hair).ball(hx + t * 5 + 3, hy + 6.4, 3.4, 1.6, hair);
       if (style === "sage") m.limb(hx + t * 4, hy + 11, 3.6, hx + t * 4, hy + 18, 1.6, hair);
     }
+    if (look.hoops) for (const k of [-1, 1]) if (Math.abs(t) < 0.4 || k === -side) m.dot(Math.round(hx + (Math.abs(t) < 0.4 ? k * 12 : k * 8)), hy + 5, 1, 2, solid("#f2c14e"));
     if (look.nosering) m.dot(Math.round(hx + t * 5.6) + 1, hy + 5, 1, 1, solid("#ffd35a"));
     if (style === "keke") {
       kekeHair(m, hx, hy, t, side, look, p.sway);
@@ -532,6 +553,7 @@ function face(m, x, y, look, p) {
   if (look.stern) m.dot(mx - 1, my, 3, 1, dark);
   else if (p.mouth === "open") m.dot(mx - 1, my, 3, 2, dark).dot(mx - 1, my + 1, 3, 1, solid("#f07a78"));
   else if (p.mouth === "o") m.dot(mx, my, 2, 2, dark);
+  else if (look.warm) m.dot(mx - 3, my - 1, 1, 1, dark).dot(mx - 2, my, 1, 1, dark).dot(mx - 1, my + 1, 3, 1, dark).dot(mx + 2, my, 1, 1, dark).dot(mx + 3, my - 1, 1, 1, dark);
   else {
     const lip = look.lashes ? solid("#c4525c") : dark;
     m.dot(mx - 1, my, 1, 1, lip).dot(mx, my + 1, 1, 1, lip).dot(mx + 1, my, 1, 1, lip);
@@ -548,6 +570,8 @@ function face(m, x, y, look, p) {
   }
   if (look.glasses) for (const k of [-1, 1]) {
     const g = Math.round(x + k * gap - 2), rim = solid(look.rim || "#7a5a86");
+    // A hint of shade in the top of the lens; the eyes stay easy to see.
+    if (look.tint) m.dot(g, y - 2, 1, 2, solid(between(look.skin, look.tint, 0.5))).dot(g + 4, y - 2, 1, 2, solid(between(look.skin, look.tint, 0.5)));
     m.dot(g, y - 3, 5, 1, rim).dot(g, y + 2, 5, 1, rim).dot(g - 1, y - 2, 1, 4, rim).dot(g + 5, y - 2, 1, 4, rim);
   }
 }
@@ -588,6 +612,13 @@ function fringe(m, x, y, t, side, hair, style, look = {}, sway = 0) {
   m.next();
   if (style === "perm") {
     for (const [a, b, s] of [[-12, -3, 3.2], [-10, -8, 3.6], [-5, -11, 3.8], [0.5, -12.4, 3.8], [6, -11, 3.8], [10.5, -7.6, 3.6], [12.4, -2.4, 3.2], [-6, -7.4, 3], [0, -8.6, 3], [6, -7.2, 3]]) m.next().ball(f + a, y + b, s, s * 0.94, hair, { gloss: 1 });
+    return;
+  }
+  if (style === "swept") {
+    // Set every week: brushed up and back off the forehead, full on top, short at the neck
+    for (const [a, b, w, h, tilt] of [[-9.6, -5.4, 4.2, 4.8, -0.3], [9.8, -5.4, 4.2, 4.8, 0.3], [-5.6, -10.4, 6.6, 5, -0.5], [6, -10.6, 6.6, 5, 0.42], [0.4, -12.6, 7.4, 4.8, 0]]) m.next().ball(f + a, y + b, w, h, hair, { tilt });
+    m.next();
+    for (const [a, b, X, Y] of [[-7, -7.4, -4.6, -13], [-1.6, -8.4, -0.6, -15], [4, -8, 4.6, -14]]) m.limb(f + a, y + b, 0.7, f + X, y + Y, 0.9, look.silver);
     return;
   }
   if (style === "wolf") {

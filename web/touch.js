@@ -36,8 +36,8 @@ function upgraded(id) {
   glint(dripX(), 150);
 }
 
-// ---- The tip jar. Every tap tosses a coin in; a full jar pours into the total.
-const jar = { coins: 0, sent: 0 };
+// ---- The tip jar. Every brew tosses a coin in, from the finger that made it; a full jar pours into the total.
+const jar = { coins: 0, poured: 0 };
 const jarSpot = () => (inside() ? [-13, barFront] : [kekeX() - 13, barFront]);
 function tipJar() {
   const [x, y] = jarSpot(),
@@ -52,16 +52,15 @@ function tipJar() {
   });
 }
 function tossCoin(x, y, art = "penny") {
-  const now = performance.now(),
-    to = jarSpot();
-  if (now - jar.sent < 120) return;
-  jar.sent = now;
+  const to = jarSpot();
   add(art, x, y - 4, {
     vx: (to[0] - x) * 0.9, vy: -70, g: 210, life: 9, homeAt: 0.16, target: [to[0], to[1] - 12],
     done() {
       nudge("jar");
-      if (++jar.coins < 24) return;
+      // With a lot of fingers going it fills in no time, but pours no more often.
+      if (++jar.coins < 24 || performance.now() - jar.poured < 2500) return;
       jar.coins = 0;
+      jar.poured = performance.now();
       coinStream([to[0], to[1] - 10], "#cash", 6, "coin", true);
     },
   });
@@ -183,16 +182,14 @@ function gleam(x, y, w, h) {
   add("gleam", x, y, { life: 0.5, w, h });
 }
 // ---- A tap lands like a drop of coffee: a small splash and one ring running out.
-let bloomAt = -1e9;
 function tapSplash(x, y, full) {
-  const now = performance.now(),
-    fast = tapRate() > 6;
+  const fast = tapRate() > 6;
   for (let i = 0; i < (fast ? 3 : full ? 9 : 6); i++) {
     const a = -Math.PI * (0.08 + Math.random() * 0.84);
     add("fleck", x + Math.cos(a) * 5, y + Math.sin(a) * 3, { vx: Math.cos(a) * (30 + Math.random() * 34), vy: Math.sin(a) * (44 + Math.random() * 40), g: 250, life: 0.36 + Math.random() * 0.2, size: 1 + (i & 1), color: ["#6b3d2c", "#a8683f", "#f0c98c", "#fff4dc"][i % 4] });
   }
-  if (now - bloomAt < 95) return;
-  bloomAt = now;
+  // One ring at a time in the same place; other fingers get their own.
+  if (bits.some((b) => b.kind === "bloom" && b.age < 0.095 && Math.abs(b.x - x) < 16)) return;
   add("bloom", x, y, { life: full ? 0.85 : 0.6, size: full ? 17 : 12, full });
 }
 function paintBloom(b, x, y) {
