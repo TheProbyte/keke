@@ -54,6 +54,7 @@ function interior() {
     box(x - 3, 149, w + 8, 5, "#e9d8c0", shade("#a8683f", 0));
   }
   // The name over the bar
+  dropShadow(-42, 70, 85, 23, 3);
   box(-42, 70, 85, 23, gold ? "#d99a3c" : "#3b3644", gold ? shade("#d99a3c", 0) : "#e2b36a");
   r(-40, 71, 81, 1, gold ? "#ffe9a0" : "#575064");
   c.save();
@@ -63,6 +64,7 @@ function interior() {
   c.restore();
   if (gold) for (let i = 0; i < 9; i++) for (const y of [71, 91]) r(-39 + i * 9.6, y, 2, 1, "#fff6c8");
   // Back shelf: beans on the left, syrups on the right
+  for (let i = 0; i < 6; i++) r(-41 + i, 131 + i, 87 - i, 1, "#2a1626" + ["5a", "4a", "3a", "2a", "1a", "0c"][i]);
   box(-43, 127, 87, 4, "#a8683f", shade("#a8683f", 0));
   r(-42, 128, 85, 1, shade("#a8683f", 4));
   const back = [1, 3, 7].filter(owned);
@@ -103,6 +105,7 @@ function interior() {
     r(-88, barTop + 5, 177, 2, "#d07a48");
   }
   for (const [x, label] of [[pickup, "PICKUP"], [register, "ORDER"]]) {
+    dropShadow(x - 21, barTop + 12, 43, 14);
     box(x - 21, barTop + 12, 43, 14, "#3b3644", "#e2b36a");
     lettering(label, x, barTop + 15, "#ffe6a8");
   }

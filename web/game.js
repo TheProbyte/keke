@@ -100,9 +100,9 @@ function paint(t, dt) {
     stampLayer("front", "oldFront");
     paintCart(s);
   }
-  moveCat(dt, s);
-  mochi.y = inShop ? 220 : 226;
-  cat(mochi.x, mochi.y, s, mochi.face, mochi.mood, mochi.stride);
+  moveDog(dt, s);
+  lulu.y = inShop ? 220 : 226;
+  dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride);
   if (!menu) {
     paintDay(s, false);
     if (save.staff > 1) destiny(...destinySpot(), s);
@@ -159,8 +159,7 @@ function showUpdate() {
 
 // ---- Screens
 function page() {
-  waveAt = performance.now();
-  targetY = ky = 262;
+  waveAt = arrivedAt = performance.now();
   closePanel();
   document.body.className = menu ? "menu" : home ? "home" : "play";
   const f = $("footer");
@@ -200,7 +199,8 @@ function page() {
 }
 // The bottom bar holds only what you've met so far.
 const dockKey = () => save.intros.join();
-let dockSeen = "";
+let dockSeen = "",
+  arrivedAt = 0;
 function dock() {
   const f = $("footer"),
     arrived = dockSeen && save.intros[save.intros.length - 1];
@@ -306,11 +306,16 @@ function hudNow() {
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : cash(tapValue()) + " a tap");
   $("#cash").classList.toggle("hot", lift > 1);
   // One chip says what is boosted and for how long.
-  $("#boost").hidden = lift <= 1;
+  // During a rush the bar at the bottom already says it.
+  $("#boost").hidden = lift <= 1 || inRush();
   setText($("#boost span"), "Sales ×" + short(lift) + " · " + Math.ceil(left / 1000) + "s");
   // The rest of the time the same spot says what kind of day it is.
   $("#today").hidden = lift > 1 || !todayPlan();
-  if (todayPlan()) setText($("#today span"), todayPlan().title);
+  if (todayPlan()) {
+    setText($("#today span"), todayPlan().title);
+    // It says the name for a while, then keeps only the picture.
+    $("#today").classList.toggle("small", performance.now() - arrivedAt > 9000);
+  }
   const rush = $("#rush");
   if (rush) {
     const hot = inRush(),
@@ -319,7 +324,7 @@ function hudNow() {
     rush.classList.toggle("hot", hot);
     rush.disabled = !ready;
     rush.firstChild.style.width = (hot ? (save.boosts.rush.until - now) / 1000 / save.boosts.rush.span : save.meter) * 100 + "%";
-    setText(rush.lastChild, hot ? "Rush! " + Math.ceil((save.boosts.rush.until - now) / 1000) + "s" : ready ? "Start Coffee Rush: sales ×3" : "Coffee Rush " + Math.floor(save.meter * 100) + "%");
+    setText(rush.lastChild, hot ? "Rush! Sales ×" + short(lift) + " · " + Math.ceil((save.boosts.rush.until - now) / 1000) + "s" : ready ? "Start Coffee Rush: sales ×3" : "Coffee Rush " + Math.floor(save.meter * 100) + "%");
   }
   showPour();
   // The order card: who wants it, how far along, and what it pays.
@@ -335,6 +340,7 @@ function hudNow() {
       order.firstElementChild.innerHTML = portrait(prize.who);
     }
     order.classList.toggle("done", done);
+    order.classList.toggle("small", !done && performance.now() > orderOpen);
     setText(order.querySelector("b"), done ? "Order ready!" : who + "’s order");
     setText(order.querySelector("small"), (done ? "Tap to get " : "Pays ") + cash(prize.cash) + (prize.dp ? " + ★" : ""));
     order.querySelector(".bar i").style.width = Math.min(100, (got / goal) * 100) + "%";
@@ -364,10 +370,12 @@ scene.onpointerdown = (e) => {
     if (Math.hypot(x - gx, y - gy) < 24) return catchGolden();
   }
   // Hellos and pets never cost you a tap.
-  if (Math.abs(x - mochi.x) < 14 && Math.abs(y - mochi.y + 12) < 16) petCat();
-  else if (!tapVisitor(x, y)) {
-    greet(x, y);
-    tapStaff(x, y);
+  if (!tappingFast()) {
+    if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) petDog();
+    else if (!tapVisitor(x, y)) {
+      greet(x, y);
+      tapStaff(x, y);
+    }
   }
   tapCart(x, y);
 };
@@ -479,6 +487,7 @@ function loop(t) {
   }
   draw(t, dt);
 }
+$("#today").insertAdjacentHTML("afterbegin", icon("day"));
 $("#cash").insertAdjacentHTML("afterbegin", icon("coin"));
 $("#dream").insertAdjacentHTML("afterbegin", icon("star"));
 $("#beans").insertAdjacentHTML("afterbegin", icon("bean"));

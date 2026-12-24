@@ -7,6 +7,8 @@ let combo = 0,
   lastIntro = -1e6;
 
 const rushPace = () => (today() === "rain" ? 2 : 1);
+// From the third quick tap in a row, every tap is coffee: nobody gets a hello by accident.
+const tappingFast = () => combo > 2 && performance.now() - comboAt < 650;
 function tapCart(x, y) {
   const now = performance.now(),
     gap = now - comboAt;
@@ -14,6 +16,7 @@ function tapCart(x, y) {
   // Only the pitch of the tap climbs; the pay is always the same.
   combo = gap < 1100 ? combo + 1 : 1;
   comboAt = lastPress = now;
+  tapRate(1);
   count("taps");
   if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.005 * rushPace());
   const { paid, cup } = tapBrew();
@@ -80,17 +83,22 @@ function catchGolden() {
   persist();
 }
 
-function petCat() {
-  mochi.hop = 1;
-  if (mochi.mood === "nap") Object.assign(mochi, { mood: "sit", until: performance.now() / 1000 + 5 });
+function petDog() {
+  lulu.hop = 1;
+  if (lulu.mood === "nap") Object.assign(lulu, { mood: "sit", until: performance.now() / 1000 + 5 });
   count("pets");
-  hearts(mochi.x, mochi.y - 16, 3);
-  sfx.purr();
+  hearts(lulu.x, lulu.y - 16, 3);
+  sfx.pet();
   buzz([8, 30, 8]);
 }
+let orderOpen = 0;
 function finishOrder() {
   const prize = claimOrder();
-  if (!prize) return notice("Sell " + short(save.order.goal - save.order.got) + " more cups to fill this order");
+  if (!prize) {
+    // Not full yet: open the little card for a moment to show what it needs.
+    orderOpen = performance.now() + 4500;
+    return hudNow();
+  }
   const from = spotOf("#order");
   coinStream(from, "#cash", 8);
   if (prize.dp) coinStream(from, "#dream", 1, "dream");

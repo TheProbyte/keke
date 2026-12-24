@@ -55,7 +55,7 @@ function fresh() {
     sound: true,
     music: true,
     buzz: true,
-    tapSound: true,
+    tapSound: 1,
     song: 0,
   };
 }
@@ -69,7 +69,7 @@ function carryOver(old) {
   s.dp = Math.max(0, +old.dp || 0);
   for (const k of ["items", "wear", "coats"]) if (Array.isArray(old[k])) s[k] = [...old[k]];
   for (const k of ["apron", "coat"]) s[k] = +old[k] || 0;
-  for (const k of ["sound", "music", "buzz", "tapSound"]) s[k] = old[k] !== false;
+  for (const k of ["sound", "music", "buzz"]) s[k] = old[k] !== false;
   return revive(JSON.stringify(s));
 }
 // Whatever somebody types or pastes, only plain short text and known looks stay.
@@ -101,6 +101,7 @@ function revive(text) {
   if (!data || data.v !== 3 || !Array.isArray(data.lv)) throw Error("Not a save");
   const base = fresh(),
     s = Object.assign(fresh(), data);
+  if (data.tapSound === false) s.tapSound = 0;
   for (const k of Object.keys(base)) {
     const want = base[k];
     if (typeof want === "number" && !Number.isFinite(s[k])) s[k] = want;
@@ -109,6 +110,7 @@ function revive(text) {
   s.lv = base.lv.map((n, i) => Math.max(n, Math.floor(+s.lv[i]) || 0));
   s.timers = base.timers.map((n, i) => +s.timers[i] || 0);
   s.place = Math.min(places.length - 1, Math.max(0, Math.floor(s.place)));
+  s.tapSound = Math.min(3, Math.max(0, Math.floor(s.tapSound)));
   s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
   s.brew = Math.max(0, Math.min(tapsPerCup - 1, Math.floor(s.brew)));
   s.intros = s.intros.filter((id) => features.some((f) => f[0] === id));
@@ -122,7 +124,7 @@ function revive(text) {
   s.perks = numbers(s.perks);
   s.visits = numbers(s.visits, (id) => regulars[id]);
   s.stock = Object.fromEntries(Object.entries(s.stock).filter(([k, x]) => stations.some((m) => m[1] === k) && x?.n > 0 && x.v >= 0));
-  for (const [k, list] of [["items", furniture], ["wear", aprons], ["coats", cats], ["towns", places], ["claimed", goals], ["recipes", recipes]])
+  for (const [k, list] of [["items", furniture], ["wear", aprons], ["coats", sweaters], ["towns", places], ["claimed", goals], ["recipes", recipes]])
     s[k] = [...new Set(s[k])].filter((i) => list[i]);
   for (const k of ["apron", "coat"]) if (!s[k === "coat" ? "coats" : "wear"].includes(s[k])) s[k] = 0;
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;

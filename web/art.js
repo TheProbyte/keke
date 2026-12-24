@@ -154,6 +154,7 @@ const iconModels = {
     m.next().slab(-1, 2, 4, 5, "#9a5a4a", { corner: 0 }).dot(-4, 1, 2, 2, solid("#7cc4e0"));
   },
   Travel: (m) => m.ball(0, 0, 6.8, 6.8, "#4a9fe0", { gloss: 1 }).ball(-3, -2, 2.6, 2.4, "#6cbf63").ball(-1, 1, 1.8, 2.4, "#6cbf63").ball(3, 2, 2.6, 2.2, "#6cbf63").ball(3, -4, 2, 1.3, "#6cbf63").dot(-3, -5, 4, 1, solid("#ffffff")),
+  day: (m) => m.slab(-6, -5, 13, 12, "#fff6e6", { corner: 1, gloss: 1 }).next().slab(-6, -7, 13, 5, "#e8665a", { corner: 1 }).dot(-4, -8, 1, 3, solid("#7a4531")).dot(4, -8, 1, 3, solid("#7a4531")).dot(-3, 0, 2, 2, solid("#c9b79a")).dot(1, 0, 2, 2, solid("#c9b79a")).dot(-3, 3, 2, 2, solid("#c9b79a")).dot(1, 3, 2, 2, solid("#e8665a")),
   lock: (m) => {
     for (let i = 0; i <= 8; i++) m.ball(-Math.cos((i / 8) * Math.PI) * 3.4, -2 - Math.sin((i / 8) * Math.PI) * 4, 1.2, 1.2, "#a9b8c9");
     m.next().slab(-6, -2, 13, 9, "#f0b93a", { corner: 1, gloss: 1 }).dot(0, 1, 1, 3, solid("#6b3f2c"));

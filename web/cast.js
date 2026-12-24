@@ -1,4 +1,4 @@
-// Keke, Mochi and everyone who comes for coffee. Poses are numbers fed to one
+// Keke, Lulu and everyone who comes for coffee. Poses are numbers fed to one
 // skeleton, so walking, pouring, sipping and waving all share it.
 const dark = solid("#3a2230"),
   glint = solid("#ffffff"),
@@ -667,7 +667,7 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
     slot += "c" + Math.round(swing);
   }
   pose.k = k;
-  oval(0, 1, 11, 3, "#3a223044");
+  sunShadow(0, 0, 20, 14);
   // Everyone bounds along on the Moon.
   if (save.place === 4 && mode === "walk") c.translate(0, -Math.round(Math.abs(Math.sin(k * Math.PI)) * 9));
   stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose));
@@ -800,7 +800,7 @@ function destiny(x, y, s) {
   const f = Math.floor(s * 5) % 8,
     busy = (s + 4) % 11 < 5,
     way = Math.sin((f / 8) * tau) * 2.5;
-  oval(x, y, 10, 2, "#3a223044");
+  sunShadow(x, y, 18, 13);
   stamp(["destiny", busy, f, s % 4.3 < 0.14].join(), x, y, [-26, -60, 52, 62], (m) =>
     figure(m, destinyLook, {
       ...(busy ? { ...rest, turn: 0.25, eyes: "down", head: f % 4 === 1 ? 1 : 0 } : { ...idlePose(f / 8), turn: 0.2, eyes: s % 4.3 < 0.14 ? "shut" : "open" }),
@@ -859,102 +859,121 @@ function portrait(id, known = true) {
     if (!known) m.parts = m.parts.filter((p) => p.kind !== 3);
   }, "portrait");
 }
-function speech(x, y, name, n) {
+// What the first in line would like, in a small bubble by their head
+function speech(x, y, name) {
   const light = shadeNow;
   shadeNow = "";
-  c.save();
-  c.translate(Math.round(x), Math.round(y));
-  stamp("bubble", 0, 0, [-18, -34, 37, 40], (m) => m.slab(-15, -31, 31, 29, "#fffaf0", { corner: 5, round: 0.2 }).limb(-5, -4, 3, -9, 3, 0.8, "#fffaf0"));
-  drink(name, 0, n > 1 ? -12 : -8);
-  if (n > 1) {
-    const label = textImage("×" + short(n), "#ffe08a");
-    c.drawImage(label, -Math.round(label.width / 2), -13);
-  }
-  c.restore();
+  stamp("wish" + name, x, y, [-14, -26, 29, 32], (m) => {
+    m.slab(-11, -23, 23, 21, "#fffaf0", { corner: 5, round: 0.2 }).limb(-4, -4, 2.4, -7, 2, 0.8, "#fffaf0");
+    const cup = new Model();
+    drinkModel(cup, name);
+    for (const p of cup.resize(0.72).parts) {
+      p.y -= 7;
+      if (p.kind === 1) p.Y -= 7;
+      if (p.group) p.group += 1;
+      m.parts.push(p);
+    }
+  });
   shadeNow = light;
 }
 
-// ---- Mochi potters about, washes, naps, and accepts pets.
-const mochi = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0 };
-// Where Mochi may wander: clear of the sandwich board outside, and between the
+// ---- Lulu trots about, tilts her head, naps, and accepts pets.
+const lulu = { x: -22, y: 226, to: -22, face: -1, mood: "sit", until: 4, hop: 0, stride: 0 };
+// Where Lulu may wander: clear of the sandwich board outside, and between the
 // PICKUP and ORDER signs indoors.
-const catRange = () => (inside() ? [-11, 11] : [save.staff > 1 ? -20 : -34, -4]);
-function moveCat(dt, s) {
-  const [from, to] = catRange();
-  mochi.x = Math.max(from, Math.min(to, mochi.x));
-  mochi.to = Math.max(from, Math.min(to, mochi.to));
-  mochi.hop = Math.max(0, mochi.hop - dt * 2.4);
-  if (mochi.mood === "walk") {
-    const d = mochi.to - mochi.x,
+const dogRange = () => (inside() ? [-11, 11] : [save.staff > 1 ? -20 : -34, -4]);
+function moveDog(dt, s) {
+  const [from, to] = dogRange();
+  lulu.x = Math.max(from, Math.min(to, lulu.x));
+  lulu.to = Math.max(from, Math.min(to, lulu.to));
+  lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
+  if (lulu.mood === "walk") {
+    const d = lulu.to - lulu.x,
       go = Math.min(Math.abs(d), dt * 15);
-    mochi.face = d > 0 ? 1 : -1;
-    mochi.x += Math.sign(d) * go;
-    mochi.stride += go / 15;
-    if (Math.abs(d) < 1) Object.assign(mochi, { mood: "sit", until: s + 5 + Math.random() * 8 });
-  } else if (s > mochi.until) {
+    lulu.face = d > 0 ? 1 : -1;
+    lulu.x += Math.sign(d) * go;
+    lulu.stride += go / 15;
+    if (Math.abs(d) < 1) Object.assign(lulu, { mood: "sit", until: s + 5 + Math.random() * 8 });
+  } else if (s > lulu.until) {
     const roll = Math.random();
-    if (roll < 0.4) Object.assign(mochi, { mood: "walk", to: from + Math.random() * (to - from) });
-    else if (roll < 0.7) Object.assign(mochi, { mood: "wash", until: s + 4 });
-    else Object.assign(mochi, { mood: "nap", until: s + 12 + Math.random() * 14 });
+    if (roll < 0.4) Object.assign(lulu, { mood: "walk", to: from + Math.random() * (to - from) });
+    else if (roll < 0.7) Object.assign(lulu, { mood: "wash", until: s + 4 });
+    else Object.assign(lulu, { mood: "nap", until: s + 12 + Math.random() * 14 });
   }
 }
-function catModel(m, mood, f, happy) {
-  const [, , coat, light, shadeColor] = cats[save.coat],
+// A small cream dog, mostly Chihuahua: big ears, a neat pointed nose,
+// thin legs and a curled tail. Sweaters go over the top.
+const lulusFur = { coat: "#f2dcb4", light: "#fff6e2", tan: "#d9ab72", nose: "#3a2a30" };
+function dogModel(m, mood, f, happy, fur = lulusFur, sweater = sweaters[save.coat]) {
+  const { coat, light, tan, nose } = fur,
+    [, , wool, trim] = sweater,
     k = (f / 8) * tau,
-    ears = (x, y) => {
-      for (const e of [-1, 1]) m.limb(x + e * 4.4, y - 4, 2.6, x + e * 5.6, y - 8.5, 0.8, coat).dot(x + e * 5 - (e > 0 ? 1 : 0), y - 6, 1, 2, solid("#ff9a99"));
-    },
-    head = (x, y, eyes) => {
+    dark2 = solid(nose),
+    head = (x, y, eyes, tilt = 0, tongue = false) => {
+      // Ears first: tall, wide at the base, pink inside.
       m.next();
-      ears(x, y);
-      m.ball(x, y, 7.6, 6.2, coat).ball(x + 1.5, y + 2.6, 4.4, 2.8, light);
-      m.dot(x - 1, y - 6, 1, 3, solid(shadeColor)).dot(x + 1, y - 6, 1, 3, solid(shadeColor));
-      const eye = solid(save.coat === 1 ? "#ffd649" : "#3a2230");
-      for (const e of [-2, 4]) {
-        if (eyes) m.dot(x + e, y - 2, 2, 3, eye).dot(x + e, y - 2, 1, 1, glint);
-        else m.dot(x + e - 0.5, y, 2, 1, solid("#3a2230"));
+      for (const e of [-1, 1]) {
+        const ex = x + e * 4 + tilt, ey = y - 3 + e * tilt * 0.6;
+        m.limb(ex, ey, 3.5, ex + e * 4.4, ey - 7.4, 1.1, fur.ear || coat);
       }
-      m.dot(x + 1.4, y + 1, 2, 1, solid("#ff8a8f")).dot(x + 1, y + 3, 1, 1, solid("#7a4a48")).dot(x + 3, y + 3, 1, 1, solid("#7a4a48"));
-      m.dot(x - 6, y + 2, 2, 1, solid(light)).dot(x + 8, y + 2, 2, 1, solid(light));
-    };
+      m.next();
+      for (const e of [-1, 1]) m.limb(x + e * 4.7 + tilt, y - 5 + e * tilt * 0.6, 1.6, x + e * 7.3 + tilt, y - 8.6 + e * tilt * 0.6, 0.6, "#f2a99a");
+      m.next().ball(x, y, 6.6, 5.9, coat).ball(x + 1.4, y + 2.6, 3.6, 2.6, light);
+      // The muzzle comes towards us, with the nose at its tip.
+      m.next().limb(x + 2, y + 1.6, 2.7, x + 5.4, y + 2.4, 1.8, light);
+      m.dot(x + 5, y + 1, 2, 2, dark2).dot(x + 5, y + 1, 1, 1, solid("#7d6a70"));
+      if (tongue) m.dot(x + 3, y + 4, 3, 1, solid("#8a4a4a")).dot(x + 3, y + 5, 2, 1 + (f % 2), solid("#ff8a92"));
+      else m.dot(x + 3.4, y + 4, 2, 1, solid("#a87a62"));
+      for (const e of [-3, 2]) {
+        if (eyes) m.dot(x + e, y - 2, 2, 3, dark2).dot(x + e, y - 2, 1, 1, glint);
+        else m.dot(x + e - 0.5, y - 0.5, 3, 1, dark2);
+      }
+      m.dot(x - 3, y - 4, 2, 1, solid(tan)).dot(x + 2, y - 4, 2, 1, solid(tan));
+    },
+    collar = (x, y) => m.dot(x - 3, y, 6, 1, solid("#3f8f96")).dot(x + 1, y + 1, 1, 1, solid("#ffd25e"));
   if (mood === "nap") {
+    // Curled up tight, nose on the paws.
     const b = Math.sin(k) * 0.5;
-    m.ball(0, -5 - b, 11, 5.8 + b, coat);
-    for (const x of [-4, 0, 4]) m.dot(x - 3, -10, 1, 3, solid(shadeColor));
-    m.next().limb(-9, -3, 2.6, 2, -1, 2.2, shadeColor);
-    m.dx = 0;
+    m.ball(-1, -4.4 - b, 9.4, 4.8 + b, coat);
+    if (wool) m.next().ball(-2, -5 - b, 7, 4.4 + b, wool).dot(-6, -4, 9, 1, solid(trim));
+    m.next().limb(-9, -2.4, 1.5, 0, -0.8, 1.2, tan).limb(4, -1, 1.5, 10, -0.8, 1.3, light);
     head(6, -5, false);
   } else if (mood === "walk") {
-    const leg = (x, a, color) => m.limb(x, -6, 2.2, x + Math.sin(k + a) * 3.4, -1 - Math.max(0, Math.cos(k + a)) * 2.4, 1.7, color);
-    m.limb(-9, -9, 1.9, -14, -14, 1.7, coat).limb(-14, -14, 1.7, -13 + Math.sin(k) * 2, -20, 1.5, shadeColor);
+    // Quick little trotting steps
+    const leg = (x, a, color) => m.limb(x, -7, 1.7, x + Math.sin(k + a) * 3.4, -1 - Math.max(0, Math.cos(k + a)) * 2.6, 1.1, color),
+      up = Math.sin(k * 2) * 0.6;
+    m.limb(-7, -10, 1.4, -11, -14, 1.2, coat).limb(-11, -14, 1.2, -8 + Math.sin(k * 2), -17.6, 0.9, light).next();
+    leg(4, Math.PI, tan);
+    leg(-5, 0, tan);
+    m.next().limb(-5, -9 + up, 3.7, 4, -9.4 - up, 4.2, coat).ball(3, -7, 3, 2.2, light);
+    if (wool) m.next().limb(-3, -9.4 + up, 4, 3, -9.8 - up, 4.4, wool).dot(-5, -8, 1, 3, solid(trim)).dot(6, -9, 1, 3, solid(trim));
     m.next();
-    leg(5, Math.PI, shadeColor);
-    leg(-6, 0, shadeColor);
-    m.next().limb(-6, -8.5 + Math.sin(k * 2) * 0.5, 5, 5, -8.5 - Math.sin(k * 2) * 0.5, 4.8, coat).ball(0, -5.4, 7, 2, light);
-    for (const x of [-7, -3, 1]) m.dot(x, -13, 1, 3, solid(shadeColor));
-    m.next();
-    leg(6, 0, coat);
-    leg(-5, Math.PI, coat);
-    head(10, -14 + Math.round(Math.sin(k * 2) * 0.6), true);
+    leg(5, 0, coat);
+    leg(-4, Math.PI, coat);
+    m.next().limb(5, -11, 2.6, 7, -14, 2.6, coat);
+    head(8, -18 + Math.round(up), true);
+    collar(6, -13);
   } else {
-    const swish = Math.sin(k) * 3;
-    m.limb(-6, -2, 2, -13, -2.4, 1.8, coat).limb(-13, -2.4, 1.8, -15 + swish * 0.5, -8 - Math.abs(swish), 1.5, shadeColor);
-    m.next().ball(-1, -5.5, 7.4, 6.4, coat).ball(1, -10, 5, 5.4, coat).ball(3, -7, 3, 4.6, light);
-    m.dot(-6, -8, 2, 1, solid(shadeColor)).dot(-7, -6, 2, 1, solid(shadeColor));
-    m.next().ball(2, -1, 2.4, 1.8, light).ball(6, -1, 2.4, 1.8, light);
-    const washing = mood === "wash";
-    head(washing ? 3 : 2, -17 + (washing ? (f % 2 ? 1 : 0) : 0), !happy && !washing);
-    if (washing) m.next().limb(5, -8, 2, 8, -14 - (f % 2) * 2, 1.9, light);
+    // Sitting up straight. "wash" is a tilt of the head and a pant.
+    const wag = Math.sin(k * (happy || mood === "wash" ? 2 : 1)) * 2.4,
+      curious = mood === "wash";
+    m.limb(-5, -2, 1.5, -10, -4, 1.3, coat).limb(-10, -4, 1.3, -11 + wag, -10, 0.9, light);
+    m.next().ball(-2.4, -4.4, 5.4, 5, coat).limb(-1, -7, 4.4, 1.6, -12, 3.5, coat).ball(2.4, -8, 2.4, 4, light);
+    if (wool) m.next().limb(-1, -7.4, 4.8, 1.4, -11.4, 3.9, wool).dot(-5, -4, 8, 1, solid(trim)).dot(-1, -14, 5, 1, solid(trim));
+    m.next().limb(0.4, -6, 1.5, 0.6, -1, 1.2, coat).limb(4, -6, 1.5, 4.6, -1, 1.2, coat).next().ball(-3, -1.2, 3.4, 1.6, coat);
+    m.dot(1, -1, 2, 1, solid(light)).dot(5, -1, 2, 1, solid(light));
+    head(1.6, -18.4, !happy, curious ? (f % 8 < 5 ? 1.4 : 0.6) : 0, curious || happy);
+    collar(1.6, -13);
   }
 }
-function cat(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
-  oval(x, y + 1, 11, 2, "#3a223044");
-  const happy = mochi.hop > 0,
+function dog(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
+  sunShadow(x, y, 19, 7);
+  const happy = lulu.hop > 0,
     f = mood === "walk" ? Math.floor(stride * 8) & 7 : Math.floor(s * (mood === "wash" ? 6 : 3)) & 7;
   c.save();
-  c.translate(Math.round(x), Math.round(y - Math.sin(mochi.hop * Math.PI) * 9));
+  c.translate(Math.round(x), Math.round(y - Math.sin(lulu.hop * Math.PI) * 9));
   c.scale(face, 1);
-  stamp(["cat", save.coat, mood, f, happy].join(), 0, 0, [-20, -32, 44, 35], (m) => catModel(m, mood, f, happy));
+  stamp(["dog", save.coat, mood, f, happy].join(), 0, 0, [-20, -34, 44, 37], (m) => dogModel(m, mood, f, happy));
   c.restore();
   if (mood === "nap") {
     const k = (s * 0.4) % 1;

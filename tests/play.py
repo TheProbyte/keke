@@ -155,7 +155,11 @@ with game() as g:
 
     # The order card says who wants what, and pays once, when it's full.
     js("['guests','goals','order'].forEach(unlockFeature);hudNow()")
-    assert tab.locator("#order").is_visible() and "’s order" in tab.inner_text("#order")
+    # Small until it is full; a tap opens it for a moment.
+    assert tab.locator("#order").is_visible() and tab.inner_text("#order").strip() == ""
+    assert tab.locator("#order").bounding_box()["width"] < 64
+    tap("Big order")
+    assert "’s order" in tab.inner_text("#order")
     n = js("save.order.n")
     tap("Big order")
     assert js("save.order.n") == n
@@ -183,14 +187,25 @@ with game() as g:
     js("save.meter=1;hudNow()")
     tap("Coffee Rush")
     js("hudNow()")
-    assert js("boostNow()===3 && save.meter<.1 && inRush()") and "Sales ×3" in tab.inner_text("#boost")
+    assert js("boostNow()===3 && save.meter<.1 && inRush()") and "Sales ×3" in tab.inner_text("#rush") and not tab.locator("#boost").is_visible()
 
-    # The golden bean always pays its stated prize, and Mochi likes being petted.
+    # Tapping fast is only coffee, even over people. After a breath, a tap says hello.
+    js("""openShop();nextArrival=1e12;save.stats.hellos=0;lulu.x=-34;lulu.until=1e9;lulu.mood='sit';
+        waiting.push({id:7,x:16,readyAt:1e12},{id:8,x:60,walking:true,readyAt:1e12});
+        window.at=(x,y)=>{const[a,b]=toClient(x,y);scene.onpointerdown({clientX:a,clientY:b})};combo=5;comboAt=performance.now()""")
+    taps = js("stat('taps')")
+    js("at(16,230)")
+    assert js("!waiting[0].greeted && !waiting[0].saying && stat('hellos')===0") and js("tappingFast()")
+    js("comboAt=-1e4;at(60,230)")
+    assert js("!waiting[1].greeted")
+    js("comboAt=-1e4;at(16,230)")
+    assert js("waiting[0].greeted && !!waiting[0].saying && stat('hellos')===1") and js("stat('taps')") >= taps + 2
+    # The golden bean always pays its stated prize, and Lulu likes being petted.
     js("save.stock={};save.timers.fill(0);golden={born:performance.now()-6500,way:1}")
     prize, cash = js("[goldenPrize(), save.cash]")
     g.scene(*js("goldenAt(performance.now()).slice(0,2)"))
     assert js("golden===null && stat('goldens')===1") and js("save.cash") >= cash + prize
-    js("Object.assign(mochi,{mood:'sit',until:1e9,x:-22})")
+    js("Object.assign(lulu,{mood:'sit',until:1e9,x:-22})")
     g.scene(-22, 211)
     assert js("stat('pets')===1")
 

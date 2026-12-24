@@ -124,13 +124,13 @@ const aprons = [
   ["Midnight", 7, "#2e2f55", "#7f86d6"],
   ["Gold", 12, "#c78d1c", "#fff0a0"],
 ];
-// name, cost, coat, light, shade
-const cats = [
-  ["Marmalade", 0, "#ffcb76", "#fff4d8", "#935039"],
-  ["Shadow", 3, "#4b4458", "#6d6480", "#2c2637"],
-  ["Snowball", 3, "#fdf6ec", "#ffffff", "#cfc2c4"],
-  ["Matcha", 6, "#a9cf7c", "#e8f8c8", "#5e8d4c"],
-  ["Cosmic", 9, "#8f6be0", "#e3c8ff", "#4a3591"],
+// name, cost, wool, trim. Lulu herself is always cream.
+const sweaters = [
+  ["No sweater", 0, "", ""],
+  ["Charcoal", 3, "#4b4458", "#ffcb76"],
+  ["Snowy", 3, "#c4dcf0", "#e2504a"],
+  ["Matcha", 6, "#8fbf66", "#f0fbd8"],
+  ["Cosmic", 9, "#8f6be0", "#ffe08a"],
 ];
 
 // name, hair, hair light, skin, shirt, shirt light, accessory, favourite, town, stories
@@ -149,7 +149,7 @@ const regulars = [
   ["Sarah", "#2a2129", "#574452", "#a86a44", "#e89239", "#fff0c9", "", 7, 0,
     ["Always in a good mood by the first sip.", "Knows the whole menu by heart.", "The line feels shorter when she’s in it."]],
   ["Nana", "#b3b0b8", "#e6e4ea", "#f7cfb2", "#8a73b8", "#efe6fa", "", 0, 0,
-    ["Keke’s grandma. First in line, every time.", "Jogged here. Wasn’t even breathing hard.", "Challenged Mochi to a race. Won."]],
+    ["Keke’s grandma. First in line, every time.", "Jogged here. Wasn’t even breathing hard.", "Challenged Lulu to a race. Won."]],
   ["Kelly", "#ecc873", "#fff0b8", "#ffd0aa", "#2f9a94", "#d6f4ee", "", 7, 0,
     ["Kade’s mom, and Keke’s mother-in-law.", "Has already worked out. Twice.", "Bought the whole stand a round of water."]],
   ["Jonathan", "#3a2a26", "#6b4a3c", "#e8b48c", "#2f2d38", "#f4f0ea", "", 5, 0,
@@ -163,11 +163,11 @@ const regulars = [
   ["Hana", "#2c2338", "#5b4a72", "#ffd9b8", "#d95878", "#ffc2d0", "bun", 8, 2,
     ["Tends the oldest cherry tree on the hill.", "The tree likes the coffee grounds.", "It bloomed twice this year. She blames you."]],
   ["Kitsu", "#d9742c", "#ffb05e", "#fff0dc", "#f4f0ea", "#ffffff", "fox", 7, 2,
-    ["Pays with leaves. The leaves are gold.", "Mochi bows when they arrive.", "Left a tail hair for luck. It glows."]],
+    ["Pays with leaves. The leaves are gold.", "Lulu bows when they arrive.", "Left a tail hair for luck. It glows."]],
   ["Old Sora", "#d8d5de", "#ffffff", "#eeb98d", "#5d6d8f", "#a8b9da", "sunhat", 2, 2,
     ["Climbs the mountain weekly. For the view of you.", "Says patience is just slow pouring.", "Brought you a stone from the summit."]],
   ["Freya", "#e0b050", "#ffe08a", "#ffe0cc", "#4f86b8", "#c5e6fa", "beanie", 6, 3,
-    ["Ice sculptor. Needs warm hands.", "Carved Mochi life-size. Then twelve feet tall.", "The village voted: the statue stays all year."]],
+    ["Ice sculptor. Needs warm hands.", "Carved Lulu life-size. Then twelve feet tall.", "The village voted: the statue stays all year."]],
   ["Bjorn", "#7a3b24", "#b3603a", "#f0b48c", "#8a4038", "#d98a78", "phones", 9, 3,
     ["Avalanche dog trainer. The dog orders first.", "The dog has a loyalty card.", "Card full. Best day of the dog’s life."]],
   ["Lumi", "#7fc4d8", "#d6f6ff", "#eaf4ff", "#8a7ad8", "#d6ccff", "crown", 8, 3,
@@ -200,7 +200,7 @@ const lattes = [
   ["Rosetta", ["......##......", "....##..##....", "...#..##..#...", "..#..####..#..", ".#.##.##.##.#.", ".##..####..##.", ".#.##.##.##.#.", "..#..####..#..", "...##.##.##...", "....######....", "......##......", "......##......"]],
   ["Star", ["......##......", "......##......", ".....####.....", ".....####.....", "##############", ".############.", "...########...", "...########...", "..####..####..", "..###....###..", ".##........##.", ".............."]],
   ["Swan", ["...###........", "..##.##.......", ".....##....#..", "....##...###..", "...##..####.#.", "...##.####.##.", "...########.#.", "...##########.", "....########..", ".....######...", "..##########..", ".............."]],
-  ["Mochi", ["..#........#..", "..##......##..", "..###....###..", "..##########..", ".############.", ".##..####..##.", ".##..####..##.", ".############.", ".#####..#####.", "..####..####..", "...########...", ".............."]],
+  ["Lulu", ["##..........##", "###........###", "####......####", ".####....####.", "..##########..", "..##########..", "..##..##..##..", "..##..##..##..", "..##########..", "...###..###...", "....######....", ".....####....."]],
 ];
 
 // id, title, stat, target, Dream Points
@@ -210,7 +210,7 @@ const goals = [
   ["Nice wrist", "Pour one perfect latte", "perfect", 1, 1],
   ["Hello, regular", "Meet 3 regulars", "met", 3, 1],
   ["Rush hour", "Start a Coffee Rush", "rushes", 1, 1],
-  ["Good cat", "Pet Mochi 10 times", "pets", 10, 1],
+  ["Good dog", "Pet Lulu 10 times", "pets", 10, 1],
   ["Room service", "Fill 3 big orders", "orders", 3, 1],
   ["Pay day", "Earn $5,000", "life", 5e3, 1],
   ["Ten of a kind", "Get any machine to level 25", "best", 25, 1],
@@ -234,7 +234,7 @@ const goals = [
   ["Bon voyage", "Move to a new town", "trips", 1, 3],
   ["Ocean of coffee", "Sell 100K cups", "cups", 100e3, 2],
   ["Untouchable", "Pour 6 good lattes in a row", "bestStreak", 6, 3],
-  ["Purr machine", "Pet Mochi 100 times", "pets", 100, 2],
+  ["Belly rubs", "Pet Lulu 100 times", "pets", 100, 2],
   ["Trillionaire", "Earn $1T", "life", 1e12, 3],
   ["Whole menu", "Own all 10 machines", "kinds", 10, 3],
   ["Everybody knows you", "Meet 14 regulars", "met", 14, 3],
@@ -254,7 +254,7 @@ const features = [
   ["guests", () => met() >= 4, "Guests", "You have regulars", "Guests come back and grow fond of you. Every heart they earn adds 2% to all sales. Tap someone waiting in line to say hello: it counts as an extra visit. See them all in Guests."],
   ["goals", () => stat("kinds") >= 2, "Goals", "Goals", "Finish goals to earn purple Dream Points. Every goal also adds 2% to all sales."],
   ["order", () => stat("kinds") >= 3, "order", "Big orders", "One guest at a time asks for a big batch. Their card sits at the top left and fills as you sell cups. When it’s full, tap it to get paid."],
-  ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Spend Dream Points on things for her room, aprons and cats. Each piece of furniture adds 5% to all sales."],
+  ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Spend Dream Points on things for her room, aprons and sweaters for Lulu. Each piece of furniture adds 5% to all sales."],
   ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],
   ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales."],
   ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Move to a new town to earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],

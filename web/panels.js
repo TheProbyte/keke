@@ -320,7 +320,7 @@ sheets.Goals = (list) => {
       if (!done && goalDone(i)) reopen();
     });
   });
-  if (!open.length) list.append(node("Every goal complete. Mochi is speechless.", "empty"));
+  if (!open.length) list.append(node("Every goal complete. Lulu is speechless.", "empty"));
 };
 function claimGoal(i, el) {
   if (save.claimed.includes(i) || !goalDone(i)) return;
@@ -366,7 +366,7 @@ sheets.Wardrobe = (list) => {
     items.forEach(([name, cost, a, b], i) => {
       const have = save[ownedKey].includes(i),
         on = save[wornKey] === i;
-      shopRow(list, swatch(a, b), name, on ? "Looking good" : have ? "In the wardrobe" : "New look", on ? "Wearing" : have ? "Wear" : "", cost, "dp", () => {
+      shopRow(list, swatch(a || lulusFur.coat, b || lulusFur.light), name, on ? "Looking good" : have ? "In the wardrobe" : "New look", on ? "Wearing" : have ? "Wear" : "", cost, "dp", () => {
         if (!have) {
           if (save.dp < cost) return sfx.no();
           save.dp -= cost;
@@ -380,7 +380,7 @@ sheets.Wardrobe = (list) => {
     });
   };
   rack(aprons, "wear", "apron", "Keke’s aprons");
-  rack(cats, "coats", "coat", "Mochi’s coat");
+  rack(sweaters, "coats", "coat", "Lulu’s sweaters");
 };
 
 const postcards = {};
@@ -531,7 +531,13 @@ sheets.Settings = (list) => {
   list.append(pair);
   toggle("Sound", "sound");
   toggle("Music", "music", () => (yielded = false));
-  toggle("Tap sound", "tapSound");
+  // Each press moves to the next tap sound and plays it, so they are easy to compare.
+  list.append(button("Tap: " + tapSounds[save.tapSound][1], () => {
+    save.tapSound = (save.tapSound + 1) % tapSounds.length;
+    sfx.tap(1);
+    persist();
+    reopen();
+  }));
   toggle("Vibration", "buzz", () => buzz(20));
   const order = ["auto", "day", "dusk", "night"],
     names = { auto: "changes", day: "day", dusk: "sunset", night: "night" };
@@ -603,7 +609,7 @@ sheets.Statistics = (list) => {
   const rows = [
     ["Cups sold", short(stat("cups"))], ["Earned in total", cash(save.life)], ["Taps", short(stat("taps"))],
     ["Good pours", short(stat("perfect"))], ["Best streak", short(stat("bestStreak"))], ["Rushes", short(stat("rushes"))],
-    ["Golden beans caught", short(stat("goldens"))], ["Big orders filled", short(stat("orders"))], ["Times Mochi was petted", short(stat("pets"))],
+    ["Golden beans caught", short(stat("goldens"))], ["Big orders filled", short(stat("orders"))], ["Times Lulu was petted", short(stat("pets"))],
     ["Towns moved", save.trips], ["Sales multiplier", "×" + short(mult())],
   ];
   list.append(node(rows.map(([a, b]) => "<span>" + a + "</span><b>" + b + "</b>").join(""), "stats"));

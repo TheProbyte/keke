@@ -163,7 +163,7 @@ function queue(t) {
   // What the next guest would like.
   const first = waiting[0];
   if (first && !inRush() && !first.walking && !someoneTalks(t) && (!inside() || !first.ordered))
-    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee"), 1);
+    speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 17)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee"));
   for (const person of [...leaving, ...waiting])
     if (person.saying?.until > t) {
       noteSeen(person, 1 / 60);
@@ -173,7 +173,7 @@ function queue(t) {
 // Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {
   const person = waiting.find((p) => Math.abs(p.x - x) < 13);
-  if (!person || y < guestY() - 56 || y > guestY() + 6) return;
+  if (!person || person.walking || y < guestY() - 56 || y > guestY() + 6) return;
   const now = performance.now();
   if (person.greeted) {
     // They always have something else to say.
@@ -184,7 +184,7 @@ function greet(x, y) {
   lastHello = performance.now();
   hearts(person.x, guestY() - 56, 3);
   speakUp(person, performance.now());
-  sfx.purr();
+  sfx.pop();
   count("hellos");
   if (giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
   if (person.id === "critic") return pop("Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff");

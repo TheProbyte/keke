@@ -4,7 +4,7 @@ const dayTypes = {
   music: ["Live music", "Meghan is singing. Happy guests pay 25% more."],
   market: ["Market day", "All machines cost 20% less today."],
   rain: ["Rainy day", "Everyone wants something warm. Coffee Rush fills twice as fast."],
-  cats: ["Cat visitor", "A friend of Mochi’s dropped by. Pet them once for 10 minutes of sales."],
+  cats: ["Puppy visitor", "A friend of Lulu’s dropped by. Pet them once for 10 minutes of sales."],
   critic: ["Critic in town", "A food critic will stop by. Serving them pays 10 minutes of sales."],
   lucky: ["Lucky day", "There’s a rainbow. Golden beans come twice as often."],
   sunday: ["Sunday crowd", "Everyone comes by. The line is longer and hellos count double."],
@@ -169,7 +169,7 @@ function singer(x, y, s) {
   const f = Math.floor(s * 5) % 8,
     long = Math.floor(s * 1.2) % 3 > 0,
     lean = [0, 0.6, 1, 0.6, 0, -0.6, -1, -0.6][f];
-  oval(x, y + 1, 13, 3, "#3a223044");
+  sunShadow(x, y, 20, 14);
   stamp(["singer", f, long].join(), x, y, [-28, -62, 56, 65], (m) =>
     figure(m, lookOf(0), {
       ...rest, turn: 0.25, eyes: "happy", mouth: long ? "open" : "smile", head: f % 4 === 1 ? 1 : 0, tip: lean, sway: lean, handL: [-13, long ? -24 : -15], handR: [12, -23],
@@ -188,20 +188,15 @@ function singer(x, y, s) {
     c.globalAlpha = 1;
   }
 }
-// The visiting cat borrows the cat drawing with a coat Mochi isn't wearing.
+// Lulu's friend from down the road: white, with brown ears.
+const friendFur = { coat: "#fbf6ee", light: "#ffffff", tan: "#b5764a", nose: "#3a2a30", ear: "#a8683f" };
 let visitorHop = 0;
-function visitingCat(x, y, s) {
-  const coat = [0, 1, 2].filter((i) => i !== save.coat)[Math.floor(Date.now() / 864e5) % 2],
-    mood = s % 23 > 15 ? "wash" : "sit",
+function visitingDog(x, y, s) {
+  const mood = s % 23 > 15 ? "wash" : "sit",
     f = Math.floor(s * (mood === "wash" ? 6 : 3)) & 7,
     happy = performance.now() - visitorHop < 900;
-  oval(x, y + 1, 11, 2, "#3a223044");
-  stamp(["visitor", coat, mood, f, happy].join(), x, y - (happy ? Math.abs(Math.sin((performance.now() - visitorHop) / 140)) * 6 : 0), [-20, -32, 44, 35], (m) => {
-    const mine = save.coat;
-    save.coat = coat;
-    catModel(m, mood, f, happy);
-    save.coat = mine;
-  });
+  sunShadow(x, y, 19, 7);
+  stamp(["visitor", mood, f, happy].join(), x, y - (happy ? Math.abs(Math.sin((performance.now() - visitorHop) / 140)) * 6 : 0), [-20, -34, 44, 37], (m) => dogModel(m, mood, f, happy, friendFur, sweaters[0]));
   if (giftOpen("cats")) stamp("wanthug", x + 14, y - 30 + Math.sin(s * 3) * 1.5, [-7, -7, 15, 15], (m) => m.limb(-2.4, -1.4, 2.6, 0, 2.6, 1, "#ff7f92").limb(2.4, -1.4, 2.6, 0, 2.6, 1, "#ff7f92"));
 }
 function balloons(s, colors) {
@@ -219,7 +214,7 @@ function paintDay(s, inFront) {
     [x, y] = visitorSpot();
   if (y > 264 === inFront) {
     if (now === "music") singer(x, y, s);
-    if (now === "cats") visitingCat(x, y, s);
+    if (now === "cats") visitingDog(x, y, s);
   }
   if (inFront || inside()) return;
   if (now === "fair") balloons(s, ["#ff8f86", "#ffd25e", "#7cc8f2"]);
@@ -241,7 +236,7 @@ function tapVisitor(x, y) {
   if (Math.abs(x - vx) > 16 || y < vy - 32 || y > vy + 8) return false;
   visitorHop = performance.now();
   hearts(vx, vy - 24, 3);
-  sfx.purr();
+  sfx.pet();
   if (giftOpen("cats")) takeGift(vx, vy - 20, "New friend!");
   return true;
 }

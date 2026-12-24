@@ -63,7 +63,7 @@ with game(360, 740) as g:
     assert js("save.shop===3 && save.beans===8")
     tap("Close")
 
-    # Home, wardrobe and Mochi's coats
+    # Home, wardrobe and Lulu's coats
     tap("Home")
     tap("Furnish")
     for name in js("furniture.map(f=>f[0])"):

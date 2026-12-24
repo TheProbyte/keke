@@ -14,13 +14,13 @@ const lines = {
   10: [["Cold brew. Colder. Colder!", "Hold the ice. No, let me hold it."], ["Totally a human. Look: legs!", "Seaweed? In my hair? Fashion."]],
   11: [["Something bright. It’s my job.", "One to keep the light on."], ["Blink twice if you need sugar.", "I’m a night person. Literally."]],
   12: [["A quiet cup for a quiet morning.", "One for me, one for the tree."], ["The tree told me a secret.", "Petals are nature’s confetti."]],
-  13: [["I shall pay in leaves.", "Something foxy, please."], ["You saw a tail? No you didn’t.", "Mochi knows what I am."]],
+  13: [["I shall pay in leaves.", "Something foxy, please."], ["You saw a tail? No you didn’t.", "Lulu knows what I am."]],
   14: [["Slowly, please. Slower. Perfect.", "Whatever the mountain is having."], ["I climbed all this way for the foam.", "Wisdom is just a long nap."]],
   15: [["Hot! As hot as it goes!", "Anything I can hold with mittens."], ["I carved you in ice. You melted.", "My eyelashes froze. Worth it."]],
   16: [["The dog will have the same.", "Two. One is for the dog."], ["Good boy! Oh, not you. Well, you too.", "Avalanche? No, that was my stomach."]],
   17: [["Something that sparkles, please.", "Warm. But not too warm for me."], ["I left frost on your window. Sorry!", "The sky is my nightlight."]],
   18: [["One small sip for man...", "Ground control, I need caffeine."], ["Houston, we have a refill.", "Long commute. Great coffee."]],
-  19: [["TAKE ME TO YOUR LATTE.", "One matcha, Earth size."], ["We come in peace and for snacks.", "Your cat is our king."]],
+  19: [["TAKE ME TO YOUR LATTE.", "One matcha, Earth size."], ["We come in peace and for snacks.", "Your dog is our king."]],
   20: [["ONE OIL. I MEAN COFFEE.", "ORDER: YES."], ["BEEP. THAT WAS A LAUGH.", "I AM 40 PERCENT FOAM."]],
   21: [["No rush, sweetie. I brought cookies.", "Something warm, like you."], ["You have the kindest face.", "I saved you a butterscotch.", "Slow is how you see the flowers."]],
   22: [["I like my coffee like my jokes: dad.", "Have a brew-tiful day!"], ["Espresso yourself!", "This coffee got mugged. Get it?", "Who touched the thermostat?"]],
@@ -58,7 +58,7 @@ function hush() {
   staffTalk.hunter = staffTalk.destiny = null;
 }
 // Now and then somebody says something while ordering. Never in a rush.
-const chatty = (t) => !inRush() && !pouring && t - lastChat > 28000 && Math.random() < 0.6;
+const chatty = (t) => !inRush() && !pouring && t - lastChat > (tappingFast() ? 45000 : 28000) && Math.random() < 0.6;
 // Hunter and Destiny answer too, but not to every tap on the counter.
 const staffTalk = {};
 function tapStaff(x, y) {

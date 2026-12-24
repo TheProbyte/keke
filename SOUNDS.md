@@ -39,8 +39,6 @@ Every recording in `web/sounds.js` is CC0 (public domain): free to use without c
 | spill | [Small Water Spill](https://freesound.org/people/Braleven/sounds/319418/) | Braleven |
 | bell | [shop_door_bell.wav](https://freesound.org/people/3bagbrew/sounds/57743/) | 3bagbrew |
 | shutter | [1968 Praktica Super TL Camera Shutter 03](https://freesound.org/people/kurumik/sounds/871470/) | kurumik |
-| purr | [purring happy cat.mp3](https://freesound.org/people/Minscer/sounds/424355/) | Minscer |
-| meow | [cat meow short](https://freesound.org/people/skymary/sounds/412017/) | skymary |
 | chime | [walt's bar chimes.mp3](https://freesound.org/people/Dann/sounds/540295/) | Dann |
 | sip | [Water Sip](https://freesound.org/people/SeanPorio/sounds/519268/) | SeanPorio |
 | pop | [The Best Bubble Pop Sound For Game and UI](https://freesound.org/people/el_boss/sounds/669918/) | el_boss |
@@ -57,3 +55,14 @@ Every recording in `web/sounds.js` is CC0 (public domain): free to use without c
 | pour | [Pouring Earl Grey Tea.mp3](https://freesound.org/people/Honokuropanda/sounds/685933/) | Honokuropanda |
 | rain | [SuburbRain_OutdoorLoop.wav](https://freesound.org/people/PhilllChabbb/sounds/238431/) | PhilllChabbb |
 | cafe | [Coffee Shop.wav](https://freesound.org/people/Trainscough5407/sounds/404478/) | Trainscough5407 |
+| bark1 | [Small Dog Bark](https://freesound.org/people/SecureSubset/sounds/800278/) | SecureSubset |
+| bark2 | [Tiny Dog Bark](https://freesound.org/people/qubodup/sounds/813120/) | qubodup |
+| whine | [Chihuahua Puppy Whine](https://freesound.org/people/AustinXYZ/sounds/350593/) | AustinXYZ |
+| pant | [Dog Panting Loop](https://freesound.org/people/qubodup/sounds/827433/) | qubodup |
+| sniff | [Dog Sniffing](https://freesound.org/people/Burp_F_Fury/sounds/721000/) | Burp_F_Fury |
+| drip1 | [Drip Sound](https://freesound.org/people/qubodup/sounds/792926/) | qubodup |
+| drip2 | [Drip 5 [dry] [plip]](https://freesound.org/people/magnuswaker/sounds/524222/) | magnuswaker |
+| drip4 | [droplet](https://freesound.org/people/MasterSuite/sounds/667386/) | MasterSuite |
+| key1 | [Keyboard - Press down](https://freesound.org/people/Foxfire-/sounds/570754/) | Foxfire- |
+| key2 | [Keyboard_Tactile_8](https://freesound.org/people/StavSounds/sounds/766639/) | StavSounds |
+| key3 | [UI Keyboard Key Click](https://freesound.org/people/Qvantor/sounds/878241/) | Qvantor |

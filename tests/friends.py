@@ -89,7 +89,7 @@ with game(init=CLOCK, plain_day=False) as g:
     js("tapRoom(3,220)")
     assert js("performance.now()-waveAt<200")
     pets = js("stat('pets')")
-    js("tapRoom(...roomCat().map((v,i)=>v-i*8))")
+    js("tapRoom(...roomDog().map((v,i)=>v-i*8))")
     assert js("stat('pets')") == pets + 1
     js("for(let i=0;i<40;i++)paint(performance.now()+i*1000,.016)")
     # Every recording unpacks, every effect plays, and muting silences them.
@@ -98,6 +98,11 @@ with game(init=CLOCK, plain_day=False) as g:
     tab.wait_for_function("audio.state==='running' && Object.keys(sounds).length===Object.keys(clips).length")
     js("save.sound=true;startAudio();Object.values(sfx).forEach(f=>f(3));startPourSound();stopPourSound()")
     js("for(const id of songs.keys()){save.place=id;for(let i=0;i<160;i++)playStep(songs[id],i,audio.currentTime+1+i*.01,.1,i%3===0)}save.place=0")
+    # Fast tapping melts into one trickle, which stops when she does. Each choice plays.
+    js("for(let i=0;i<9;i++)tapRate(1)")
+    tab.wait_for_function("!!air.pour && air.pour.gain.gain.value>.02")
+    tab.wait_for_function("tapRate()<1 && (!air.pour || air.pour.gain.gain.value<.02)")
+    js("for(save.tapSound=0;save.tapSound<tapSounds.length;save.tapSound++){tapHeat=0;delete lastPlayed.tap;sfx.tap(3)}save.tapSound=1")
     # The songs play, skip, stop with the setting and give way to another app.
     tab.wait_for_function("radio && !radio.paused && radio.currentTime>0 && radio.volume>0")
     assert js("(()=>{const a=track()[0];nextSong();return track()[0]!==a})()")

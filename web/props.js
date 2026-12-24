@@ -131,6 +131,20 @@ function planter(x, y, wide = 15) {
   });
 }
 
+// The sun sits high on the left, so shadows fall forward and to the right: short by
+// day, long at sunset, and only a soft pool under your feet at night.
+function sunShadow(x, y, w, tall = 10) {
+  const now = phase();
+  if (inside() || now === "night") return oval(x, y, Math.round(w * 0.55), 2, "#1c143044");
+  const long = Math.round(tall * (now === "dusk" ? 1.5 : 0.8));
+  oval(x, y, Math.round(w * 0.55), 2, "#3a223038");
+  for (let i = 0; i < long; i++) r(Math.round(x - w / 2 + i * 1.1), y + i, Math.max(2, Math.round(w * (1 - (i / long) * 0.45))), 1, "#3a2230" + ["2c", "26", "1c", "10"][Math.floor((i / long) * 4)]);
+}
+// Something hanging in front of a wall
+function dropShadow(x, y, w, h, far = 2) {
+  r(x + far, y + h, w, far, "#2a162650");
+  r(x + w, y + far, far, h - far, "#2a162650");
+}
 // ---- The stand. It starts as the white pop-up tent on the plaza, and every
 // renovation makes it a little more of a festival.
 const barTop = 172;
@@ -144,6 +158,7 @@ function queueRail(s, brass) {
     r(a + s * i, y, 2, 2, brass ? (i % 4 < 2 ? "#c94f55" : "#e8726a") : "#33344a");
     if (!brass) r(a + s * i, y, 2, 1, "#5b5e78");
   }
+  for (const x of [a, b]) sunShadow(x, 219, 6, 15);
   for (const x of [a, b]) stamp("post" + brass, x, 219, [-7, -33, 15, 36], (m) => m.ball(0, 0, 5.5, 1.8, brass ? "#8a6a4a" : "#3a3c4e").next().limb(0, -1, 1.2, 0, -27, 1.2, post, { gloss: 1 }).next().ball(0, -29, 2.4, 2.2, brass ? "#ffd98a" : "#4a4d66", { gloss: 1 }));
 }
 // Stacked stone veneer, long and thin.
@@ -166,6 +181,9 @@ function paintStand() {
     glory = save.shop >= 12;
   // The tent's shadow on the ground
   for (let i = 0; i < 26; i++) r(-tentHalf - 2 - i * 0.5, 190 + i, tentHalf * 2 + 6 + i * 0.4, 1, "#3a22302c");
+  for (const x of [-tentHalf + 2, tentHalf - 2]) sunShadow(x, 213, 5, 16);
+  sunShadow(85, 211, 24, 14);
+  sunShadow(0, 210, barHalf() * 2, 9);
   // Back legs, underside and braces
   for (const x of [-54, 51]) {
     r(x, 112, 3, 90, "#b4bacc");
@@ -177,6 +195,7 @@ function paintStand() {
     line(0, 111, s * 46, 122, "#dfe3ea", 2);
     line(s * 70, 114, s * 53, 130, "#eef0f4", 2);
   }
+  dropShadow(-19, 122, 72, 45, 3);
   if (save.shop >= 9) {
     // Hand-lettered chalkboard
     box(-19, 122, 72, 45, "#3b3644", "#e2b36a");
@@ -195,6 +214,8 @@ function paintStand() {
       r(44, 138 + j * 3, 5, 1, "#5d6570");
     }
   }
+  // The canvas roof shades whatever hangs right under it.
+  for (let i = 0; i < 12; i++) r(-53, 124 + i, 107, 1, "#2a1626" + ["48", "3c", "30", "24", "18", "0c"][i >> 1]);
   if (save.shop >= 5) {
     box(41, 131, 30, 4, "#a8683f", shade("#a8683f", 0));
     r(42, 132, 28, 1, shade("#a8683f", 4));
@@ -219,12 +240,14 @@ function paintStand() {
     box(x, barTop + 3, 52, 32, "#8d8890", metal);
     veneer(x + 1, barTop + 6, 50, 28);
   }
-  r(-half + 1, barTop + 5, half * 2 - 1, 2, "#3a22304a");
+  // Under the edge of the counter
+  for (let i = 0; i < 7; i++) r(-half + 1, barTop + 5 + i, half * 2 - 1, 1, "#2a1626" + ["70", "5c", "46", "34", "24", "16", "0a"][i]);
   const top = "#a55a38";
   box(-half - 2, barTop - 1, half * 2 + 5, 7, top, ink);
   r(-half - 1, barTop, half * 2 + 3, 2, "#f3ad69");
   r(-half - 1, barTop + 4, half * 2 + 3, 1, shade(top, 2));
   r(0, barTop, 1, 5, shade(top, 1));
+  dropShadow(-19, barTop + 11, 39, 15);
   box(-19, barTop + 11, 39, 15, "#34343d", "#e8ce9e");
   r(-18, barTop + 12, 37, 1, "#575064");
   lettering("Origin", 0, barTop + 14, cream);
@@ -251,7 +274,10 @@ function paintStand() {
     box(-66, 180, 10, 10, "#f3f4f2", metal);
     r(-65, 184, 8, 1, "#c9ced6");
   }
-  if (save.shop >= 1) for (const s of [-1, 1]) planter(s * (half - 6), 211, 15);
+  if (save.shop >= 1) for (const s of [-1, 1]) {
+    sunShadow(s * (half - 6), 211, 15, 12);
+    planter(s * (half - 6), 211, 15);
+  }
   for (const s of [-1, 1]) queueRail(s, save.shop >= 7);
   if (save.shop >= 8) for (const s of [-1, 1]) {
     const x = s * 62;
@@ -261,6 +287,7 @@ function paintStand() {
       for (const [a, b, p] of [[-6, 0, "#ff9a99"], [4, -4, "#fff4d8"], [7, 4, "#ff9a99"], [-1, 5, "#ffce65"]]) bloom(m, a, b, p, 0.9);
     });
   }
+  sunShadow(-69, 240, 25, 18);
   stamp("signboard" + chalkWord(), -71, 241, [-16, -37, 35, 41], signModel);
   if (save.shop >= 10) for (let i = 0; i < 13; i++) {
     const x = -72 + i * 12, y = 114 + Math.round(Math.abs(Math.sin(i * 0.8)) * 3), flag = ["#ffce65", "#ff9a99", "#85c8ba"][i % 3];
@@ -270,6 +297,14 @@ function paintStand() {
   if (phase() === "dusk") tintLayer("#ff7a3c26");
   if (night) {
     duskOver();
+    // Lamplight spills onto the paving.
+    if (save.shop >= 4) {
+      c.save();
+      c.scale(1, 0.34);
+      shine(0, 236 / 0.34, 88, "#ffb85a5c");
+      if (save.shop >= 11) for (const x of [-84, 84]) shine(x, 226 / 0.34, 46, "#ff9f5a55");
+      c.restore();
+    }
     lettering("Origin", 0, barTop + 14, "#ffe6a8");
   }
   if (save.shop >= 11) for (const [x, y, t] of [[-86, 96, "#ff9a78"], [86, 96, "#ffce65"], [-84, 122, "#ffce65"]]) {

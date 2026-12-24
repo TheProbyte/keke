@@ -190,11 +190,19 @@ const sfx = {
   no: () => play("no", 0.95) || tone(196, 0.14, 0, "triangle", 0.09),
   // Tapping is most of the game, so it is barely there: a soft touch that gets
   // softer the longer she keeps going, and a note only now and then.
+  // Slow taps drip into the cup, a little higher each time as it fills. Fast taps
+  // aren't more drips: they run together into one soft trickle (see playAir).
   tap(combo) {
-    if (save.tapSound && every("tap", 170)) take("tap", combo > 12 ? 0.22 : 0.4, { low: 1500 });
+    const kind = tapSounds[save.tapSound][0];
+    if (!kind) return;
+    const quick = Math.max(0, 1 - tapRate() / 7);
+    if (kind === "drip") every("tap", 120) && take("drip", 0.12 + 0.3 * quick, { rate: 0.86 + (combo % 5) * 0.06 });
+    else if (kind === "pop") every("tap", 90) && play("pop", 0.1 + 0.16 * quick, { rate: 0.7 + Math.random() * 0.25, low: 1800 });
+    else every("tap", 70) && take("key", 0.24 + 0.2 * quick, { low: 2000 });
   },
   cup() {
     if (!save.tapSound) return;
+    if (tapRate() > 4) return void (every("cupnote", 6000) && pluck(step(5), 0.1));
     if (every("cup", 1500)) take("cup", 0.26, { low: 3800 });
     if (every("cupnote", 5000)) pluck(step(5 + Math.floor(Math.random() * 4)), 0.16, 0.04);
   },
@@ -235,9 +243,14 @@ const sfx = {
   bell: () => every("bell", 60000) && play("bell", 0.16),
   hiss: () => every("hiss", 45000) && play("steam", 0.16, { length: 0.8 }),
   sip: () => every("sip", 40000) && play("sip", 0.22),
-  purr() {
-    if (every("meow", 2600) && Math.random() < 0.6) play("meow", 0.4, { rate: 0.96 + Math.random() * 0.14 });
-    if (every("purr", 1400)) play("purr", 0.6, { length: 1.5 }) || tone(66, 0.4, 0, "sawtooth", 0.12);
+  // Lulu: mostly happy panting and sniffs, sometimes a tiny bark.
+  pet() {
+    if (!every("pet", 900)) return;
+    const roll = Math.random();
+    if (roll < 0.25) take("bark", 0.3);
+    else if (roll < 0.45) play("whine", 0.26, { rate: 0.98 + Math.random() * 0.1 });
+    else if (roll < 0.65) play("sniff", 0.4);
+    else play("pant", 0.5, { rate: 1.12 });
   },
   travel() {
     play("whoosh", 0.55);
@@ -267,15 +280,27 @@ function stopPourSound() {
   pourSound?.();
   pourSound = null;
 }
-// Quiet sound of the place itself: rain outside, chatter in the café.
+// Tap sounds to choose from in Settings. The last one is silence.
+const tapSounds = [["", "off"], ["drip", "coffee"], ["pop", "bubbles"], ["key", "soft keys"]];
+// Taps per second lately, sinking to nothing soon after she stops.
+let tapHeat = 0,
+  tapHeatAt = 0;
+function tapRate(hit = 0) {
+  const now = performance.now();
+  tapHeat = Math.min(9, tapHeat * Math.exp((tapHeatAt - now) / 700) + hit);
+  tapHeatAt = now;
+  return tapHeat / 0.7;
+}
+// Quiet sound of the place itself: rain outside, chatter in the café, and coffee
+// running while she taps fast.
 const air = {};
 function playAir() {
   const wet = !menu && !home && !save.open && raining();
-  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0]]) {
+  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", save.tapSound === 1 && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
     const want = canPlay() ? level : 0;
-    if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true });
+    if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true, low: name === "pour" ? 1500 : 0 });
     if (!air[name]) continue;
-    air[name].gain.gain.setTargetAtTime(want, audio.currentTime, 0.7);
+    air[name].gain.gain.setTargetAtTime(want, audio.currentTime, name === "pour" ? 0.22 : 0.7);
     if (want) air[name].quiet = 0;
     else if ((air[name].quiet = (air[name].quiet || 0) + 1) > 40) {
       air[name].source.stop();

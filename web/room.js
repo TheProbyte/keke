@@ -323,9 +323,9 @@ function paintRoom(s, dt) {
     };
     figure(m, { ...kekeLook(), offDuty: true }, pose);
   });
-  // Mochi curls up beside her.
-  mochi.hop = Math.max(0, mochi.hop - dt * 2.4);
-  cat(...roomCat(), s, -1, act === "pet" ? "sit" : "nap");
+  // Lulu curls up beside her.
+  lulu.hop = Math.max(0, lulu.hop - dt * 2.4);
+  dog(...roomDog(), s, -1, act === "pet" ? "sit" : "nap");
   // The big floor fan, on tall screens.
   if (footer > 300) {
     const x = -62, y = Math.min(332, Math.round(footer) - 8);
@@ -340,16 +340,16 @@ function paintRoom(s, dt) {
     oval(x, y - 32, 3, 3, "#3b3644");
   }
 }
-const roomCat = () => (has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
+const roomDog = () => (has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
 // What a tap does. Every piece answers with a hop and its own sound.
 function tapRoom(x, y) {
   const now = performance.now(),
-    [cx, cy] = roomCat();
+    [cx, cy] = roomDog();
   if (Math.abs(x - cx) < 14 && y > cy - 24 && y < cy + 6) {
-    mochi.hop = 1;
+    lulu.hop = 1;
     hearts(cx, cy - 16, 3);
     count("pets");
-    sfx.purr();
+    sfx.pet();
     return buzz([8, 30, 8]);
   }
   if (Math.abs(x - 3) < 14 && y > couchY - 44 && y < couchY + 18) {

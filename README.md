@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.6.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.7.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -18,12 +18,12 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Big orders** sit on a card at the top left with the guest’s face. When the card is full, tap it to get paid.
 - **Coffee Rush** and **golden beans** join later. A golden bean always pays two minutes of sales.
 - **Twelve renovations** grow the plain tent into a festival stand. Finish them to open Origin Coffee, with six more fittings inside.
-- **Every day is different**: live music, market day, a visiting cat, a food critic, a street fair and more, with the seasons dressing the stand.
+- **Every day is different**: live music, market day, a visiting puppy, a food critic, a street fair and more, with the seasons dressing the stand.
 - **Real people**: in Settings, turn guests into people you know, with their look, their usual order, things they say and their birthday. It all stays on the phone.
 - **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. Moving earns Golden Beans for permanent perks.
 - **Everyone has something to say** when they order, and something else when you tap them. Couples come in together, Meghan sings on live music days, and Eric’s photos collect in an album under Guests.
 - **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it.
-- **27 regulars**, 40 goals, 18 things for Keke’s room, 7 aprons and 5 coats for Mochi the cat.
+- **27 regulars**, 40 goals, 18 things for Keke’s room, 7 aprons and 4 sweaters for Lulu the dog.
 
 Origin sells at half speed while the app is closed. Progress is saved on the phone. **Settings → Back up save** gives you a code that restores it anywhere.
 
@@ -45,7 +45,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `economy.js` | Save format, carrying over older saves, and all formulas |
 | `rig.js` | The renderer that shades every character and object from simple parts |
 | `places.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
-| `cast.js`, `guests.js` | Keke, Mochi, the regulars and the queue |
+| `cast.js`, `guests.js` | Keke, Lulu, the regulars and the queue |
 | `talk.js` | What people say, special notes and Eric’s photo album |
 | `juice.js`, `sound.js`, `sounds.js` | Particles and numbers, effects and music, and the recordings they use |
 | `days.js`, `people.js` | Daily themes and seasons; guests as real people |
