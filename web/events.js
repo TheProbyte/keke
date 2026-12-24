@@ -8,7 +8,7 @@ let combo = 0,
 
 const rushPace = () => (today() === "rain" ? 2 : 1);
 // From the third quick tap in a row, every tap is coffee: nobody gets a hello by accident.
-const tappingFast = () => !!steady || combo > 2 && performance.now() - comboAt < 650;
+const tappingFast = () => !!steady || grooving() || (combo > 2 && performance.now() - comboAt < 650);
 function tapCart(x, y, answered = false) {
   const now = performance.now(),
     gap = now - comboAt;
@@ -16,18 +16,19 @@ function tapCart(x, y, answered = false) {
   combo = gap < 1100 ? combo + 1 : 1;
   comboAt = now;
   noteTap(now);
-  tapSplash(x, y, brewOnce(x, y));
+  tapSplash(x, y, brewOnce(x, y, tapAlong(x, y, now)));
   // Whoever or whatever was touched may have answered with a sound already.
   if (!answered) sfx.tap(combo);
   buzz(tapBuzz);
 }
 // What every brew does, by tap or by holding. True when it filled a cup.
-function brewOnce(x, y) {
+function brewOnce(x, y, times = 1) {
   lastPress = performance.now();
   tapRate(1);
   count("taps");
   if (unlocked("rush") && !inRush()) save.meter = Math.min(1, save.meter + 0.005 * rushPace());
-  const { cup } = tapBrew();
+  const { cup } = tapBrew(times);
+  if (save.boosts.rainbow?.until > Date.now()) add("spark", x + spread(9), y + spread(7), { vy: -20, life: 0.5, color: rainbowTones[stat("taps") % 6] });
   tossCoin(x, y);
   if (cup) {
     steam(dripX(), 150, 2);
@@ -47,42 +48,42 @@ function startRush() {
   persist();
 }
 
-function beanArt(x, y) {
-  stamp("golden", x, y, [-11, -11, 23, 23], (m) =>
-    m.ball(0, 0, 7.4, 9.4, "#ffc93c", { tilt: 0.6, gloss: 1 }).next().limb(3.6, -6, 1, 0, 0, 1.2, "#a8621c").limb(0, 0, 1.2, -3.6, 6, 1, "#a8621c"));
+function beanArt(x, y, tone = "#ffc93c") {
+  stamp("golden" + tone, x, y, [-11, -11, 23, 23], (m) =>
+    m.ball(0, 0, 7.4, 9.4, tone, { tilt: 0.6, gloss: 1 }).next().limb(3.6, -6, 1, 0, 0, 1.2, tone === "#ffc93c" ? "#a8621c" : "#6b4a7a").limb(0, 0, 1.2, -3.6, 6, 1, tone === "#ffc93c" ? "#a8621c" : "#6b4a7a"));
 }
 function goldenAt(now) {
+  if (golden.kind === "shy") return shyAt(now);
   const k = (now - golden.born) / 15000;
   return [golden.way * (k * (W + 40) - W / 2 - 20), 122 + Math.sin(k * 9) * 14, k];
 }
 function updateGolden(now) {
-  if (golden && goldenAt(now)[2] > 1) golden = null;
-  if (golden || home || menu || panel || !unlocked("golden") || now < nextGolden) return;
-  golden = { born: now, way: Math.random() < 0.5 ? 1 : -1 };
+  // Lulu comes along home, so the digging waits for another time.
+  if (dig && (home || menu)) stopDig();
+  if (golden?.kind === "shower" ? now - golden.born > 700 + showerSize * 330 + showerFall : golden && goldenAt(now)[2] > 1) golden.kind === "shower" ? endShower() : (golden = null);
+  if (golden || dig || home || menu || panel || !unlocked("golden") || now < nextGolden) return;
+  sendBean(now);
   nextGolden = now + 15000 + (170 + Math.random() * 80) * 1000 * 0.82 ** perk("luck") * (today() === "lucky" ? 0.5 : 1);
   sfx.shiny();
 }
 function paintGolden(now) {
   if (!golden) return;
-  const [x, y] = goldenAt(now),
-    label = textImage("Tap me!", "#ffe45e");
-  glow(x, y, 26, "#ffe45eaa");
-  beanArt(x, y + Math.sin(now / 200) * 1.5);
-  sparkle(x + Math.cos(now / 420) * 14, y + Math.sin(now / 420) * 12, "#fff6a8", 1);
-  c.drawImage(label, Math.round(x - label.width / 2), Math.round(y + 13));
+  paintBeanKind(now);
 }
-// Always the same prize, so you always know what you're chasing.
+// The ordinary kind is always the same prize, so you always know what you're chasing.
 const goldenPrize = () => Math.max(100, perSecond() * 120);
 function catchGolden() {
   const [x, y] = goldenAt(performance.now()),
-    won = goldenPrize();
+    { kind } = golden,
+    [won, text] = beanPrize(kind);
   golden = null;
+  if (kind === "rainbow") boost("rainbow", 5, 10);
   count("goldens");
   gainCash(won);
   sparks(x, y, 12, "#ffe45e");
   ring(x, y, "#ffe45e", 30);
   coinStream([x, y], "#cash", 8);
-  pop("Golden bean! +" + cash(won), 0, 96, "#ffe45e");
+  pop(text, 0, 96, "#ffe45e");
   sfx.fanfare();
   buzz([15, 25, 40]);
   persist();

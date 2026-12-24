@@ -309,6 +309,6 @@ const features = [
   ["order", () => stat("kinds") >= 3, "order", "Big orders", "One guest at a time asks for a big batch. Their card sits at the top left and fills as you sell cups. When it’s full, tap it to get paid."],
   ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Swipe sideways to go home and back. Spend Dream Points on things for her room, aprons and sweaters for Lulu. Each piece of furniture adds 5% to all sales."],
   ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],
-  ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales."],
+  ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales. Now and then a special one turns up instead."],
   ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Finish the shop here first; Travel shows what’s left. Then move to a new town and earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
 ];

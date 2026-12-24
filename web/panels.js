@@ -327,6 +327,10 @@ sheets.Regular = (list) => {
     const need = [1, 3, 5][i];
     list.append(node(n >= need ? text : "Unlocks at " + "♥".repeat(need), "story" + (n >= need ? "" : " shut")));
   });
+  if (powers[shownGuest]) {
+    const [kind, text] = powers[shownGuest], on = n >= powerHearts;
+    list.append(node(icon("bolt") + "<div><b>" + (on ? text : "Helps out at " + "♥".repeat(powerHearts)) + "</b><small>" + (on ? powerKinds[kind][1] : "Good friends do something kind now and then") + "</small></div>", "row" + (on ? "" : " locked")));
+  }
   list.append(button("All regulars", () => openPanel("Guests")));
 };
 
@@ -660,6 +664,8 @@ sheets["Dev settings"] = (list) => {
     ["Fill the rush bar", () => (save.meter = 1)],
     ["Unlock every feature", () => features.forEach(([id]) => unlocked(id) || unlockFeature(id))],
     ["Send a golden bean", () => (unlocked("golden") || unlockFeature("golden"), (nextGolden = 0), closePanel())],
+    ["Send a special bean", () => (unlocked("golden") || unlockFeature("golden"), sendBean(performance.now(), ["rainbow", "shower", "shy"][stat("cheat") % 3]), count("cheat"), closePanel())],
+    ["Lulu digs", () => (unlocked("golden") || unlockFeature("golden"), (nextDig = 0), closePanel())],
     ["Open the shop", () => ((save.shop = 12), (save.open = save.stats.opened = 1), paintLayers(false), openShop())],
     ["Reach the next town", () => (save.run = Math.max(save.run, beanUnit() * 1.01))],
   ];

@@ -46,6 +46,9 @@ function fresh() {
     // Mini games: when the next cookies can go in, and the day of the last fetch prize
     oven: 0,
     fetched: 0,
+    // When the tip jar in Who ordered what counts again, and the day Lulu last dug up a Dream Point
+    tray: 0,
+    dug: 0,
     tipped: 0,
     santa: 0,
     wear: [0],
@@ -202,7 +205,7 @@ const stationRate = (i) => (save.lv[i] * cupPrice(i)) / stations[i][2];
 const perSecond = () => stations.reduce((n, _, i) => n + (owned(i) ? stationRate(i) : 0), 0);
 const cupsPerSecond = () => stations.reduce((n, s, i) => n + save.lv[i] / s[2], 0);
 
-const boostKinds = ["pour", "rush", "kade", "cookies", "record"];
+const boostKinds = ["pour", "rush", "kade", "cookies", "record", "friend"];
 function boostNow(now = Date.now()) {
   return boostKinds.reduce(
     (m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
@@ -309,8 +312,11 @@ function collect() {
 const holdRate = () => holdSteps[save.grip][2];
 const holdHands = () => holdSteps[save.grip][3] || 1;
 const tapValue = () => (2 ** save.kettle * lifeMult() + perSecond() * 0.03) * 2 ** perk("fingers") * boostNow();
-function tapBrew() {
-  const paid = tapValue();
+// Boosts for taps and holding only: a rainbow bean, or a friend cheering. The advice on
+// what to buy leaves them out, since they are over in seconds.
+const tapLift = (now = Date.now()) => ["rainbow", "cheer"].reduce((m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
+function tapBrew(times = 1) {
+  const paid = tapValue() * tapLift() * times;
   gainCash(paid);
   save.brew++;
   if (save.brew < tapsPerCup) return { paid, cup: false };

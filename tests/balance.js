@@ -1,5 +1,7 @@
 // Plays the real economy headless, buying whatever the big button suggests, and
 // checks the pace minute by minute. node tests/balance.js [hours]
+// PLAIN=1 leaves out special beans, Lulu's digging, friends helping and the tips from
+// Who ordered what, to see how much faster those make it.
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const hours = +(process.argv[2] ?? 12);
 let now = 1.8e12;
@@ -8,6 +10,7 @@ for (const f of ["data", "economy"])
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../web", f + ".js"), "utf8"), ctx);
 if (process.env.TUNE) vm.runInContext(process.env.TUNE, ctx);
 ctx.tick = (ms) => (now += ms);
+ctx.extras = !process.env.PLAIN;
 const out = vm.runInContext("(" + function (limit) {
   const log = [], marks = {}, waits = [], moves = [];
   let t = 0, lastBuy = 0, lastMove = 0, guests = 0;
@@ -23,7 +26,17 @@ const out = vm.runInContext("(" + function (limit) {
     if (active) for (let i = 0; i < Math.max(keen ? 4 : 2, Math.floor(holdRate() * holdHands())); i++) { count("taps"); tapBrew(); }
     if (active && stat("best") >= 10 && t % 40 === 0) boost("pour", t % 120 ? 1.5 : 2.5, 25);
     if (active && stat("kinds") >= 4 && t % 240 === 0) boost("rush", 3, 20);
-    if (active && stat("kinds") >= 5 && t % 260 === 0) gainCash(perSecond() * 120);
+    // Three beans in eight are special: rainbow, a shower (8 of 10 caught), a shy one
+    if (active && stat("kinds") >= 5 && t % 260 === 0) {
+      const kind = extras ? ["", "rainbow", "", "", "shower", "", "", "shy"][(t / 260) % 8] : "";
+      gainCash(perSecond() * { "": 120, rainbow: 60, shower: 120, shy: 180 }[kind]);
+      if (kind === "rainbow") boost("rainbow", 5, 10);
+    }
+    if (extras && active) {
+      if (stat("kinds") >= 5 && t % 420 === 0) gainCash(perSecond() * 45);
+      if (guests > 300 && t % 125 === 0) [() => boost("friend", 1.2, 30), () => boost("cheer", 1.5, 30), () => gainCash(perSecond() * 15)][(t / 125) % 3]();
+      if (met() >= 5 && t % 900 === 0) gainCash(perSecond() * 90);
+    }
     if (active) { claimOrder(); if (t % 45 === 0) { const f = features.find(([id, when]) => !unlocked(id) && when()); if (f) unlockFeature(f[0]); } }
     earn();
     // One guest every few seconds, as in the game.

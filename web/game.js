@@ -151,7 +151,7 @@ function paint(t, dt) {
   moveDog(dt, s);
   bedBack(bedSpot());
   if (!lulu.inBed) bedFront(bedSpot());
-  dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride);
+  if (!digging()) dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride);
   if (lulu.inBed) bedFront(bedSpot());
   if (hiding()) chalkboard();
   if (!menu) {
@@ -160,6 +160,7 @@ function paint(t, dt) {
     // The board on the pavement is nearer than whoever passes behind it.
     if (!inShop && save.staff > 1) chalkboard();
     queue(t);
+    if (digging()) paintDig(true), dog(lulu.x, lulu.y, s, lulu.face, lulu.mood, lulu.stride), paintDig(false);
     paintDay(s, true);
     // The shop's furniture along the front stands nearest to us.
     if (inShop && save.decor >= 4) stampLayer("front", "oldFront", layers.oldFront ? 0 : 220);
@@ -366,7 +367,11 @@ function hudNow() {
   coach();
   const now = Date.now(),
     lift = boostNow(now),
-    left = Math.max(...boostKinds.map((k) => (k !== "kade" && k !== "record" && save.boosts[k]?.until) || 0)) - now;
+    left = Math.max(...boostKinds.map((k) => (k !== "kade" && k !== "record" && save.boosts[k]?.until) || 0)) - now,
+    // Taps have boosts of their own, and a friend may be helping with something else.
+    rainbow = (save.boosts.rainbow?.until || 0) - now,
+    help = powerKinds[helper.kind] && helper.until - performance.now(),
+    chip = rainbow > 0 ? ["Taps ×5", rainbow] : left > 0 && lift > 1.21 ? ["Sales ×" + short(lift), left] : help > 0 ? [nameOf(helper.id) + ": " + powerKinds[helper.kind][0].toLowerCase(), help] : left > 0 ? ["Sales ×" + short(lift), left] : null;
   // What the machines make on their own, and under it what one tap is worth,
   // or what quick tapping or holding makes every second.
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : "");
@@ -376,10 +381,10 @@ function hudNow() {
   // One chip says what is boosted and for how long.
   // During a rush the bar at the bottom already says it.
   // Kade needs no chip: you can see him.
-  $("#boost").hidden = left <= 0 || inRush();
-  setText($("#boost span"), "Sales ×" + short(lift) + " · " + Math.ceil(left / 1000) + "s");
+  $("#boost").hidden = !chip || (inRush() && rainbow <= 0);
+  if (chip) setText($("#boost span"), chip[0] + " · " + Math.ceil(chip[1] / 1000) + "s");
   // The rest of the time the same spot says what kind of day it is.
-  $("#today").hidden = left > 0 || !todayPlan();
+  $("#today").hidden = !!chip || !todayPlan();
   if (todayPlan()) {
     setText($("#today span"), todayPlan().title);
     // It says the name for a while, then keeps only the picture.
@@ -459,13 +464,10 @@ scene.onpointerdown = (e) => {
   // At home a tap waits for the finger to lift, in case it turns into a swipe.
   if (home) return;
   const [x, y] = toScene(e.clientX, e.clientY);
-  if (golden) {
-    const [gx, gy] = goldenAt(performance.now());
-    if (Math.hypot(x - gx, y - gy) < 24) return catchGolden();
-  }
+  if (tapBean(x, y)) return;
   // Hellos, pets and playing with things never cost you a tap.
-  let answered = false;
-  if (!tappingFast()) {
+  let answered = helpDig(x, y);
+  if (!answered && !tappingFast()) {
     if (Math.abs(x - lulu.x) < 14 && Math.abs(y - lulu.y + 12) < 16) answered = petDog() || true;
     else answered = tapVisitor(x, y) || greetKid(x, y) || greet(x, y) || tapShift(x, y) || tapStaff(x, y) || touchWorld(x, y);
   }

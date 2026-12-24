@@ -69,7 +69,7 @@ const lineSize = () => {
 };
 // Umbrellas go up when the rain starts and come down when it stops.
 const brollyStage = (person) => Math.ceil(person.brolly * 3);
-const walkSpeed = () => (inRush() ? 36 : 26);
+const walkSpeed = () => (brisk() ? 52 : inRush() ? 36 : 26);
 // Room for one person, elbows included.
 const elbow = 28;
 const stepLength = 20;
@@ -85,7 +85,7 @@ function updateGuests(t, dt) {
       guestAhead(id);
       if (!home && !menu) sfx.bell();
     }
-    nextArrival = t + (withPartner() ? 900 : inRush() ? 2200 : 4200);
+    nextArrival = t + (withPartner() ? 900 : inRush() || brisk() ? 2200 : 4200);
   }
   for (const person of [...waiting, ...leaving])
     person.brolly = Math.max(0, Math.min(1, (person.brolly || 0) + (raining() ? dt : -dt) * 4));
@@ -111,14 +111,14 @@ function updateGuests(t, dt) {
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
       if (person.x === register && !person.orderUntil) {
-        person.orderUntil = t + (hasNote(person.id) ? 6000 : papasHello(person) ? 3500 : person.flowers ? 2400 : inRush() ? 300 : 1200);
+        person.orderUntil = t + (hasNote(person.id) ? 6000 : papasHello(person) ? 3500 : person.flowers ? 2400 : inRush() || brisk() ? 300 : 1200);
         if (hasNote(person.id) || person.flowers || papasHello(person) || chatty(t, person.id)) speakUp(person, t, 0);
       }
     } else if (!i && !person.walking && !person.readyAt) {
       const note = hasNote(person.id),
         hello = papasHello(person),
         spoke = (note || person.flowers || hello || chatty(t, person.id)) && speakUp(person, t, 0);
-      person.readyAt = t + (note ? 6000 : hello ? 3500 : person.flowers ? 2400 : inRush() ? 300 : spoke ? 1100 : 550);
+      person.readyAt = t + (note ? 6000 : hello ? 3500 : person.flowers ? 2400 : inRush() || brisk() ? 300 : spoke ? 1100 : 550);
     }
   });
   const first = waiting[0];
@@ -134,6 +134,7 @@ function updateGuests(t, dt) {
       // Keke lights up when it's Papa.
       if (first.id === 43 && !home && !menu) hearts(inside() ? 0 : kekeX(), barTop - 44, 4);
       welcomeGuest(first.id);
+      friendHelps(first.id);
       if (first.special) {
         // A bit extra for the drink of the month
         const more = payment.paid * 0.25;

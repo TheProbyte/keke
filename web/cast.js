@@ -1236,7 +1236,7 @@ function moveDog(dt, s) {
     if (running(spot, dt)) return void Object.assign(lulu, { x: chase.x, y: chase.y, mood: "walk" });
     Object.assign(lulu, { x: spot[0], to: spot[0], y: spot[1], mood: "sit", until: s + 5 });
   }
-  if (luluCares(dt, s)) return void (lulu.hop = Math.max(0, lulu.hop - dt * 2.4));
+  if (luluDigs(dt) || luluCares(dt, s)) return void (lulu.hop = Math.max(0, lulu.hop - dt * 2.4));
   const [from, to] = dogRange();
   // Coming back from wherever she was, she walks; she doesn't jump.
   if (lulu.mood === "walk" && (lulu.x < from - 1 || lulu.x > to + 1)) return void trot([lulu.x < from ? from + 1 : to - 1, inside() ? 220 : 226], dt * 40);

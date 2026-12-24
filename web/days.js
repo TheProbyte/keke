@@ -1,7 +1,7 @@
 // Every real day is a little different: one easy bonus and something new to look
 // at. The seasons follow the calendar too. Nothing here needs attention.
 const dayTypes = {
-  music: ["Live music", "Meghan is singing. Happy guests pay 25% more."],
+  music: ["Live music", "Meghan is singing. Happy guests pay 25% more. Tap once to every beat and your taps pay up to ×4."],
   market: ["Market day", "All machines cost 20% less today."],
   rain: ["Rainy day", "Everyone wants something warm. Coffee Rush fills twice as fast."],
   cats: ["Puppy visitor", "A friend of Lulu’s dropped by. Pet them once for 10 minutes of sales."],
@@ -241,7 +241,8 @@ function paintDay(s, inFront) {
   const now = today(),
     [x, y] = visitorSpot();
   if (y > 264 === inFront) {
-    if (now === "music") singer(x, y, s);
+    // She moves with the song that is really playing.
+    if (now === "music") paintBeat(x, y), singer(x, y, beatNow()[0] * 0.8 + 80), beatHint(x, y);
     if (now === "cats") visitingDog(x, y, s);
   }
   if (inFront || inside()) return;

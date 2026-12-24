@@ -1,4 +1,4 @@
-// Three little games, each a minute or less: fetch with Lulu, dropping the needle
+// Little games (the fourth is in whose.js), each a minute or less: fetch with Lulu, dropping the needle
 // on a record, and taking cookies out of the oven in time. They fill the screen
 // while they last, and nothing is lost by leaving.
 let fun = null;
@@ -20,6 +20,7 @@ function startFun(kind) {
   if (kind === "fetch") Object.assign(fun, { throws: 0, hits: 0, dog: { x: -30, d: 0.02, face: 1, stride: 0, to: null }, ball: null }), nextRing();
   if (kind === "needle") fun.song = Math.max(0, tracks.indexOf(track())), newGroove();
   if (kind === "cookies") Object.assign(fun, { state: "bake", speed: 0.15 + Math.random() * 0.1, bend: Math.random() * tau });
+  if (kind === "whose") Object.assign(fun, { round: 1, misses: 0, done: 0 }), startRound();
   document.body.classList.add("fun");
   const box = $("#fun");
   box.querySelector("button").onclick = endFun;
@@ -57,7 +58,7 @@ function funRow(...buttons) {
 function funOver(text, again) {
   fun.state = "over";
   funSay(text);
-  funRow(...(again ? [button("Again", () => (endFun(), startFun("fetch")), "action")] : []), button("Done", endFun, "action rose"));
+  funRow(...(again ? [button("Again", () => { const { kind } = fun; endFun(); startFun(kind); }, "action")] : []), button("Done", endFun, "action rose"));
 }
 
 // ---- Fetch. The lawn runs away from us: d is how far out something is, 0 to 1.
@@ -401,13 +402,14 @@ function paintFun(s, dt) {
   const now = performance.now();
   shadeNow = "";
   wetNow = 0;
-  ({ fetch: paintFetch, needle: paintNeedle, cookies: paintCookies })[fun.kind](s, dt, now);
+  ({ fetch: paintFetch, needle: paintNeedle, cookies: paintCookies, whose: paintWhose })[fun.kind](s, dt, now);
 }
 function funDown(x, y) {
   if (performance.now() - fun.at < 250) return;
   if (fun.kind === "fetch" && fun.state === "ready") fun.from = [x, y], (fun.pull = [0, 0]);
   else if (fun.kind === "needle" && fun.state === "ready") dropNeedle();
   else if (fun.kind === "cookies" && fun.state === "bake") pullTray();
+  else if (fun.kind === "whose") handOver(x, y);
 }
 function funMove(x, y) {
   if (fun.pull) fun.pull = [x - fun.from[0], y - fun.from[1]];
@@ -422,6 +424,10 @@ function funUp() {
 const funPictures = {
   fetch: (m) => m.ball(0, -10, 9, 9, "#cfe255", { gloss: 1 }).dot(-6, -14, 1, 7, solid("#f8ffd8")).dot(6, -14, 1, 7, solid("#f8ffd8")).dot(-5, -16, 1, 2, solid("#f8ffd8")).dot(5, -16, 1, 2, solid("#f8ffd8")),
   needle: (m) => m.ball(-1, -10, 11, 10, "#1f1c25", { gloss: 1 }).next().ball(-1, -10, 4, 4, "#e2706a").dot(-1, -10, 1, 1, dark).next().limb(11, -19, 1, 5, -7, 1, "#d3d8de"),
+  whose: (m) => {
+    m.slab(-10, -11, 13, 11, "#ff8f86", { corner: 3, gloss: 1 }).limb(4, -8, 1.2, 6, -5, 1.2, "#ff8f86").next().ball(3, -16, 8.6, 7, "#fffaf0").limb(-1, -12, 2, -3, -10, 0.8, "#fffaf0");
+    for (const [x, y, w, h] of [[1, -20, 4, 1], [5, -19, 1, 2], [3, -17, 2, 1], [3, -16, 1, 1], [3, -14, 1, 1]]) m.dot(x, y, w, h, dark);
+  },
   cookies: (m) => {
     m.ball(0, -9, 11, 9, "#dc9a4c", { gloss: 1 });
     for (const [x, y] of [[-5, -12], [2, -14], [5, -8], [-3, -6], [1, -10]]) m.dot(x, y, 2, 2, solid("#5a3427"));
@@ -439,6 +445,7 @@ sheets.Play = (list) => {
   };
   row("fetch", fetchDone() ? "Today’s Dream Point is yours" : "3 of 5 in the ring: a Dream Point a day");
   row("needle", hasPlayer() ? "Pick a song · sales +20% for 10 minutes" : "Find a record for her room first", hasPlayer() ? "" : "Later");
+  row("whose", whoseReady() ? (stat("whose") ? "Best: " + stat("whose") + " of " + whoseRounds + " rounds · " : "Remember who asked for what · ") + (trayLeft() ? "tips again in " + Math.ceil(trayLeft() / 60) + " min" : "tips for every round") : "Meet 5 regulars first", whoseReady() ? "" : "Later");
   const wait = batchLeft();
   row("cookies", save.decor < 1 ? "Needs the cookie oven in the shop" : wait ? "Dough is rising · " + Math.ceil(wait / 60) + " min" : "A full bakery case: sales ×1.5", save.decor < 1 ? "Later" : wait ? "Soon" : "");
 };

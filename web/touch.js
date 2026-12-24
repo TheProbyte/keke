@@ -247,6 +247,9 @@ function paintTouchBit(b, x, y, left) {
   if (b.kind === "penny") {
     const w = [3, 2, 1, 2][Math.floor(b.age * 18) & 3];
     stamp("penny" + w, x, y, [-5, -5, 11, 11], (m) => m.ball(0, 0, w + 0.3, 3.3, "#ffc93c", { gloss: 1 }));
+  } else if (b.kind === "sock") {
+    c.globalAlpha = Math.min(1, left * 3);
+    sockArt(b, x, y);
   } else if (b.kind === "leaf") {
     c.globalAlpha = Math.min(1, left * 3);
     speck(b.shape, x + Math.round(Math.sin(b.age * 5 + b.turn) * 2), y, b.turn + Math.floor(b.age * 5), b.color);

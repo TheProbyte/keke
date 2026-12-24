@@ -34,9 +34,13 @@ function startPour(id) {
   if (pouring || panel || menu || home || fun) return;
   if (spillLeft()) return sfx.no();
   const n = chain();
+  const easy = helping("pour"),
+    round = roundOf(n);
+  // One slow pour, courtesy of a friend
+  if (easy) helper.until = 0;
   // The first cup is always the same. After that the green moves around.
   pouring = {
-    start: performance.now(), id, n, round: roundOf(n), phase: Math.random() * tau,
+    start: performance.now(), id, n, round: easy ? [round[0], round[1], round[2] * 1.7, 0, 0] : round, phase: Math.random() * tau,
     mid: n ? 0.5 + Math.random() * 0.26 : 0.7,
     art: Math.floor(stat("perfect") % lattes.length), ticked: false,
   };
