@@ -1,7 +1,7 @@
 // Guests can be renamed and restyled on the phone. What's typed there lives in
 // the save on that phone and nowhere else.
-const hairStyles = [["short", "Short"], ["messy", "Messy"], ["wavy", "Short + wavy"], ["mullet", "Mullet"], ["curly", "Curly"], ["curls", "Big curls"], ["medium", "Medium"], ["long", "Long"], ["waves", "Long + wavy"], ["braids", "Braids"], ["puff", "Puff"], ["buns", "Two buns"], ["granny", "Bun on top"], ["beard", "Short + beard"], ["bigbeard", "Short + big beard"], ["none", "Bald"], ["sage", "Bald + long beard"]];
-const outfits = [["tee", "Striped tee"], ["hoodie", "Hoodie"], ["coat", "Coat"], ["dress", "Dress"], ["overalls", "Overalls"]];
+const hairStyles = [["short", "Short"], ["messy", "Messy"], ["wavy", "Short + wavy"], ["mullet", "Mullet"], ["curly", "Curly"], ["curls", "Big curls"], ["medium", "Medium"], ["long", "Long"], ["waves", "Long + wavy"], ["braids", "Braids"], ["puff", "Puff"], ["buns", "Two buns"], ["granny", "Bun on top"], ["beard", "Short + beard"], ["bigbeard", "Short + big beard"], ["perm", "Perm"], ["wolf", "Wolf cut"], ["bob", "Bob"], ["none", "Bald"], ["sage", "Bald + long beard"]];
+const outfits = [["tee", "Striped tee"], ["hoodie", "Hoodie"], ["coat", "Coat"], ["flowy", "Flowy blouse"], ["knit", "Patterned sweater"], ["cardigan", "Cardigan"], ["jacket", "Open jacket"], ["flannel", "Flannel"], ["polo", "Polo"], ["track", "Track jacket"], ["dress", "Dress"], ["overalls", "Overalls"]];
 const extras = [["", "Nothing"], ["cap", "Cap"], ["beanie", "Beanie"], ["sunhat", "Sun hat"], ["beret", "Beret"], ["shades", "Sunglasses"], ["phones", "Headphones"], ["flowers", "Flowers"]];
 const hairTones = ["#2b2430", "#4a2f2a", "#6e3f2c", "#94562f", "#c25f32", "#d99a4e", "#f0cd82", "#b9b3c4", "#f1eef4", "#d95878", "#4f86b8"];
 const skinTones = ["#ffe0cc", "#ffd0aa", "#f4be95", "#e0a273", "#c98a5e", "#a86a44", "#8a5236", "#653a2a"];
@@ -34,10 +34,6 @@ function unpackPeople(code) {
   persist();
 }
 // ---- Things they say, in a bubble over their head for a moment
-function speakUp(person, now) {
-  const lines = personOf(person.id).says;
-  if (lines?.length) person.saying = { text: lines[Math.floor(Math.random() * lines.length)], until: now + 1500 + 45 * lines[0].length + 900 };
-}
 function wrapWords(text, wide) {
   const rows = [""];
   for (const word of text.split(" ")) {
@@ -45,7 +41,7 @@ function wrapWords(text, wide) {
     if (now && letters(now + " " + word).width > wide) rows.push(word);
     else rows[rows.length - 1] = now ? now + " " + word : word;
   }
-  return rows.slice(0, 3);
+  return rows.slice(0, 5);
 }
 function talkBubble(x, y, text) {
   const rows = wrapWords(text, 108),

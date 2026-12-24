@@ -47,6 +47,8 @@ function fresh() {
     today: { day: "", done: 0 },
     // Real people, added on this phone. See people.js.
     people: {},
+    // Eric’s snapshots. See talk.js.
+    photos: [],
     dates: [],
     intros: [],
     sky: "auto",
@@ -124,6 +126,8 @@ function revive(text) {
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
   s.people = cleanPeople(s.people);
   s.dates = cleanDates(s.dates);
+  s.photos = s.photos.filter((p) => p && p.at > 0 && Array.isArray(p.who) && places[p.place]).slice(-40)
+    .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: p.open ? 1 : 0, sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0 }));
   if (!["auto", "day", "dusk", "night"].includes(s.sky)) s.sky = "auto";
   return s;
 }

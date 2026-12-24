@@ -16,17 +16,21 @@ const ours = (id) => isFriend(id) || isNamed(id);
 function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
-    plazaFolk = regulars.map((_, i) => i).filter((i) => regulars[i][8] === 0 || isNamed(i)).sort((a, b) => ours(b) - ours(a) || a - b),
+    // Whoever is singing today isn’t in line as well.
+    plazaFolk = regulars.map((_, i) => i).filter((i) => (regulars[i][8] === 0 || isNamed(i)) && !(i === 0 && today() === "music")).sort((a, b) => ours(b) - ours(a) || a - b),
     locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place && !isNamed(i));
   if (everyone) return [...plazaFolk, ...locals];
   return [
-    ...plazaFolk.slice(0, 2 + Math.floor(Math.sqrt(visits / 5))),
+    ...plazaFolk.slice(0, 3 + Math.floor(Math.sqrt(visits / 1.6))),
     ...locals.slice(0, here ? 1 + Math.floor(Math.sqrt(here / 40)) : 1),
   ];
 }
 function nextGuest() {
   const special = specialGuest();
   if (special !== null) return special;
+  // Couples come together.
+  const other = couples[lastGuest];
+  if (other !== undefined && lastGuest === waiting.at(-1)?.id && !isNamed(other) && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
     busy = [...waiting, ...leaving].map((p) => p.id),
     away = (id) => id !== lastGuest && !busy.includes(id),
@@ -34,15 +38,17 @@ function nextGuest() {
     unmet = free.filter((id) => !save.visits[id]);
   // Nobody is ever on screen twice. If all the usual faces are here already, the
   // next new one comes early; if truly everyone is, the line waits a moment.
-  const from = unmet.length && Math.random() < 0.5 ? unmet : free.length ? free : guestPool(true).filter(away).slice(0, 1);
+  const locals = free.filter((id) => save.place && regulars[id][8] === save.place),
+    from = unmet.length && Math.random() < 0.5 ? unmet : locals.length && Math.random() < 0.35 ? locals : free.length ? free : guestPool(true).filter(away).slice(0, 1);
   if (!from.length) return null;
   return (lastGuest = from[Math.floor(Math.random() * from.length)]);
 }
 const inRush = () => save.boosts.rush?.until > Date.now();
 // One guest at a time to begin with; a real line only once there's a menu.
+const withPartner = () => waiting.length > 0 && couples[waiting.at(-1).id] !== undefined && !waiting.some((p) => p.id === couples[waiting.at(-1).id]) && ![...leaving].some((p) => p.id === couples[waiting.at(-1).id]);
 const lineSize = () => {
   const kinds = save.lv.filter(Boolean).length;
-  return (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0) + (today() === "sunday" ? 1 : 0);
+  return (withPartner() ? 1 : 0) + (kinds >= 6 ? 3 : kinds >= 3 ? 2 : 1) + (inRush() ? 1 : 0) + (today() === "sunday" ? 1 : 0);
 };
 // Umbrellas go up when the rain starts and come down when it stops.
 const brollyStage = (person) => Math.ceil(person.brolly * 3);
@@ -53,8 +59,11 @@ function updateGuests(t, dt) {
   guestClock += dt;
   if (t >= nextArrival && waiting.length < lineSize()) {
     const id = nextGuest();
-    if (id !== null) waiting.push({ id, x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
-    nextArrival = t + (inRush() ? 1100 : 3000);
+    if (id !== null) {
+      waiting.push({ id, x: Math.min(125, W / 2 + 16), stride: 0, readyAt: 0, brolly: raining() ? 1 : 0 });
+      if (!home && !menu) sfx.bell();
+    }
+    nextArrival = t + (withPartner() ? 500 : inRush() ? 1100 : 3000);
   }
   for (const person of [...waiting, ...leaving])
     person.brolly = Math.max(0, Math.min(1, (person.brolly || 0) + (raining() ? dt : -dt) * 4));
@@ -66,14 +75,21 @@ function updateGuests(t, dt) {
       const base = person.ordered ? pickup : register;
       stop = Math.min(person.x, i ? Math.max(base, waiting[i - 1].x + 34) : base);
     }
-    const next = Math.max(stop, person.x - go);
+    // Everyone has their own pace, but nobody walks through the one in front.
+    const next = Math.min(person.x, Math.max(stop, person.x - go * paceOf(person.id), i ? waiting[i - 1].x + 18 : -1e3));
     // Steps follow the ground covered, so feet never slide.
     person.stride += (person.x - next) / stepLength;
     person.x = next;
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
-      if (person.x === register && !person.orderUntil) person.orderUntil = t + (inRush() ? 300 : 900);
-    } else if (!i && !person.walking && !person.readyAt) person.readyAt = t + (inRush() ? 150 : 550);
+      if (person.x === register && !person.orderUntil) {
+        person.orderUntil = t + (inRush() ? 300 : 1200);
+        if (Math.random() < (inRush() ? 0.4 : 0.85)) speakUp(person, t, 0);
+      }
+    } else if (!i && !person.walking && !person.readyAt) {
+      const chatty = Math.random() < (inRush() ? 0.4 : 0.85) && speakUp(person, t, 0);
+      person.readyAt = t + (inRush() ? 150 : chatty ? 1100 : 550);
+    }
   });
   const first = waiting[0];
   if (first?.readyAt && t >= first.readyAt) {
@@ -82,7 +98,8 @@ function updateGuests(t, dt) {
       waiting.shift();
       const served = { ...first, drink: theirDrink(first.id, payment.drink), time: t, from: first.x };
       leaving.push(served);
-      if (Math.random() < 0.5) speakUp(served, t);
+      if (first.id === 26 && !isNamed(26)) takePhoto(waiting.map((p) => p.id));
+      if (first.id === 0 && save.staff && !isNamed(0)) hearts((first.x + 15) / 2, 190, 2);
       welcomeGuest(first.id);
       if (first.id === "critic") takeGift(first.x, 200, "Five stars!");
       else if (partyFor(first.id) && giftOpen("birthday")) takeGift(first.x, 200, "Happy birthday!");
@@ -92,9 +109,13 @@ function updateGuests(t, dt) {
   for (const person of leaving) {
     const age = t - person.time;
     if (age < 700) continue;
-    // Every so often somebody can't wait and takes the first sip right away.
-    person.x -= go;
-    person.stride += go / stepLength;
+    if (age > 1500 && !person.sipped) {
+      person.sipped = true;
+      if (!home && !menu && !panel) sfx.sip();
+    }
+    const pace = go * paceOf(person.id);
+    person.x -= pace;
+    person.stride += pace / stepLength;
   }
   while (leaving.length && leaving[0].x < -W / 2 - 24) leaving.shift();
 }
@@ -147,7 +168,13 @@ function queue(t) {
 // Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {
   const person = waiting.find((p) => Math.abs(p.x - x) < 13);
-  if (!person || person.greeted || y < guestY() - 56 || y > guestY() + 6) return;
+  if (!person || y < guestY() - 56 || y > guestY() + 6) return;
+  const now = performance.now();
+  if (person.greeted) {
+    // They always have something else to say.
+    if (!(person.saying?.until > now + 400) && speakUp(person, now)) sfx.pop();
+    return;
+  }
   person.greeted = true;
   lastHello = performance.now();
   hearts(person.x, guestY() - 56, 3);

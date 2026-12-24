@@ -1,0 +1,127 @@
+// What everybody says: something silly when they order, something else when you
+// tap them. "id: [ordering, tapped]", in the same order as the regulars.
+const lines = {
+  0: [["One latte in the key of G!", "Do, re, mi... caffeine for me!", "Something warm for the high notes."], ["La la la latte!", "Is Hunter working? Act natural.", "I hit a high note. A dog answered.", "Harmony? I’ll have two."]],
+  1: [["Espresso. Keep going. Keep going...", "Four shots. One for each Gospel.", "Let there be espresso!"], ["Can I get an amen? And a refill?", "Today’s sermon is three shots long.", "I can hear colors.", "Bless this mug."]],
+  2: [["Whatever my baby makes best!", "A large, with extra hugs.", "Is there a mom discount?"], ["That’s my daughter! THAT ONE!", "Did you eat today, honey?", "I told the whole line about you."]],
+  3: [["The usual. And your number?", "One coffee and one wife, please.", "I’d marry this barista. Oh wait."], ["Hey, beautiful.", "I’m not loitering. I’m in love.", "Is it hot, or is it just the espresso?", "Best view in town."]],
+  4: [["Surprise me! But the same surprise.", "Iced. I know it’s cold. Iced."], ["Okay, you will NOT believe this.", "Is there a bestie discount?", "Five more minutes. I said that already?"]],
+  5: [["The pretty one, with the foam art!", "Coffee first. Then words."], ["Good coffee, good day. It’s science.", "I came, I saw, I ordered two.", "This cup gets me."]],
+  6: [["Quick, dear, my run isn’t over!", "Black. Like my racing shoes."], ["Race you to the counter!", "I did forty lunges in this line.", "Old? I’m just warmed up.", "Try to keep up, sweetheart."]],
+  7: [["Skinny latte, then leg day!", "Extra shot. I teach at six."], ["Are you two drinking water?", "How’s my son? Is he eating?", "Plank while you wait? Just kidding. Or am I?"]],
+  8: [["Hey.", "Hey... coffee."], ["Hey.", "Hey :)", "...hey.", "Oh, hey."]],
+  9: [["One mug of the strong stuff, arr.", "Black as the deep, please."], ["The sea says hi.", "I parked the boat badly."]],
+  10: [["Cold brew. Colder. Colder!", "Hold the ice. No, let me hold it."], ["Totally a human. Look: legs!", "Seaweed? In my hair? Fashion."]],
+  11: [["Something bright. It’s my job.", "One to keep the light on."], ["Blink twice if you need sugar.", "I’m a night person. Literally."]],
+  12: [["A quiet cup for a quiet morning.", "One for me, one for the tree."], ["The tree told me a secret.", "Petals are nature’s confetti."]],
+  13: [["I shall pay in leaves.", "Something foxy, please."], ["You saw a tail? No you didn’t.", "Mochi knows what I am."]],
+  14: [["Slowly, please. Slower. Perfect.", "Whatever the mountain is having."], ["I climbed all this way for the foam.", "Wisdom is just a long nap."]],
+  15: [["Hot! As hot as it goes!", "Anything I can hold with mittens."], ["I carved you in ice. You melted.", "My eyelashes froze. Worth it."]],
+  16: [["The dog will have the same.", "Two. One is for the dog."], ["Good boy! Oh, not you. Well, you too.", "Avalanche? No, that was my stomach."]],
+  17: [["Something that sparkles, please.", "Warm. But not too warm for me."], ["I left frost on your window. Sorry!", "The sky is my nightlight."]],
+  18: [["One small sip for man...", "Ground control, I need caffeine."], ["Houston, we have a refill.", "Long commute. Great coffee."]],
+  19: [["TAKE ME TO YOUR LATTE.", "One matcha, Earth size."], ["We come in peace and for snacks.", "Your cat is our king."]],
+  20: [["ONE OIL. I MEAN COFFEE.", "ORDER: YES."], ["BEEP. THAT WAS A LAUGH.", "I AM 40 PERCENT FOAM."]],
+  21: [["No rush, sweetie. I brought cookies.", "Something warm, like you."], ["You have the kindest face.", "I saved you a butterscotch.", "Slow is how you see the flowers."]],
+  22: [["I like my coffee like my jokes: dad.", "Have a brew-tiful day!"], ["Espresso yourself!", "This coffee got mugged. Get it?", "Who touched the thermostat?"]],
+  23: [["Two coffees. He’ll want mine.", "Decaf. Kidding! So kidding."], ["Please don’t laugh at his jokes.", "He’s told that one nine times.", "Okay, that one was funny."]],
+  24: [["Iced. And no, I’m not sharing.", "Ugh, fine. PLEASE."], ["Did Kade dress himself today?", "Whatever. ...Thanks, though.", "I’m not short. I’m concentrated.", "Don’t make it weird."]],
+  25: [["Oat milk, in a mug with a story.", "Do you have this on vinyl?"], ["I liked this stand before it was cool.", "Eric, stop filming the foam.", "These beans are so analog."]],
+  26: [["Pour it slower. I’m filming.", "Coffee, take one... action!"], ["Hold that pose. Beautiful light!", "That steam? Pure cinema.", "Onward! Right after this coffee."]],
+  critic: [["Impress me.", "I’ll know in one sip."], ["Hmm. Interesting napkins.", "I’m writing that down."]],
+  hunter: [[], ["Business in front, barista in back.", "Is Meghan here? How’s my hair?", "The mustache adds flavor.", "Heard! Whatever it was."]],
+  destiny: [[], ["I got this. I got all of this.", "Pink stripe means I’m fast.", "Hot, hot, coming through!", "Employee of the month. Every month."]],
+};
+// Never the same line twice running.
+const lastLine = {};
+function lineFor(id, kind) {
+  const mine = personOf(id).says,
+    list = mine?.length ? mine : isNamed(id) ? [] : lines[id]?.[kind] || [],
+    fresh = list.length > 1 ? list.filter((x) => x !== lastLine[id]) : list;
+  return (lastLine[id] = fresh[Math.floor(Math.random() * fresh.length)]);
+}
+const readingTime = (text) => 1300 + 48 * text.length;
+// kind: 0 when ordering, 1 when tapped.
+function speakUp(person, now, kind = 1) {
+  const text = kind === 0 && person.id === 3 && !isNamed(3) && noteToday() ? noteToday() : lineFor(person.id, kind);
+  if (text) person.saying = { text, until: now + readingTime(text) + (noteToday() === text ? 4000 : 0) };
+  return !!text;
+}
+// Hunter and Destiny answer too, but not to every tap on the counter.
+const staffTalk = {};
+function tapStaff(x, y) {
+  const now = performance.now(),
+    say = (who, rest) => {
+      const last = staffTalk[who];
+      if (last && now < last.until + rest) return;
+      const text = lineFor(who, 1);
+      staffTalk[who] = { text, until: now + readingTime(text) };
+      sfx.pop();
+    };
+  const [dx, dy] = destinySpot(),
+    hx = inside() ? 36 : 15;
+  if (save.staff > 1 && Math.abs(x - dx) < 13 && y > dy - 50 && y < dy + 4) say("destiny", 300);
+  else if (save.staff && Math.abs(x - hx) < 11 && y > barTop - 38 && y < barTop) say("hunter", 9000);
+}
+function paintStaffTalk(t) {
+  const now = performance.now();
+  if (staffTalk.hunter?.until > now) talkBubble(inside() ? 36 : 15, barTop - 40, staffTalk.hunter.text);
+  if (staffTalk.destiny?.until > now) talkBubble(destinySpot()[0], destinySpot()[1] - 54, staffTalk.destiny.text);
+}
+// ---- A note for one day of the year. Kade brings it in person.
+const dayNotes = { "12-25": "Merry Christmas my love :) Hope you have the best day!" };
+const noteToday = () => dayNotes[monthDay(new Date())];
+
+// ---- Eric's photos. A snapshot is remembered as who, where and when, and drawn
+// again whenever the album is opened.
+const captions = ["Beautiful light.", "Nobody blinked!", "Frame this one.", "Okay, one more. For safety.", "Caught you smiling.", "Pure cinema.", "The good old days: today.", "Act natural. Perfect."];
+let flashAt = -1e4;
+function takePhoto(people) {
+  const now = Date.now();
+  if (now - (save.photos.at(-1)?.at || 0) < 12 * 60e3 && save.photos.length) return;
+  save.photos.push({ at: now, who: people.filter((id) => id !== 26 && regulars[id]).slice(0, 2), place: save.place, open: save.open, sky: phase(), text: Math.floor(Math.random() * captions.length) });
+  save.photos = save.photos.slice(-40);
+  flashAt = performance.now();
+  sfx.shutter();
+  notice("Eric took a photo. It’s in Guests, under Photos.");
+  persist();
+}
+function paintFlash() {
+  const k = (performance.now() - flashAt) / 420;
+  if (k > 1) return;
+  c.globalAlpha = (1 - k) * 0.55;
+  r(-W, 0, W * 2, H, "#fffdf2");
+  c.globalAlpha = 1;
+}
+const photoCache = new Map();
+function photoPicture(photo) {
+  const id = JSON.stringify(photo);
+  if (photoCache.has(id)) return photoCache.get(id);
+  const keep = [c, save.place, save.sky, save.open, shadeNow],
+    crop = document.createElement("canvas");
+  Object.assign(save, { place: photo.place, sky: photo.sky });
+  // The town behind them, then everyone lined up and happy.
+  paintView();
+  crop.width = 96;
+  crop.height = 84;
+  c = crop.getContext("2d");
+  c.drawImage(view, Math.floor(W / 2) - 48, [92, 104, 96, 110, 100][photo.place], 96, 84, 0, 0, 96, 84);
+  if (photo.open) {
+    r(0, 0, 96, 84, "#c98468");
+    for (let y = 0; y < 60; y += 5) for (let x = (y % 2) * 5 - 5; x < 96; x += 10) r(x, y, 9, 4, (x * 7 + y) % 3 ? "#cf8c70" : "#bf7a5e");
+    lettering("ORIGIN", 48, 8, "#ffe6a8", "#3b3644");
+  }
+  r(0, 72, 96, 12, photo.open ? "#c98350" : "#d9cdbd");
+  shadeNow = photo.sky === "night" && !photo.open ? "night" : "";
+  const row = [...photo.who.slice(0, 1), "keke", ...photo.who.slice(1)],
+    gap = row.length > 2 ? 30 : 34;
+  row.forEach((who, i) => {
+    const x = 48 + (i - (row.length - 1) / 2) * gap;
+    if (who === "keke") stamp("photokeke" + save.apron, x, 79, [-34, -60, 68, 62], (m) => kekeModel(m, "wave", 1, false));
+    else guest(who, x, 80, "happy", 0.5, { seconds: 1.5 });
+  });
+  [c, save.place, save.sky, save.open, shadeNow] = keep;
+  const url = crop.toDataURL();
+  photoCache.set(id, url);
+  return url;
+}

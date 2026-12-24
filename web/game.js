@@ -42,7 +42,7 @@ function resize() {
   logo();
   paintLayers(false);
 }
-const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey()].join();
+const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), home && roomKey()].join();
 function paintLayers(fade) {
   layers.oldBack = fade ? layers.back : null;
   layers.oldFront = fade ? layers.front : null;
@@ -83,8 +83,16 @@ function paint(t, dt) {
     if (layers.fade === 1) layers.oldBack = layers.oldFront = null;
   }
   c = ctx;
+  shadeNow = "";
   stampLayer("back", "oldBack");
-  if (home) return paintRoom(s, dt);
+  if (home) {
+    paintRoom(s, dt);
+    shadeNow = "";
+    return;
+  }
+  // The Moon is lit the same all day.
+  if (inShop) shadeNow = phase() === "night" ? "inside" : "";
+  else if (save.place < 4 && phase() !== "day") shadeNow = phase();
   if (inShop) originFrame(s, t);
   else {
     townLife(s);
@@ -99,13 +107,16 @@ function paint(t, dt) {
     if (save.staff > 1) destiny(...destinySpot(), s);
     queue(t);
     paintDay(s, true);
+    paintStaffTalk(t);
   }
+  shadeNow = "";
   if (!inShop) {
     weather(s);
     if (phase() === "night" && save.place !== 3) fireflies(s);
   }
   if (inRush() && !menu) paintRush();
   if (!menu) paintGolden(performance.now());
+  paintFlash();
 }
 // A rush warms the light a little. Nothing flashes.
 function paintRush() {
@@ -146,7 +157,7 @@ function showUpdate() {
 
 // ---- Screens
 function page() {
-  targetX = kx = 0;
+  waveAt = performance.now();
   targetY = ky = 262;
   closePanel();
   document.body.className = menu ? "menu" : home ? "home" : "play";
@@ -343,14 +354,7 @@ scene.onpointerdown = (e) => {
   startAudio();
   const [x, y] = toScene(e.clientX, e.clientY);
   if (home) {
-    if (has(2) && Math.hypot(x - 38, y - 288) < 18) {
-      hearts(38, 278, 3);
-      count("pets");
-      sfx.purr();
-      return buzz([8, 30, 8]);
-    }
-    targetX = Math.max(-W / 2 + 12, Math.min(W / 2 - 12, x));
-    targetY = Math.max(236, Math.min(H - 66, y + 20));
+    tapRoom(x, y);
     return;
   }
   if (golden) {
@@ -359,7 +363,10 @@ scene.onpointerdown = (e) => {
   }
   // Hellos and pets never cost you a tap.
   if (Math.abs(x - mochi.x) < 14 && Math.abs(y - mochi.y + 12) < 16) petCat();
-  else if (!tapVisitor(x, y)) greet(x, y);
+  else if (!tapVisitor(x, y)) {
+    greet(x, y);
+    tapStaff(x, y);
+  }
   tapCart(x, y);
 };
 $("#close").onclick = closePanel;
@@ -380,7 +387,7 @@ $("#handle").onpointerup = (e) => {
 };
 document.addEventListener("click", (e) => {
   startAudio();
-  if (e.target.closest("nav, #gear, article > button, .play, #close")) sfx.click();
+  if (e.target.closest("nav, #gear, article > button, .play")) sfx.click();
 }, true);
 // Ignore the on-screen keyboard; it only appears over the save code box.
 window.onresize = () => {

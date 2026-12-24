@@ -1,237 +1,391 @@
-// Keke's room above the cart. Furniture is built from parts, like everyone.
-function room() {
-  paintView();
-  const L = Math.ceil(W / 2),
-    night = phase() === "night",
-    wall = "#ffdcb0";
-  seed = 86;
-  // Papered wall with a tiny leaf print
-  r(-L, 0, W + 2, 190, wall);
-  for (let x = -L; x < L; x += 16) r(x, 0, 8, 150, "#ffe4be");
-  for (let y = 8; y < 146; y += 14)
-    for (let x = -L + ((y / 14) % 2) * 8 + 3; x < L; x += 16) {
-      r(x, y, 2, 1, "#f2bf94");
-      r(x + 1, y - 1, 1, 3, "#f2bf94");
-    }
-  for (let y = 0; y < 26; y++) r(-L, y, W + 2, 1, "#9a4a3c" + Math.round((1 - y / 26) * 60).toString(16).padStart(2, "0"));
-  // Wainscot
-  box(-L - 2, 148, W + 6, 5, "#f7e6cc", "#a86a52");
-  for (let x = -L; x < L; x += 12) {
-    r(x, 153, 12, 32, "#eccfaa");
-    r(x, 153, 1, 32, "#fff3dc");
-    r(x + 11, 153, 1, 32, "#cfa580");
-  }
-  box(-L - 2, 183, W + 6, 6, "#f7e6cc", "#a86a52");
-  // Floorboards
-  const board = "#d8935f";
-  let y = 189, h = 7;
-  for (let k = 0; y < H; k++) {
-    r(-L, y, W + 2, h, board);
-    r(-L, y, W + 2, 1, shade(board, 4));
-    r(-L, y + h - 1, W + 2, 1, shade(board, 1));
-    for (let i = 0; i < 6; i++) r(rand() * W - L, y + 2 + rand() * Math.max(1, h - 4), 8 + rand() * 16, 1, shade(board, 2));
-    for (let x = -L + ((k * 41) % 58); x < L; x += 58) r(x, y, 1, h, shade(board, 1));
-    y += h;
-    h = Math.round(h + 1.4);
-  }
-  // The window onto town
-  box(-33, 58, 67, 80, "#a8683f", shade("#a8683f", 0));
-  c.drawImage(view, Math.floor(W / 2) - 28, 62, 57, 70, -28, 63, 57, 70);
-  r(-1, 63, 3, 70, "#c98350");
-  r(-28, 95, 57, 3, "#c98350");
-  r(-28, 95, 57, 1, "#e8b080");
-  line(-22, 90, -12, 68, "#ffffff50", 2);
-  line(8, 126, 20, 102, "#ffffff40", 2);
-  box(-37, 137, 75, 6, "#e2a468", shade("#a8683f", 0));
-  r(-36, 138, 73, 1, "#f7cf98");
-  for (const s of [-1, 1]) stamp("curtain" + s, s * 33, 56, [-14, -3, 29, 94], (m) => {
-    for (let i = 0; i < 4; i++) m.limb(-7 + i * 5, 0, 3.4, -7 + i * 5 + s * 2, 82 - (i % 2) * 2, 3.8, "#8fc0a4");
-    m.next().slab(-11, 48, 23, 4, "#f2c879");
-  });
-  box(-52, 51, 105, 5, "#a8683f", shade("#a8683f", 0));
-  // Bed
-  stamp("bed", -53, 214, [-39, -66, 80, 70], (m) => {
-    m.slab(-36, -60, 6, 60, "#a8683f", { round: 0.7 }).next().slab(-34, -56, 66, 28, "#c98350", { corner: 6, round: 0.4 }).next().slab(30, -36, 6, 36, "#a8683f", { round: 0.7 });
-    m.next().slab(-32, -32, 64, 24, "#fff6e6", { corner: 3 }).next().ball(-20, -33, 11, 7, "#fffaf0", { soft: 0.8 }).next().slab(-8, -36, 40, 30, "#ef9a92", { corner: 4, round: 0.6 }).next().slab(-10, -36, 9, 30, "#fff0dc", { corner: 3 });
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) if ((i + j) % 2) m.slab(1 + i * 8, -33 + j * 8, 7, 7, ["#f7c3a6", "#8fc0a4", "#f2c879"][(i + j * 2) % 3], { corner: 1, round: 0.2 });
-    m.next().slab(-34, -9, 68, 7, "#a8683f");
-  });
-  // Dresser
-  stamp("dresser", 46, 212, [-26, -46, 53, 49], (m) => {
-    for (const x of [-20, 17]) m.slab(x, -5, 4, 5, "#7d4a3c");
-    m.next().slab(-22, -40, 45, 36, "#c98350", { round: 0.3 }).next().slab(-24, -43, 49, 5, "#e2a468", { corner: 1 });
-    for (const k of [-36, -20]) for (const x of [-19, 2]) m.next().slab(x, k, 18, 13, "#d99a66", { round: 0.4 }).next().ball(x + 8.5, k + 6, 1.8, 1.8, "#ffd98a", { gloss: 1 });
-  });
-  stamp("teaset", 36, 170, [-11, -13, 23, 15], (m) => m.ball(-3, -5, 5.4, 4.6, "#8fc0d8", { gloss: 1 }).next().ball(-3, -10, 1.4, 1.2, "#8fc0d8").limb(2, -5, 1.2, 6, -8, 0.8, "#8fc0d8").next().slab(5, -4, 5, 4, "#fff6e6"));
-  // Book shelf and a drawing of the cart
-  box(48, 116, 38, 4, "#a8683f", shade("#a8683f", 0));
-  for (let i = 0; i < 8; i++) {
-    const tall = 14 + ((i * 5) % 7), t = ["#d9604f", "#5f9fb0", "#f2c879", "#8a73b8", "#7cab6a"][i % 5];
-    box(50 + i * 4, 116 - tall, 5, tall, t, shade(t, 0));
-    r(51 + i * 4, 119 - tall, 3, 1, shade(t, 5));
-  }
-  if (!has(9)) {
-    box(-83, 84, 30, 25, "#a8683f", shade("#a8683f", 0));
-    r(-81, 86, 26, 21, "#fff6e6");
-    r(-76, 97, 16, 7, "#c98350");
-    for (let i = 0; i < 6; i++) r(-77 + i * 3, 91, 3, 4, i % 2 ? "#fffbee" : "#f0a08a");
-    r(-77, 95, 1, 8, "#8a93a4");
-    r(-60, 95, 1, 8, "#8a93a4");
-  }
-  // Rug
-  for (const [w, h, t] of [[74, 25, "#a84f4a"], [71, 23, "#ffe9c8"], [66, 21, "#e07a62"], [44, 14, "#ffe9c8"], [41, 12.5, "#8fc0a4"]]) oval(0, 252, w, Math.round(h), t);
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * tau;
-    r(Math.cos(a) * 55 - 1, 251 + Math.sin(a) * 17, 3, 2, "#ffd98a");
-  }
-  if (night) {
-    c.save();
-    c.globalCompositeOperation = "multiply";
-    r(-L, 0, W + 2, H, "#b99cc8");
-    c.restore();
-  } else {
-    for (let y = 196; y < 300; y++) r(-26 - (y - 196) * 0.3, y, 50, 1, "#fff3c028");
-  }
-  box(-36, 37, 73, 13, "#3b3644", "#e2b36a");
-  lettering("Keke’s room", 0, 40, "#ffe6a8");
+// Keke's old bedroom: a khaki wall crowded with mushrooms, buses and records, a
+// black futon full of plushies, and one warm lamp. Everything on the wall and
+// round the couch is furniture she collects. She sits on the couch once it's
+// there and waits on the rug until then. Tap things: most of them do something.
+const roomTop = 64,
+  couchY = 236;
+const wood2 = "#b98552",
+  wallTone = "#c9bb94";
+let lampOn = true,
+  lipsOn = true,
+  signal = 0,
+  fanFast = 0,
+  roomTap = { i: -1, at: -1e4 };
+const roomKey = () => save.items.join("-") + lampOn + lipsOn;
+const ledge = (m, x, y, w) => m.next().slab(x, y, w, 5, wood2, { corner: 0, gloss: 1 }).dot(x + 1, y + 4, w - 2, 1, ramp(wood2)[1]);
+function shroom(m, x, y, size, cap, spots = "#fff4e2", stem = "#f0e2c8") {
+  m.next().limb(x, y, size * 0.22, x, y - size * 0.6, size * 0.17, stem).next().ball(x, y - size * 0.6, size * 0.52, size * 0.5, cap, { floor: y - size * 0.52, gloss: 1 });
+  for (const [a, b] of [[-0.26, -0.78], [0.1, -0.92], [0.28, -0.7]]) m.dot(x + a * size, y + b * size, size > 14 ? 2 : 1, size > 14 ? 2 : 1, solid(spots));
 }
-// One model per piece, used in the room and in the shop list.
+function flower(m, x, y, size) {
+  m.next();
+  for (let i = 0; i < 7; i++) m.ball(x + Math.cos(i * 0.9) * size, y + Math.sin(i * 0.9) * size, size * 0.62, size * 0.62, "#f7c22f");
+  m.ball(x, y, size * 0.72, size * 0.72, "#5a3626");
+}
+// A small old car, side on.
+function car(m, x, y, color, taxi) {
+  m.next().slab(x - 9, y - 7, 19, 5, color, { corner: 1, gloss: 1 }).slab(x - 6, y - 11, 12, 5, color, { corner: 2, gloss: 1 }).dot(x - 4, y - 10, 4, 3, solid("#4b5a6c")).dot(x + 1, y - 10, 4, 3, solid("#4b5a6c"));
+  for (const k of [-5, 5]) m.next().ball(x + k, y - 2, 2.4, 2.4, "#33303d").dot(x + k, y - 2, 1, 1, solid("#d9dde6"));
+  m.dot(x + 9, y - 6, 1, 2, solid("#fff0a0"));
+  if (taxi) m.next().slab(x - 5, y - 14, 10, 2, "#a8683f").dot(x - 4, y - 15, 3, 1, solid("#e2504a")).dot(x, y - 15, 3, 1, solid("#5494b6")).dot(x - 8, y - 5, 1, 1, solid("#5a3626")).dot(x + 1, y - 5, 1, 1, solid("#5a3626"));
+}
+// One model per piece, used on the wall and in the shop list.
 const furnitureModels = [
   (m) => {
-    // Steve
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (i - 3) * 0.42, d = 27 - Math.abs(i - 3) * 2, x = Math.cos(a) * d * 0.62, y = -14 + Math.sin(a) * d;
-      m.next().limb(0, -14, 0.9, x, y, 0.8, "#4a7a4e").next().ball(x, y, 7.4, 5.8, ["#5b9a58", "#74b05c", "#4f8a55"][i % 3], { tilt: a + 1.2 });
-      m.dot(x - 1, y - 1, 3, 1, ramp("#4f8a55")[1]);
+    // Lamp wound with sunflowers
+    m.ball(0, -1, 7, 2, "#33303d", { gloss: 1 }).next().limb(0, -2, 1.2, 0, -84, 1.2, "#33303d");
+    for (let i = 0; i < 13; i++) m.next().ball(Math.sin(i * 1.7) * 3.4, -8 - i * 5.6, 3, 1.7, ["#5b8a4a", "#74a058"][i % 2], { tilt: i });
+    for (let i = 0; i < 9; i++) flower(m, Math.sin(i * 2.2) * 4.4, -9 - i * 8.6, 2.5);
+    m.next();
+    for (let i = 0; i < 9; i++) m.slab(-5 - i * 0.75, -94 + i, 11 + i * 1.5, 1, "#3b3644", { corner: 0, level: i < 2 ? 4 : i > 6 ? 2 : 3 });
+    m.dot(-9, -85, 19, 1, solid("#fff0b8"));
+  },
+  (m) => {
+    // Black futon
+    for (const x of [-46, 43]) m.slab(x, -5, 4, 5, "#8a8f9a");
+    for (const x of [-50, -17, 16]) m.next().slab(x, -46, 34, 25, "#3a3843", { corner: 3, round: 0.55, gloss: 1 });
+    for (const x of [-52, -17, 18]) m.next().slab(x, -23, 35, 11, "#46434f", { corner: 3, round: 0.6, gloss: 1 });
+    m.next().slab(-51, -13, 103, 8, "#322f3a", { corner: 1, round: 0.4 });
+    for (const x of [-33, 0, 33]) m.dot(x - 8, -34, 17, 1, ramp("#3a3843")[1]);
+  },
+  (m) => {
+    // Big print: a pink van on a grey beach
+    m.slab(-18, -56, 37, 56, "#b9b4b6", { corner: 0, round: 0.1 }).dot(-17, -55, 35, 34, solid("#cfcacb")).dot(-17, -21, 35, 20, solid("#a7a2a4"));
+    for (const [x, top] of [[-14, -40], [-10, -32], [12, -52], [16, -36]]) {
+      m.dot(x, top, 1, -top - 16, solid("#5a565c"));
+      for (const [a, b] of [[-3, 1], [-2, 0], [-1, -1], [0, -2], [1, -1], [2, 0], [3, 1], [-3, -1], [3, -1]]) m.dot(x + a, top + b, 1, 2, solid("#46434a"));
     }
-    m.next().slab(-8, -14, 17, 14, "#cf7a52", { corner: 2, round: 0.9 }).next().slab(-9, -15, 19, 4, "#e0946a", { corner: 1 });
+    for (let i = 0; i < 5; i++) m.dot(-7 + (i % 2), -32 + i * 1, 14 - (i % 3), 1, solid(["#e8dcc8", "#6f6a72", "#d9cfc4", "#8a858c", "#5a565c"][i]));
+    m.next().slab(-9, -28, 19, 21, "#ef9fa6", { corner: 2, gloss: 1, round: 0.4 }).dot(-7, -25, 15, 6, solid("#5d6570")).dot(0, -25, 1, 6, solid("#ef9fa6")).dot(-6, -24, 4, 1, solid("#aab4bd")).dot(-9, -17, 19, 1, solid("#fff0ec"));
+    m.dot(-7, -14, 3, 3, solid("#fffbe8")).dot(5, -14, 3, 3, solid("#fffbe8")).dot(-1, -15, 3, 3, solid("#fff0ec")).dot(-6, -9, 13, 1, solid("#fffdf6"));
+    for (const x of [-7, 4]) m.dot(x, -7, 4, 3, solid("#33303d"));
   },
   (m) => {
-    m.ball(0, -1, 6, 2, "#d9a24e", { gloss: 1 }).next().limb(0, -2, 1.1, 0, -14, 1.1, "#d9a24e").next();
-    for (let i = 0; i < 12; i++) m.slab(-5 - i * 0.45, -26 + i, 11 + i * 0.9, 1, "#ffdf95", { corner: 0, round: 0.8 });
-  },
-  (m) => m.ball(0, -4, 17, 7, "#a86a5c").next().ball(0, -6, 13.5, 4.6, "#ffe9cf", { soft: 0.7 }).next().ball(0, -1, 15, 4, "#c98474"),
-  (m) => {
-    m.limb(-14, -14, 0.8, 14, -14, 0.8, "#a8683f");
-    [[-12, 0], [-6, 8], [0, 2], [6, 11], [12, 4]].forEach(([x, y], k) => {
-      m.next().limb(x, -14, 0.5, x, y - 4, 0.5, "#a8683f").next();
-      for (let i = 0; i < 5; i++) m.limb(x, y, 2, x + Math.cos(-Math.PI / 2 + (i / 5) * tau) * 4, y + Math.sin(-Math.PI / 2 + (i / 5) * tau) * 4, 0.6, k % 2 ? "#ffd98a" : "#ffc04a");
-    });
+    // A red bus with three surfboards
+    m.slab(-19, -26, 39, 26, "#c9a87c", { corner: 0, round: 0.2 }).dot(-17, -24, 35, 22, solid("#e9e2d6")).dot(-17, -6, 35, 4, solid("#cfc0a8"));
+    m.next().slab(-14, -19, 30, 14, "#d2523c", { corner: 2, round: 0.4 }).dot(-13, -17, 28, 4, solid("#7fa3b4")).dot(-14, -12, 30, 1, solid("#f3e6d4"));
+    for (const x of [-9, 9]) m.dot(x, -6, 4, 3, solid("#33303d"));
+    for (const [x, p] of [[-8, "#9fd0e6"], [0, "#f3e3a8"], [8, "#8fc3e0"]]) m.next().ball(x, -11, 2.8, 9.4, p, { gloss: 1 }).dot(x, -18, 1, 14, ramp(p)[2]);
   },
   (m) => {
-    m.slab(-13, -18, 27, 18, "#8a5a45", { corner: 1, round: 0.4 }).next().slab(-10, -14, 21, 11, "#a8683f", { round: 0.3 }).next().slab(-10, -24, 21, 7, "#c98350", { corner: 1 }).next().ball(0, -24, 8, 2.4, inkTone, { gloss: 1 }).ball(0, -24, 2, 1, "#e0503f");
-    m.next().limb(7, -23, 1, 9, -32, 1, "#d9a24e").limb(9, -32, 1.2, 4, -38, 2, "#d9a24e").next().ball(0, -41, 10, 9, "#f2b93a", { gloss: 1 }).next().ball(-2, -41, 5.6, 5, "#8a5a24");
+    ledge(m, -15, -5, 31);
+    shroom(m, -9, -5, 15, "#b9a77c", "#d8c9a0");
+    shroom(m, 1, -5, 10, "#dfe0dc", "#ffffff");
+    shroom(m, 10, -5, 14, "#df9a6c", "#f2c39c");
   },
   (m) => {
-    for (let i = 0; i < 5; i++) m.limb(-14 + i * 6, -10 + Math.abs(2 - i) * -2, 0.6, -8 + i * 6, -10 + Math.abs(1 - i) * -2, 0.6, "#7a5a68").next().ball(-13 + i * 6.5, -6 + Math.abs(2 - i) * -2, 2.4, 3, ["#fff0a0", "#ffa6b0", "#9ceccd"][i % 3], { gloss: 1 }).next();
-  },
-  (m) => m.ball(0, -8, 18, 10, "#d9684f").next().ball(-1, -15, 12, 6.6, "#e8836a").next().ball(-1, -12, 1.4, 5, "#b04f3c"),
-  (m) => {
-    m.slab(-17, -12, 35, 12, "#a8683f", { round: 0.3 }).next().slab(-17, -36, 35, 25, "#9fdcec", { corner: 1, round: 0.3, gloss: 1 }).next().slab(-16, -15, 33, 4, "#e6cf98", { corner: 0 });
-    for (const [x, h] of [[-12, 9], [-9, 13], [11, 11]]) m.next().limb(x, -15, 1, x + 1, -15 - h, 0.7, "#4f9a57");
-    m.next().ball(9, -15, 4, 3, "#b88ac0").next().slab(-17, -37, 35, 3, "#5a5470").dot(-15, -33, 1, 14, glint);
+    ledge(m, -13, -5, 27);
+    car(m, -2, -5, "#e6dcc0");
+    shroom(m, 11, -5, 10, "#d98a4c");
   },
   (m) => {
-    m.slab(-13, -58, 27, 58, "#6a4a9f", { corner: 2, round: 0.4 }).next().slab(-11, -56, 23, 9, "#ffcb3f", { corner: 1, gloss: 1 }).dot(-8, -53, 3, 3, solid("#e0503f")).dot(-3, -53, 9, 1, solid("#8a4f24")).dot(-3, -51, 6, 1, solid("#8a4f24"));
-    m.next().slab(-10, -44, 21, 17, "#1c2340", { corner: 1, round: 0.2 }).next().slab(-14, -26, 29, 7, "#8a68c4", { corner: 1 }).next().limb(-7, -26, 0.8, -7, -31, 0.8, "#d3d0e6").ball(-7, -32, 2, 2, "#e0503f", { gloss: 1 });
-    m.dot(2, -24, 2, 2, solid("#ffcb3f")).dot(6, -24, 2, 2, solid("#7dffd0")).dot(-5, -13, 11, 2, solid("#3a2a5c"));
+    ledge(m, -13, -5, 27);
+    m.next().slab(3, -24, 10, 18, "#4a3f45", { corner: 0, round: 0.2 });
+    car(m, -1, -5, "#f0bd38", true);
   },
   (m) => {
-    m.slab(-17, -30, 35, 29, "#a8683f", { round: 0.2 }).next().slab(-15, -28, 31, 25, "#8fd3f0", { corner: 0, round: 0.1 });
-    for (const [x, y, w, h] of [[-8, -20, 5, 4], [4, -18, 5, 6], [-6, -10, 3, 4], [11, -9, 3, 3]]) m.ball(x, y, w, h, "#7ab459");
-    for (const [x, y] of [[-8, -21], [4, -16], [-6, -11]]) m.dot(x, y, 2, 2, solid("#e0503f"));
+    // Plushies along the back of the couch
+    m.ball(-39, -6, 10, 6.4, "#4f7a3f", { gloss: 1 }).next().ball(-37, -5.4, 7.4, 4.6, "#b9d07a").next().ball(-35, -5, 3, 3, "#8a5a3c");
+    m.next().ball(-13, -6, 14, 6.4, "#e9ebee").ball(2, -8, 6, 5.6, "#e9ebee").next().ball(6, -6.4, 3, 2.4, "#cfd4dc").next().limb(3, -13, 1.4, 5, -18, 0.6, "#f2c14e").next().limb(-4, -12, 2, 1, -13, 1.8, "#e8a25a").dot(2, -9, 1, 2, dark);
+    shroom(m, 15, 0, 13, "#d8443a");
+    m.next().ball(26, -7, 5.6, 7, "#f7d23f").ball(20.6, -7, 2, 3, "#f7d23f").ball(31.4, -7, 2, 3, "#f7d23f").next().ball(26, -3.6, 3.4, 3, "#fff6e2").dot(24, -10, 1, 2, dark).dot(28, -10, 1, 2, dark).dot(25, -8, 3, 1, solid("#ef8a2e")).dot(26, -15, 1, 2, solid("#e2504a"));
+    m.next().ball(41, -10, 8, 10.4, "#cf3a34", { gloss: 1 });
+    for (const [x, y] of [[37, -14], [42, -17], [45, -11], [39, -8], [43, -4], [36, -4]]) m.dot(x, y, 2, 2, solid("#fff4e2"));
   },
   (m) => {
-    for (const x of [-10, 10, 0]) m.next().limb(0, -22, 1.2, x, 0, 1, "#7a5a68");
-    m.next().limb(11, -20, 3, -13, -37, 5, "#4f6fae", { gloss: 1 }).next().limb(-10, -35, 5.4, -14, -38, 5.4, "#d9a24e", { gloss: 1 }).next().limb(11, -20, 2.4, 14, -18, 2, inkTone);
+    // A heap of pillows and blankets either side of her seat
+    m.ball(-31, -5, 16, 7, "#c9922e").next().ball(-32, -11, 17, 5, "#8d7a62", { tilt: -0.1 });
+    for (let i = 0; i < 9; i++) m.dot(-45 + i * 3, -13 + ((i * 5) % 5), 1, 1, solid("#efe6d2"));
+    m.next().ball(-29, -16.4, 14, 4, "#d9a436", { tilt: -0.12 }).next().ball(-32, -21, 15, 4.4, "#8d7a62", { tilt: -0.16 });
+    for (let i = 0; i < 8; i++) m.dot(-44 + i * 3, -21 + ((i * 3) % 4), 1, 1, solid("#efe6d2"));
+    m.next().slab(18, -23, 17, 16, "#f1e9dd", { corner: 3, round: 0.7 }).next().ball(33, -16, 8.4, 9, "#e8632c", { gloss: 1 });
+    shroom(m, 42, 0, 21, "#d8443a");
+    m.next().ball(23, -5, 7, 6, "#f4ecdc").next().ball(21, -9, 7, 4.6, "#d8443a", { floor: -8 }).dot(18, -12, 2, 1, solid("#fff4e2")).dot(22, -11, 2, 1, solid("#fff4e2")).dot(23, -5, 1, 1, dark).dot(27, -5, 1, 1, dark);
   },
   (m) => {
-    m.limb(0, -24, 0.6, 0, -8, 0.6, inkTone).next().ball(0, 0, 9, 9, "#a9b4d8", { gloss: 1 });
-    for (let i = 0; i < 20; i++) m.dot(-7 + (i % 5) * 3, -6 + Math.floor(i / 5) * 4, 2, 2, solid(["#ffffff", "#c9b6ff", "#ffb6d0", "#a8e6ff"][(i * 3) % 4]));
+    // Traffic light with a mushroom on top
+    m.slab(-8, -50, 17, 50, "#d59a3a", { corner: 2, gloss: 1 }).next().slab(-6, -48, 13, 46, "#c08630", { corner: 2, round: 0.2 });
+    for (const y of [-40, -25, -10]) m.next().ball(0, y, 5.4, 5.4, "#3b3034").next().ball(0, y, 4.4, 4.4, "#5a4038");
+    shroom(m, 0, -50, 14, "#c9382f");
+  },
+  (m) => {
+    // Neon lips
+    const lit = "#ff8fb0";
+    for (const [a, b, X, Y] of [[-11, -5, -4, -10], [-4, -10, 0, -8], [0, -8, 4, -10], [4, -10, 11, -5], [11, -5, 4, 0], [4, 0, -4, 0], [-4, 0, -11, -5], [-11, -5, -3, -6], [-3, -6, 3, -6], [3, -6, 11, -5]]) m.limb(a, b, 0.8, X, Y, 0.8, lit, { gloss: 1 });
+  },
+  (m) => {
+    // Her favourite record and a yellow bus
+    ledge(m, -14, -5, 29);
+    m.next().slab(-13, -29, 23, 24, "#2b2f45", { corner: 0, round: 0.2 }).next().ball(9, -17, 9, 10, "#1f1c25", { gloss: 1, west: 10 });
+    [[-11, "010 101 111 101"], [-7, "10001 11011 10101 10001"], [-1, "101 101 010 010"]].forEach(([x, rows]) => rows.split(" ").forEach((row, j) => [...row].forEach((b, i) => b === "1" && m.dot(x + i, -26 + j, 1, 1, solid("#d8e6ee")))));
+    m.dot(-10, -20, 14, 1, solid("#8fa9bd"));
+    m.next().slab(-6, -13, 17, 7, "#f0bd38", { corner: 1, gloss: 1 }).dot(-4, -12, 13, 3, solid("#4b5a6c"));
+    for (const x of [-2, 7]) m.next().ball(x, -6, 1.8, 1.8, "#33303d");
+  },
+  (m) => {
+    // Black metal mushroom
+    m.limb(0, 0, 1.2, 0, -20, 1.8, "#2c2930").ball(0, -20, 10, 9, "#2c2930", { floor: -18, gloss: 1 });
+    for (const [x, y] of [[-6, -21], [-2, -25], [3, -22], [6, -20], [1, -27]]) m.dot(x, y, 1, 2, solid("#c9bb94"));
+    m.slab(-8, -1, 17, 2, "#2c2930");
+    for (const k of [-1, 1]) for (let i = 0; i < 4; i++) m.limb(k * 5, -1 - i * 3, 0.5, k * (7.4 - (i % 2)), -4 - i * 3, 1, "#2c2930");
+  },
+  (m) => {
+    // Sparkly cowboy hat
+    m.limb(-16, -8, 1.6, -9, -3, 2.4, "#6f6b7a", { gloss: 1 }).limb(-9, -3, 2.4, 9, -3, 2.4, "#6f6b7a").limb(9, -3, 2.4, 16, -8, 1.6, "#6f6b7a").next();
+    for (let i = 0; i < 12; i++) m.slab(-6 - i * 0.22, -16 + i, 13 + i * 0.44, 1, "#83808f", { corner: 0, round: 0.85 });
+    m.ball(-3.6, -15.6, 3.4, 3.2, "#83808f", { gloss: 1 }).ball(4, -15.6, 3.4, 3.2, "#83808f").dot(0, -17, 1, 4, ramp("#83808f")[1]).dot(-8, -6, 17, 2, solid("#e9d8f0"));
+    for (let i = 0; i < 12; i++) m.dot(-7 + ((i * 7) % 15), -15 + ((i * 5) % 9), 1, 1, solid(i % 2 ? "#ffffff" : "#ffe9a0"));
+    m.dot(-13, -6, 1, 1, glint).dot(12, -6, 1, 1, glint).dot(-4, -3, 1, 1, glint).dot(5, -2, 1, 1, glint);
+  },
+  (m) => {
+    // Blue dresser with a diffuser
+    m.slab(-16, -46, 33, 45, "#76899a", { corner: 1, round: 0.3 }).next().slab(-18, -49, 37, 4, "#8fa3b3", { corner: 1, gloss: 1 });
+    for (const y of [-42, -28, -14]) m.next().slab(-13, y, 27, 12, "#8296a6", { round: 0.3 }).dot(-5, y + 5, 2, 2, solid("#d9c08a")).dot(5, y + 5, 2, 2, solid("#d9c08a")).dot(-3, y + 6, 8, 1, solid("#b89a5c"));
+    m.next().ball(-7, -53, 4, 4, "#f7f3ec").limb(-7, -55, 2, -7, -60, 0.9, "#f7f3ec").next().slab(3, -57, 10, 9, "#f0a9b4", { corner: 1 }).dot(5, -55, 6, 5, solid("#fff6ea")).dot(7, -53, 2, 2, solid("#e2504a"));
+  },
+  (m) => {
+    // Wire shelf of little things
+    m.slab(-9, -58, 2, 58, "#33303d", { corner: 0 }).slab(8, -58, 2, 58, "#33303d", { corner: 0 });
+    for (let y = -56; y < 0; y += 4) m.dot(-7, y, 15, 1, solid("#57525f"));
+    for (const y of [-39, -20, -1]) m.next().slab(-9, y, 19, 2, "#33303d", { corner: 0 });
+    shroom(m, -3, -58, 12, "#c9382f");
+    m.next().slab(-6, -47, 6, 8, "#e9d6b0").next().ball(4, -43, 3, 3.6, "#d9604f", { gloss: 1 });
+    m.next().slab(-6, -28, 5, 8, "#3f8f96").next().slab(0, -26, 3, 6, "#f0bd38");
+    flower(m, 5, -26, 2);
+    m.next().ball(-3, -5, 4, 3.6, "#e8776a", { gloss: 1 }).next().limb(4, -2, 2, 4, -9, 0.6, "#5b8a4a");
+  },
+  (m) => {
+    // Desk with a speaker and a clock
+    m.slab(-16, -27, 33, 26, "#a8713f", { corner: 1, round: 0.3 }).next().slab(-18, -31, 37, 5, "#c08a50", { corner: 1, gloss: 1 });
+    for (let i = 0; i < 11; i++) m.dot(-16 + i * 3, -27, 2, 1, ramp("#a8713f")[1]);
+    m.dot(-12, -20, 25, 1, ramp("#a8713f")[1]).dot(-12, -11, 25, 1, ramp("#a8713f")[1]);
+    m.next().slab(-15, -49, 10, 19, "#eeeae4", { corner: 2, round: 0.8 }).next().slab(-5, -42, 16, 11, "#26242e", { corner: 1 }).dot(-3, -40, 12, 7, solid("#1d2f52"));
+    m.next().slab(12, -40, 3, 10, "#3f8f96").next().slab(4, -33, 9, 3, "#ef8a2e");
+  },
+  (m) => {
+    // The two of them, framed
+    m.slab(-10, -15, 21, 15, "#d9b98a", { corner: 0 }).dot(-8, -13, 17, 11, solid("#e4ece8"));
+    m.next().ball(-3, -4, 4.4, 3.4, "#3f5a6e", { floor: -3 }).ball(4, -4, 4.4, 3.4, "#33303d", { floor: -3 }).next().ball(-2.4, -9, 2.8, 2.8, "#ffd0aa").ball(3.4, -8.6, 2.8, 2.8, "#ffd9bd").next().ball(-2.4, -11, 3, 1.8, "#dfb35c").ball(2.6, -10.6, 2.4, 2.2, "#f4cf86").ball(4.8, -10.4, 2, 2.4, "#c25f32");
+    m.dot(-8, -13, 2, 2, solid("#ff7f92")).dot(7, -13, 2, 2, solid("#ff7f92"));
   },
 ];
-const furnitureBox = [[-21, -46, 42, 48], [-13, -30, 27, 33], [-19, -13, 38, 17], [-18, -17, 37, 34], [-15, -52, 31, 54], [-18, -17, 36, 20], [-20, -24, 40, 27], [-19, -39, 39, 41], [-16, -60, 33, 62], [-19, -32, 39, 33], [-22, -45, 40, 47], [-11, -26, 23, 37]];
+const furnitureBox = [[-15, -97, 31, 101], [-55, -49, 111, 52], [-20, -58, 41, 61], [-21, -28, 43, 31], [-17, -22, 35, 25], [-15, -18, 32, 21], [-15, -27, 31, 30], [-51, -23, 103, 27], [-51, -28, 104, 32], [-11, -67, 23, 70], [-14, -13, 29, 16], [-16, -32, 35, 35], [-12, -32, 25, 36], [-19, -21, 39, 24], [-20, -63, 41, 66], [-12, -72, 25, 76], [-20, -52, 41, 54], [-12, -17, 25, 20]];
+// Where each hangs or stands. The last ones are in front of the others.
+const furnitureSpot = [[-58, 246], [3, couchY + 8], [1, 166], [-38, 175], [-2, 99], [-36, 122], [30, 134], [6, couchY - 37], [3, couchY - 13], [78, 150], [-36, 98], [54, 166], [-61, 121], [-58, 155], [76, couchY + 4], [-82, 176], [-78, couchY + 14], [54, 126]];
+const furnitureOrder = [12, 10, 5, 3, 2, 4, 6, 17, 11, 9, 15, 14, 1, 8, 7, 0, 13, 16];
 const piece = (i, x, y) => stamp("piece" + i, x, y, furnitureBox[i], furnitureModels[i]);
 const piecePicture = (i) => picture("piece" + i, furnitureBox[i], furnitureModels[i]);
-
-let targetX = 0, targetY = 262, kx = 0, ky = 262, kStride = 0, kvx = 0, kvy = 0, kTurn = 0, kFacing = "front";
-// She picks up speed, slows as she arrives, and turns through a front or back
-// view instead of flipping.
-function strollRoom(dt) {
-  const dx = targetX - kx,
-    dy = targetY - ky,
-    d = Math.hypot(dx, dy),
-    pace = d < 0.8 ? 0 : Math.min(38, 9 + d * 2.6),
-    grip = Math.min(1, dt * 8);
-  kvx += ((d ? dx / d : 0) * pace - kvx) * grip;
-  kvy += ((d ? dy / d : 0) * pace - kvy) * grip;
-  const speed = Math.hypot(kvx, kvy),
-    moving = speed > 5;
-  if (d < 0.8 && speed < 3) kvx = kvy = 0;
-  kx += kvx * dt;
-  ky += kvy * dt;
-  kStride = moving ? kStride + (speed * dt) / 22 : 0;
-  if (moving) {
-    const sideways = Math.abs(kvx) > Math.abs(kvy) * (kFacing === "side" ? 0.6 : 1);
-    kFacing = sideways ? "side" : kvy < 0 ? "back" : "front";
-  } else kFacing = "front";
-  const goal = kFacing === "side" ? Math.sign(kvx) * 0.8 : 0;
-  kTurn += (goal - kTurn) * Math.min(1, dt * 11);
-  // Mid-turn she is still partly side-on, whichever way she is heading next.
-  return { moving, turn: kTurn, facing: Math.abs(kTurn) > 0.3 ? "side" : kFacing === "side" ? "front" : kFacing };
-}
-function paintRoom(s, dt) {
-  const L = W / 2,
-    walk = strollRoom(dt);
-  if (has(9)) piece(9, -69, 116);
-  if (has(5))
-    for (let i = 0; i <= 14; i++) {
-      const x = -L + (i * W) / 14, y = 24 + Math.round(Math.abs(Math.sin(i * 1.1)) * 6), on = Math.sin(s * 1.6 + i * 2) > -0.3, t = ["#fff0a0", "#ffa6b0", "#9ceccd"][i % 3];
-      line(x, y - 2, x + W / 14, 22 + Math.round(Math.abs(Math.sin((i + 1) * 1.1)) * 6), "#7a5a68");
-      if (on) glow(x, y + 1, 11, "#ffd06a77");
-      oval(x, y + 1, 1, 2, on ? t : shade(t, 2));
-    }
-  if (has(3)) piece(3, 62, 58 + Math.round(Math.sin(s)));
-  if (has(11)) {
-    r(-66, 0, 1, 26, inkTone);
-    piece(11, -66, 40);
-    for (let i = 0; i < 12; i++) {
-      c.globalAlpha = 0.35;
-      r(((Math.sin(s * 0.4 + i) * 80 + i * 29 + 400) % W) - L, 60 + ((i * 47) % 210), 4, 3, ["#ffe0f0", "#d6ccff", "#fff6b8"][i % 3]);
-      c.globalAlpha = 1;
-    }
+// The walls, with everything she has so far, under one lamp.
+function room() {
+  const L = Math.ceil(W / 2),
+    low = 250;
+  seed = 24;
+  r(-L, 0, W + 2, H, wallTone);
+  // Rolled plaster: soft patches, no pattern
+  for (let i = 0; i < 260; i++) r(rand() * W - L, roomTop + rand() * (low - roomTop), 2 + rand() * 5, 1, shade(wallTone, rand() < 0.5 ? 2 : 4) + "66");
+  // Ceiling
+  r(-L, 0, W + 2, roomTop, "#b5a884");
+  for (let y = 0; y < roomTop; y++) r(-L, y, W + 2, 1, "#5a4a3c" + Math.round((1 - y / roomTop) * 90).toString(16).padStart(2, "0"));
+  r(-L, roomTop, W + 2, 1, "#8f8262");
+  r(-L, roomTop + 1, W + 2, 2, "#a89a74");
+  // Skirting and carpet
+  r(-L, low - 7, W + 2, 6, "#efe6d2");
+  r(-L, low - 2, W + 2, 1, "#a89a7c");
+  r(-L, low - 1, W + 2, H - low + 1, "#8a6f5c");
+  for (let i = 0; i < 900; i++) r(rand() * W - L, low + rand() * (H - low), 1 + rand() * 2, 1, shade("#8a6f5c", rand() < 0.5 ? 2 : 4) + "88");
+  // A round rug, mushroom red
+  for (const [w, h, t] of [[66, 21, "#7a2f2c"], [64, 19, "#c9483c"], [54, 15, "#d85a48"]]) oval(3, 276, w, h, t);
+  for (const [x, y, w] of [[-34, 272, 7], [-10, 284, 8], [18, 268, 6], [40, 280, 7], [4, 273, 4], [-22, 264, 4]]) oval(x + 3, y, w, Math.round(w / 3), "#fff0dc");
+  if (!has(1)) {
+    // Until the couch arrives there's a floor cushion and a moving box.
+    stamp("floorcushion", 3, 254, [-24, -14, 49, 18], (m) => m.ball(0, -4, 22, 7, "#c9922e", { gloss: 1 }).next().ball(0, -6, 17, 4, "#e0b04c", { soft: 0.7 }));
+    stamp("movingbox", 60, 250, [-18, -30, 37, 33], (m) => m.slab(-14, -20, 29, 20, "#c99a63", { round: 0.3 }).dot(-14, -11, 29, 2, solid("#e6c48e")).next().limb(-14, -20, 1.4, -17, -26, 1.2, "#d9ad78").limb(14, -20, 1.4, 17, -26, 1.2, "#d9ad78"));
   }
-  if (has(1)) {
-    piece(1, 58, 170);
-    glow(58, 150, 30, "#ffdf8a66");
-  }
-  // Whatever stands on the floor is drawn back to front, Keke included.
-  const floor = [[0, 80, 226], [4, -72, 262], [7, 68, 268], [2, 38, 296], [6, -36, 292], [8, -76, 326], [10, 74, 326]].filter(([i]) => has(i));
-  for (const [i, x, y] of [...floor, [-1, kx, ky]].sort((a, b) => a[2] - b[2])) {
-    if (i < 0) {
-      kekeWalk(kx, ky, kStride, { ...walk, s });
-      continue;
-    }
-    oval(x, y, Math.round(furnitureBox[i][2] * 0.4), 3, "#3a223040");
+  for (const i of furnitureOrder) if (has(i)) {
+    const [x, y] = furnitureSpot[i];
+    if ([1, 14, 16].includes(i)) oval(x, y, Math.round(furnitureBox[i][2] * 0.46), 3, "#2a1c1c50");
+    // Hung things throw a little shadow on the wall.
+    else if (![0, 7, 13].includes(i)) r(x + furnitureBox[i][0] + 4, y + 1, furnitureBox[i][2] - 6, 2, "#5a4a3430");
     piece(i, x, y);
-    if (i === 2) cat(x, y - 6, s, 1, "nap");
-    else if (i === 4) {
-      r(x + Math.cos(s * 3) * 5, y - 24 + Math.sin(s * 3), 2, 1, cream);
-      const k = (s * 0.4) % 1;
-      c.globalAlpha = Math.sin(k * Math.PI);
-      sprite(art.note, x + 8 + k * 10, y - 56 - k * 16, { p: "#e88fb4" });
+  }
+  // Light: dim corners, and a warm pool wherever the lamp hangs.
+  const glowing = has(0) && lampOn,
+    dark2 = has(0) && !lampOn,
+    shadow = c.createRadialGradient(glowing ? -46 : 0, 165, glowing ? 34 : 50, glowing ? -14 : 0, 180, 190);
+  shadow.addColorStop(0, dark2 ? "#9a90b4" : glowing ? "#ffffff" : "#e4d6c4");
+  shadow.addColorStop(0.45, dark2 ? "#766d96" : glowing ? "#d9c3a8" : "#bfae9e");
+  shadow.addColorStop(1, dark2 ? "#494265" : glowing ? "#6d5a62" : "#675a6c");
+  c.save();
+  c.globalCompositeOperation = "multiply";
+  r(-L, 0, W + 2, H, shadow);
+  c.restore();
+  if (glowing) {
+    c.save();
+    c.globalCompositeOperation = "soft-light";
+    shine(-58, 164, 74, "#fff0b0ff");
+    c.restore();
+    shine(-58, 160, 46, "#ffe6a055");
+  }
+}
+// How she sits: hips on the edge of the seat, feet on the rug.
+function sitPose(act, f) {
+  const base = { ...rest, sit: 1, footL: [-5, 0, 0], footR: [5, 0, 0], handL: [-6, -13], handR: [6, -13] };
+  if (act === "sip") return { ...base, eyes: "shut", handL: [-5, -15], handR: [6, -21], mug: 1, tip: 0.2 };
+  if (act === "mug") return { ...base, handL: [-5, -14], handR: [5, -14], mug: 1, head: f > 3 ? 1 : 0, turn: 0.2 };
+  if (act === "read") return { ...base, eyes: "down", handL: [-7, -15], handR: [7, -15], book: 1, head: f > 3 ? 1 : 0 };
+  if (act === "wave") return { ...base, eyes: "happy", mouth: "open", handR: [[15, 17, 18, 17][f % 4], [-31, -30, -28, -30][f % 4]], head: f % 2 };
+  if (act === "look") return { ...base, turn: -0.4, head: f > 3 ? 1 : 0, handL: [-6, -13] };
+  return { ...base, eyes: "happy", turn: 0.35, handR: [15, -12 + (f % 4 < 2 ? 0 : 1)], head: f > 3 ? 1 : 0 };
+}
+let waveAt = -1e4;
+function paintRoom(s, dt) {
+  const now = performance.now(),
+    lit = has(0) && lampOn,
+    footer = $("footer").getBoundingClientRect().top / unit;
+  shadeNow = lit || !has(0) ? "room" : "roomDark";
+  // Ceiling fan
+  const spin = s * (now < fanFast ? 15 : 2.6);
+  for (let i = 0; i < 5; i++) {
+    const a = spin + (i * tau) / 5,
+      far = Math.cos(a);
+    line(0, 38, far * 43, 38 + Math.sin(a) * 9, Math.sin(a) < 0 ? "#6e6150" : "#847460", 4);
+  }
+  stamp("ceilingfan", 0, 40, [-20, -18, 41, 36], (m) => {
+    m.limb(0, -16, 1.4, 0, -4, 1.4, "#4a4038").next().ball(0, -2, 8, 4.6, "#5a4d42", { gloss: 1 });
+    for (const x of [-11, 0, 11]) m.next().limb(x * 0.5, 0, 1, x, 4, 1, "#5a4d42").next().limb(x, 4, 2.4, x * 1.1, 11, 4.4, "#efe9d8", { floor: 13 });
+    m.dot(-3, 12, 1, 4, solid("#c9b98a")).dot(4, 12, 1, 3, solid("#c9b98a"));
+  });
+  const full = shadeNow,
+    glint2 = (i) => (now - roomTap.at < 380 && roomTap.i === i ? Math.sin(((now - roomTap.at) / 380) * Math.PI) * 3 : 0);
+  // A tapped piece hops: it is drawn again over its place on the wall.
+  if (now - roomTap.at < 380 && has(roomTap.i)) piece(roomTap.i, furnitureSpot[roomTap.i][0], furnitureSpot[roomTap.i][1] - glint2(roomTap.i));
+  shadeNow = "";
+  if (has(9)) {
+    const [x, y] = furnitureSpot[9],
+      on = (Math.floor(s / 4) + signal) % 3,
+      tone = ["#ff5a4a", "#ffc23c", "#5fd66a"][on],
+      cy = y + [-40, -25, -10][on];
+    glow(x, cy, 17, tone + "88");
+    oval(x, cy, 4, 4, tone);
+    r(x - 2, cy - 2, 2, 1, "#ffffff");
+  }
+  if (has(10) && lipsOn) {
+    const [x, y] = furnitureSpot[10];
+    glow(x, y - 5, 24, "#ff6f9a77");
+    piece(10, x, y);
+  }
+  if (has(16)) {
+    // The clock on the desk tells the real time.
+    const [x, y] = furnitureSpot[16],
+      d = new Date();
+    const text = ((d.getHours() + 11) % 12) + 1 + ":" + String(d.getMinutes()).padStart(2, "0");
+    c.save();
+    c.translate(x + 3, y - 39);
+    c.scale(0.5, 0.5);
+    lettering(text, 0, 0, "#cfe6ff");
+    c.restore();
+  }
+  if (lit) {
+    const [x, y] = furnitureSpot[0];
+    glow(x, y - 78, 30, "#ffe9a866");
+    for (let i = 0; i < 5; i++) {
+      const k = (s * 0.05 + i / 5) % 1;
+      c.globalAlpha = Math.sin(k * Math.PI) * 0.7;
+      r(x + Math.sin(i * 4 + k * 5) * 26, y - 70 + k * 60, 1, 1, "#fff3c4");
       c.globalAlpha = 1;
-    } else if (i === 7) {
-      for (let f = 0; f < 2; f++) {
-        const px = s * (0.5 + f * 0.2) + f * 2, fx = x + Math.sin(px) * 10, way = Math.cos(px) > 0 ? 1 : -1, t = f ? "#ffc04a" : "#ff8f4d";
-        oval(fx, y - 28 + f * 7, 3, 1, t);
-        r(fx - way * 4, y - 29 + f * 7, 2, 3, shade(t, 2));
-        r(fx + way * 2, y - 28 + f * 7, 1, 1, ink);
-      }
-      r(x + 8, y - 18 - ((s * 5) % 14), 1, 1, "#ffffff");
-    } else if (i === 8) {
-      r(x - 7 + ((s * 5) % 12), y - 31, 3, 2, "#7dffd0");
-      for (let k = 0; k < 4; k++) r(x - 8 + k * 5, y - 41 + (Math.floor(s * 1.5 + k) % 2), 3, 2, "#ff7f8f");
     }
   }
+  if (has(14)) {
+    const [x, y] = furnitureSpot[14];
+    for (let i = 0; i < 3; i++) {
+      const k = (s * 0.3 + i / 3) % 1;
+      c.globalAlpha = 0.45 * (1 - k);
+      r(x - 7 + Math.sin(k * 6 + i) * 3, y - 62 - k * 16, 2, 2, "#ffffff");
+      c.globalAlpha = 1;
+    }
+  }
+  if (has(13) && Math.sin(s * 2.4) > 0.7) sparkle(furnitureSpot[13][0] - 4, furnitureSpot[13][1] - 9, "#fff6c8", 2);
+  shadeNow = full;
+  // Keke
+  const seated = has(1),
+    f = Math.floor(s * 5) % 8,
+    act = now - waveAt < 1500 ? "wave" : ["mug", "read", "sip", "pet", "mug", "look"][Math.floor(s / 6) % 6],
+    blink = s % 4.3 < 0.14;
+  const ky = seated ? couchY + 12 : 258;
+  if (!seated) oval(3, ky, 11, 3, "#3a223044");
+  const now2 = act === "sip" && s % 6 > 3 ? "mug" : act;
+  stamp(["kekesit", save.apron, now2, f, blink].join(), 3, ky, [-26, -58, 52, 62], (m) => {
+    const pose = sitPose(now2, f);
+    if (blink && pose.eyes === "open") pose.eyes = "shut";
+    pose.after = (n, p, by) => {
+      if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
+      if (pose.book) n.next().slab(-8, by - 21, 8, 10, "#3f8f96", { corner: 0 }).slab(1, by - 21, 8, 10, "#3f8f96", { corner: 0 }).dot(0, by - 21, 1, 10, solid("#fff6e6"));
+    };
+    figure(m, { ...kekeLook(), offDuty: true }, pose);
+  });
+  // Mochi curls up beside her.
+  mochi.hop = Math.max(0, mochi.hop - dt * 2.4);
+  cat(...roomCat(), s, -1, act === "pet" ? "sit" : "nap");
+  // The big floor fan, on tall screens.
+  if (footer > 300) {
+    const x = -62, y = Math.min(332, Math.round(footer) - 8);
+    stamp("floorfan", x, y, [-26, -56, 53, 60], (m) => {
+      m.ball(0, -2, 14, 3, "#33303d", { gloss: 1 }).next().limb(0, -3, 1.6, 0, -14, 1.6, "#33303d").next().ball(0, -32, 22, 21, "#2b2832").next().ball(0, -32, 19.6, 18.6, "#575260");
+    });
+    for (let i = 0; i < 4; i++) {
+      const a = s * (now < fanFast ? 26 : 9) + (i * tau) / 4;
+      line(x, y - 32, x + Math.cos(a) * 15, y - 32 + Math.sin(a) * 14, "#8d8798", 4);
+    }
+    for (let k = 5; k < 20; k += 4) for (let i = 0; i < 40; i++) r(x + Math.cos((i / 40) * tau) * k * 1.05, y - 32 + Math.sin((i / 40) * tau) * k, 1, 1, "#26232c");
+    oval(x, y - 32, 3, 3, "#3b3644");
+  }
+}
+const roomCat = () => (has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
+// What a tap does. Every piece answers with a hop and its own sound.
+function tapRoom(x, y) {
+  const now = performance.now(),
+    [cx, cy] = roomCat();
+  if (Math.abs(x - cx) < 14 && y > cy - 24 && y < cy + 6) {
+    mochi.hop = 1;
+    hearts(cx, cy - 16, 3);
+    count("pets");
+    sfx.purr();
+    return buzz([8, 30, 8]);
+  }
+  if (Math.abs(x - 3) < 14 && y > couchY - 44 && y < couchY + 18) {
+    waveAt = now;
+    hearts(3, couchY - 46, 2);
+    sfx.pop();
+    return;
+  }
+  if (y < roomTop && y > 24 && Math.abs(x) < 46) {
+    fanFast = now + 4000;
+    return sfx.whoosh();
+  }
+  const hit = [...furnitureOrder].reverse().find((i) => {
+    if (!has(i)) return false;
+    const [px, py] = furnitureSpot[i],
+      [l, t, w, h] = furnitureBox[i];
+    return i !== 1 && x > px + l && x < px + l + w && y > py + t && y < py + t + h;
+  });
+  if (hit === undefined) return;
+  roomTap = { i: hit, at: now };
+  if (hit === 0) {
+    lampOn = !lampOn;
+    sfx.latch();
+  } else if (hit === 10) {
+    lipsOn = !lipsOn;
+    sfx.latch();
+  } else if (hit === 9) {
+    signal++;
+    sfx.latch();
+  } else if (hit === 11) sfx.chime();
+  else if (hit === 7 || hit === 8) {
+    sfx.whoosh();
+    hearts(x, y, 2);
+  } else if (hit === 17) {
+    hearts(...[furnitureSpot[17][0], furnitureSpot[17][1] - 14], 4);
+    sfx.chime();
+  } else sfx.pop();
+  buzz(6);
 }

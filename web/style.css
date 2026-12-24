@@ -256,6 +256,40 @@ header {
   box-shadow: 0 3px #6038397a;
 }
 
+/* Eric's photos */
+.album {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  margin: 6px 0 14px;
+}
+.polaroid {
+  padding: 8px 8px 11px;
+  color: #5a3f3a;
+  background: #fffdf6;
+  box-shadow: 0 3px 0 #60383733, 0 6px 14px #60383733;
+  text-align: center;
+  transform: rotate(-1.4deg);
+}
+.polaroid:nth-child(even) {
+  transform: rotate(1.6deg);
+}
+.polaroid img {
+  display: block;
+  width: 100%;
+  margin-bottom: 7px;
+  image-rendering: pixelated;
+}
+.polaroid b,
+.polaroid small {
+  display: block;
+  font-size: 13px;
+}
+.polaroid small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
 /* Editing a person */
 .field {
   display: block;

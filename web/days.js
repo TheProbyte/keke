@@ -1,7 +1,7 @@
 // Every real day is a little different: one easy bonus and something new to look
 // at. The seasons follow the calendar too. Nothing here needs attention.
 const dayTypes = {
-  music: ["Live music", "A street musician is playing. Happy guests pay 25% more."],
+  music: ["Live music", "Meghan is singing. Happy guests pay 25% more."],
   market: ["Market day", "All machines cost 20% less today."],
   rain: ["Rainy day", "Everyone wants something warm. Coffee Rush fills twice as fast."],
   cats: ["Cat visitor", "A friend of Mochi’s dropped by. Pet them once for 10 minutes of sales."],
@@ -62,13 +62,18 @@ function takeGift(x, y, text) {
 // Announce a new day once, when there's nothing else on screen.
 function greetDay() {
   if (menu || home || panel || !settled() || save.today.day === dayKey()) return;
-  save.today = { day: dayKey(), done: 0 };
+  save.today = { day: dayKey(), done: 0, note: save.today.note };
   notice("Today: " + todayPlan().title);
   persist();
 }
 // Who has to turn up today, if they haven't yet.
 function specialGuest() {
   const here = [...waiting, ...leaving].map((p) => p.id);
+  // Kade has something to say today, whatever else is going on.
+  if (noteToday() && save.today.note !== dayKey() && !here.includes(3) && !isNamed(3)) {
+    save.today.note = dayKey();
+    return 3;
+  }
   if (giftOpen("critic") && !here.includes("critic")) return "critic";
   if (giftOpen("birthday") && !here.includes(todayPlan().who)) return todayPlan().who;
   return null;
@@ -162,18 +167,16 @@ function visitorSpot() {
   const floor = $("footer").getBoundingClientRect().top / unit;
   return floor > 288 ? [-58, Math.min(300, Math.round(floor) - 8)] : [propSpot[0] - 6, 236];
 }
-const buskerLook = { hair: "#5a3a2c", skin: "#d99a6c", top: "#b8573f", trim: "#f2d49a", pants: "#4d5a78", shoes: "#6b4433", style: "messy", outfit: "coat", extra: "sunhat", blush: "#e8806c" };
-function busker(x, y, s) {
-  const f = Math.floor(s * 6) % 4,
-    nod = Math.floor(s * 3) % 2;
+// Meghan, with a microphone on a stand.
+function singer(x, y, s) {
+  const f = Math.floor(s * 5) % 8,
+    long = Math.floor(s * 1.2) % 3 > 0,
+    lean = [0, 0.6, 1, 0.6, 0, -0.6, -1, -0.6][f];
   oval(x, y + 1, 13, 3, "#3a223044");
-  stamp("busker" + f + nod, x, y, [-28, -60, 56, 63], (m) =>
-    figure(m, buskerLook, {
-      ...rest, turn: 0.3, eyes: "happy", mouth: nod ? "open" : "smile", head: nod, tip: 0.4, handL: [-3, -14 + [0, 2, 3, 1][f]], handR: [13, -21],
-      item: (n, p, by) => {
-        n.next().limb(-1, by - 14, 1.6, 15, by - 22, 1.4, "#7a4a32").next().ball(-5, by - 12, 6.4, 5.6, "#d98f48", { gloss: 1, tilt: -0.4 }).ball(1, by - 14.6, 4.4, 4, "#d98f48", { tilt: -0.4 });
-        n.next().ball(-2, by - 13, 1.8, 1.8, "#5a3426").dot(15, by - 25, 3, 3, solid("#5a3426"));
-      },
+  stamp(["singer", f, long].join(), x, y, [-28, -62, 56, 65], (m) =>
+    figure(m, lookOf(0), {
+      ...rest, turn: 0.25, eyes: "happy", mouth: long ? "open" : "smile", head: f % 4 === 1 ? 1 : 0, tip: lean, sway: lean, handL: [-13, long ? -24 : -15], handR: [12, -23],
+      after: (n) => n.next().limb(14, -1, 0.8, 14, -27, 0.8, "#4a4458").limb(9, -0.5, 0.9, 19, -0.5, 0.9, "#4a4458").next().limb(14, -27, 0.9, 10, -31, 0.9, "#4a4458").next().ball(9, -32, 2.6, 2.6, "#c3cdd8", { gloss: 1 }),
     }));
   for (let i = 0; i < 2; i++) {
     const k = (s * 0.45 + i / 2) % 1,
@@ -218,7 +221,7 @@ function paintDay(s, inFront) {
   const now = today(),
     [x, y] = visitorSpot();
   if (y > 264 === inFront) {
-    if (now === "music") busker(x, y, s);
+    if (now === "music") singer(x, y, s);
     if (now === "cats") visitingCat(x, y, s);
   }
   if (inFront || inside()) return;

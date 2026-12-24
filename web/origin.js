@@ -66,7 +66,7 @@ function interior() {
   box(-43, 127, 87, 4, "#a8683f", shade("#a8683f", 0));
   r(-42, 128, 85, 1, shade("#a8683f", 4));
   const back = [1, 3, 7].filter(owned);
-  back.forEach((id, i) => machine(id, [-28, 0, 27][i], 126));
+  back.forEach((id, i) => machine(id, [-27, 0, 27][i], 126, 0.85));
   if (save.cafe >= 2) for (let i = 0; i < 5; i++) stamp("wallbean" + i, -L + 9 + i * 8, 149, [-5, -20, 10, 22], (m) => m.slab(-3, -14, 7, 14, ["#c98a4f", "#7a4531", "#a5b36a", "#d9a05a", "#8a4f38"][i], { gloss: 1, round: 0.9 }).next().slab(-3, -17, 7, 4, "#fff6e6").dot(-1, -8, 3, 3, solid("#fff6e6")));
   if (save.cafe >= 5) for (let i = 0; i < 5; i++) stamp("syrup" + i, 54 + i * 8, 149, [-5, -22, 10, 24], (m) => m.slab(-2, -13, 6, 13, ["#e8726a", "#f0b93a", "#8fc46a", "#b58af0", "#e88fb4"][i], { gloss: 1, round: 0.9 }).next().slab(-1, -17, 4, 4, "#e9f3f5").next().slab(-1, -20, 4, 3, inkTone));
   // Floor: warm boards running towards the door
@@ -138,14 +138,14 @@ function originFrame(s, t) {
   c.rect(-W, 60, W * 2, barTop - 59);
   c.clip();
   if (owned(9)) {
-    machine(9, 79, barTop + 1);
+    machine(9, 79, barTop + 1, 0.9);
     for (let i = 0; i < 5; i++) {
       const a = s * 1.6 + i * 1.25;
       r(78 + Math.cos(a) * 5, barTop - 18 + Math.sin(a) * 5, 2, 2, i % 2 ? "#9a5338" : "#c98a4f");
     }
   }
-  if (owned(4)) machine(4, -78, barTop + 1);
-  if (save.staff) helper(33, s, barTop + 12);
+  if (owned(4)) machine(4, -60, barTop + 1, 0.74);
+  if (save.staff) helper(36, s, barTop + 12);
   barista(0, s, barTop + 15);
   c.restore();
   const y = barTop + 1,
@@ -159,15 +159,15 @@ function originFrame(s, t) {
     }
     m.dot(-9, -21, 1, 18, glint);
   });
-  if (owned(big)) machine(big, -33, y + beat(big));
-  dripStand(27, y, s);
+  if (owned(big)) machine(big, -32, y + beat(big), 0.84);
+  dripStand(20, y, s);
   // Card reader
   stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
-  if (owned(8)) machine(8, 53, y + beat(8));
+  if (owned(8)) machine(8, 56, y + beat(8), 0.72);
   for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);
-    r(-34 + i * 8 + Math.sin(k * 7 + i) * 2, y - 38 - k * 12, 1, 3, "#ffffff");
+    r(-34 + i * 8 + Math.sin(k * 7 + i) * 2, y - 34 - k * 12, 1, 3, "#ffffff");
     c.globalAlpha = 1;
   }
   Object.keys(save.stock).slice(0, 2).forEach((name, i) => cup(name, pickup - 5 + i * 10, y + 3));

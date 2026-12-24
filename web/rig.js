@@ -77,6 +77,15 @@ class Model {
     this.parts.push({ kind: 3, x: Math.round(x + this.dx), y: Math.round(y + this.dy), w, h, color });
     return this;
   }
+  // Everything so far, at another size. Redrawn from its shapes, so it stays crisp.
+  resize(k) {
+    for (const p of this.parts) {
+      for (const key of ["x", "y", "X", "Y", "rx", "ry", "a", "b", "floor", "east", "west"]) if (typeof p[key] === "number") p[key] *= k;
+      if (p.kind === 3) Object.assign(p, { x: Math.round(p.x), y: Math.round(p.y), w: Math.max(1, Math.round(p.w * k)), h: Math.max(1, Math.round(p.h * k)) });
+      else if (p.kind === 2) Object.assign(p, { w: Math.max(1.6, p.w * k), h: Math.max(1.6, p.h * k) });
+    }
+    return this;
+  }
   // Two joints between a fixed point and a hand or foot.
   reach(x, y, X, Y, len, bend, r1, r2, color, o) {
     const d = Math.max(0.01, Math.hypot(X - x, Y - y)),
@@ -193,6 +202,29 @@ const solid = (hex) => {
 };
 // Render once, keep for good. Returns the canvas; stamp() draws it.
 const models = new Map();
+// Live things stand in the same light as the painted scene behind them. Each
+// picture gets a shaded copy, made once.
+const shades = { night: "#9b93d8", dusk: "#ffdcc8", inside: "#dcc2d4", room: "#e2c7b0", roomDark: "#8f86ac" };
+let shadeNow = "",
+  shaded = new WeakMap();
+function inShade(img) {
+  if (!shadeNow) return img;
+  let set = shaded.get(img);
+  if (!set) shaded.set(img, (set = {}));
+  if (!set[shadeNow]) {
+    const copy = (set[shadeNow] = document.createElement("canvas"));
+    copy.width = img.width;
+    copy.height = img.height;
+    const g = copy.getContext("2d");
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = shades[shadeNow];
+    g.fillRect(0, 0, img.width, img.height);
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(img, 0, 0);
+  }
+  return set[shadeNow];
+}
 function stamp(id, x, y, area, build, options) {
   area = area.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));
   let img = models.get(id);
@@ -202,5 +234,5 @@ function stamp(id, x, y, area, build, options) {
     build(m);
     models.set(id, (img = m.render(area, options)));
   }
-  c.drawImage(img, Math.round(x) + area[0], Math.round(y) + area[1]);
+  c.drawImage(inShade(img), Math.round(x) + area[0], Math.round(y) + area[1]);
 }

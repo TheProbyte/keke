@@ -72,7 +72,10 @@ function machineModel(m, id) {
   else if (id === "destiny") figure(m, destinyLook, { ...rest, turn: 0.2 });
 }
 const machineArea = [-24, -53, 48, 58];
-const machine = (id, x, y) => stamp("machine" + id + (id === "kettle" ? save.kettle : ""), x, y, machineArea, (m) => machineModel(m, id));
+const machine = (id, x, y, size = 1) => stamp(["machine", id, size, id === "kettle" ? save.kettle : ""].join(), x, y, machineArea, (m) => {
+  machineModel(m, id);
+  if (size !== 1) m.resize(size);
+});
 // Menu pictures are cropped to whatever the model covers.
 const machineBox = { 0: [-13, -32, 27, 36], 1: [-13, -34, 27, 38], 2: [-17, -32, 35, 37], 3: [-14, -34, 28, 38], 4: [-14, -48, 28, 52], 5: [-18, -38, 36, 42], 6: [-23, -43, 47, 48], 7: [-17, -26, 34, 30], 8: [-12, -41, 25, 45], 9: [-17, -53, 34, 57], kettle: [-15, -17, 29, 18], helper: [-17, -57, 34, 36], destiny: [-17, -57, 34, 36], sign: [-16, -37, 35, 41] };
 const machinePicture = (id) => picture("m" + id + (id === "kettle" ? save.kettle : ""), machineBox[id], (m) => machineModel(m, id));
@@ -193,10 +196,11 @@ function paintStand() {
     }
   }
   if (save.shop >= 5) {
-    box(-50, 131, 30, 4, "#a8683f", shade("#a8683f", 0));
-    r(-49, 132, 28, 1, shade("#a8683f", 4));
-    for (let i = 0; i < 3; i++) stamp("jar" + i, -44 + i * 9, 131, [-5, -13, 10, 14], (m) => m.slab(-3, -9, 7, 9, ["#c98a4f", "#7a4531", "#a5b36a"][i], { gloss: 1, round: 0.9 }).next().slab(-4, -11, 9, 3, "#fff6e6"));
+    box(41, 131, 30, 4, "#a8683f", shade("#a8683f", 0));
+    r(42, 132, 28, 1, shade("#a8683f", 4));
+    for (let i = 0; i < 3; i++) stamp("jar" + i, 47 + i * 9, 131, [-5, -13, 10, 14], (m) => m.slab(-3, -9, 7, 9, ["#c98a4f", "#7a4531", "#a5b36a"][i], { gloss: 1, round: 0.9 }).next().slab(-4, -11, 9, 3, "#fff6e6"));
   }
+  paintRack();
   // Front legs and the canvas
   for (const x of [-tentHalf, tentHalf - 4]) {
     box(x, 112, 5, 100, "#c3c8d6", shade("#8a93a4", 1));
@@ -394,37 +398,48 @@ function dripStand(x, y, s) {
 }
 // The live part of the cart: people, machines, steam.
 const mainMachine = () => [6, 5, 3, 0].find(owned);
-const spots = () => ({ 1: 63, 2: -50, 4: -66, 7: 50 });
 const puffs = Array(10).fill(0);
 const kekeX = () => (save.staff ? -12 : -1);
-const bigX = () => (save.staff ? (save.shop >= 3 ? 48 : 42) : 37);
+const bigX = () => (save.staff ? 45 : 38);
+const bigSize = () => (mainMachine() === 6 ? 0.84 : 0.9);
+// Only the big machine and her dripper stand on the counter. The others each get
+// their own spot on a rack behind it, so you can tell them apart.
+const rack = { 2: [-52, 0, 0.8], 1: [-60, 26, 0.68], 3: [-43, 26, 0.68], 7: [-60, 50, 0.6], 4: [-43, 50, 0.42] };
+const racked = () => Object.keys(rack).filter((i) => owned(+i) && +i !== mainMachine());
+function paintRack() {
+  if (!racked().some((i) => rack[i][1])) return;
+  const high = racked().some((i) => rack[i][1] > 40) ? 74 : 50,
+    y = barTop - high;
+  box(-70, y, 37, high + 4, "#a8683f", shade("#a8683f", 0));
+  r(-68, y + 2, 33, high, "#f3e2c6");
+  r(-68, y + 2, 33, 1, "#d9bf9a");
+  for (const k of high > 60 ? [24, 48] : [24]) {
+    r(-69, barTop - k, 35, 3, "#c98350");
+    r(-69, barTop - k, 35, 1, "#e8b080");
+    r(-68, barTop - k + 3, 33, 1, "#cdb18a");
+  }
+}
 function machinesOn(y, s) {
   const big = mainMachine(),
-    wide = save.shop >= 3,
     // A machine hops as it finishes a batch, so you can see what earns.
     beat = (i) => (save.timers[i] < 0.12 && s > 1 ? -1 : 0);
-  const put = (i, x) => {
-    machine(i, x, y + beat(i));
+  const put = (i, x, up = 0, size = 1) => {
+    machine(i, x, y - up + beat(i), size);
     if (save.timers[i] < 0.1 && performance.now() - puffs[i] > 900) {
       puffs[i] = performance.now();
-      if (!home && !menu) steam(x, y - 30, 2);
+      if (!home && !menu) {
+        steam(x, y - up - 30 * size, 2);
+        if (i >= 5 && !panel) sfx.hiss();
+      }
     }
   };
-  if (owned(4)) put(4, wide ? -58 : -44);
-  if (big !== undefined) put(big, bigX());
-  if (wide) {
-    if (owned(2)) put(2, owned(4) ? -42 : -48);
-    if (owned(7)) put(7, save.staff ? 36 : big > 4 ? 25 : 20);
-    if (owned(1)) put(1, big === 6 || save.staff ? 63 : 57);
-  } else {
-    if (owned(2)) put(2, -42);
-    if (owned(1)) put(1, owned(2) ? (save.staff ? 51 : 20) : -43);
-  }
+  for (const i of racked()) put(+i, ...rack[i]);
+  if (big !== undefined) put(big, bigX(), 0, bigSize());
   // Steam curls off the warm machine all day.
   if (big !== undefined) for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);
-    r(bigX() - 1 + Math.sin(k * 7 + i) * 2, y - 32 - k * 12, 1, 3, "#ffffff");
+    r(bigX() - 1 + Math.sin(k * 7 + i) * 2, y - 28 - k * 12, 1, 3, "#ffffff");
     c.globalAlpha = 1;
   }
 }

@@ -1,4 +1,5 @@
-// All audio is synthesised live: effects, haptics and an endless lo-fi track.
+// Effects from real recordings, haptics, and an endless lo-fi track played live
+// on sampled keys, bass and drums.
 let audio, master, sfxBus, musicBus, noiseBuffer, room8;
 function startAudio() {
   if (!window.AudioContext) return;
@@ -24,6 +25,7 @@ function startAudio() {
     back.gain.value = 0.32;
     room8.connect(back).connect(room8);
     room8.connect(musicBus);
+    unpackSounds();
   }
   if (audio.state === "suspended") audio.resume();
   if (!band.timer) band.timer = setInterval(playBand, 90);
@@ -67,87 +69,164 @@ const canPlay = () => audio && save.sound && audio.state === "running";
 function tone(freq, duration, delay = 0, wave = "sine", volume = 0.09) {
   if (canPlay()) voice(sfxBus, freq, audio.currentTime + delay, duration, volume, wave);
 }
+// ---- Recordings (sounds.js holds the files). They unpack at the first touch.
+const sounds = {};
+function unpackSounds() {
+  for (const [name, text] of Object.entries(clips)) {
+    const bytes = Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
+    audio.decodeAudioData(bytes.buffer).then((b) => (sounds[name] = b)).catch(() => {});
+  }
+}
+// Plays one recording. Returns nothing if it isn't there, so callers can fall back.
+function play(name, volume = 1, { rate = 1, delay = 0, at = audio.currentTime + delay, bus = sfxBus, loop = false, length = 0, low = 0 } = {}) {
+  if (!sounds[name]) return;
+  const source = audio.createBufferSource(),
+    gain = audio.createGain();
+  source.buffer = sounds[name];
+  source.playbackRate.value = rate;
+  source.loop = loop;
+  gain.gain.setValueAtTime(volume, at);
+  if (length) {
+    gain.gain.setValueAtTime(volume, at + length);
+    gain.gain.setTargetAtTime(0, at + length, 0.09);
+    source.stop(at + length + 0.6);
+  }
+  if (low) {
+    const soft = audio.createBiquadFilter();
+    soft.frequency.value = low;
+    source.connect(soft).connect(gain).connect(bus);
+  } else source.connect(gain).connect(bus);
+  source.start(at);
+  return { source, gain };
+}
+// One of several takes, never the same twice running, each a hair different.
+const lastTake = {};
+function take(name, volume, options = {}) {
+  const takes = [1, 2, 3, 4].map((i) => name + i).filter((n) => sounds[n]),
+    fresh = takes.filter((n) => n !== lastTake[name] || takes.length < 2),
+    n = fresh[Math.floor(Math.random() * fresh.length)];
+  if (!n) return;
+  lastTake[name] = n;
+  return play(n, volume * (0.88 + Math.random() * 0.2), { ...options, rate: (options.rate || 1) * (0.96 + Math.random() * 0.08) });
+}
 // C major pentatonic, so any run of taps sounds like a tune.
-const scale = [523, 587, 659, 784, 880];
-const step = (n) => scale[((n % 5) + 5) % 5] * 2 ** Math.floor(n / 5);
+const scale = [60, 62, 64, 67, 69];
+const step = (n) => scale[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5);
+// A thumb piano note: every reward in the game is played on it.
+function pluck(note, volume = 0.3, delay = 0, bus = sfxBus) {
+  const at = audio.currentTime + delay;
+  return play("kal72", volume, { rate: 2 ** ((note - 72) / 12), at, bus }) || void voice(bus, hz(note), at, 0.35, volume * 0.25, "triangle");
+}
+const run = (notes, gap, volume) => notes.forEach((n, i) => pluck(step(n), volume, i * gap));
+// Things that happen often keep quiet between times.
+const lastPlayed = {};
+function every(name, gap) {
+  const now = performance.now();
+  if (now - (lastPlayed[name] ?? -1e9) < gap) return false;
+  return (lastPlayed[name] = now), true;
+}
 const sfx = {
-  click: () => tone(440, 0.07, 0, "triangle", 0.07),
-  no: () => (tone(196, 0.12, 0, "triangle", 0.09), tone(165, 0.16, 0.08, "triangle", 0.09)),
+  click: () => play("click", 0.5) || tone(440, 0.07, 0, "triangle", 0.07),
+  open: () => play("open", 0.45) || sfx.click(),
+  close: () => play("close", 0.4) || sfx.click(),
+  latch: () => play("click", 0.7, { rate: 0.8 }) || tone(300, 0.06),
+  pop: () => play("pop", 0.4, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
+  no: () => play("no", 0.5) || tone(196, 0.14, 0, "triangle", 0.09),
+  // A press you can feel, with a note on top that climbs as she keeps going.
   tap(combo) {
-    if (!canPlay()) return;
-    const at = audio.currentTime;
-    voice(sfxBus, step(Math.min(14, Math.floor(combo / 3)) - 3), at, 0.16, 0.085, "triangle");
-    hiss(sfxBus, at, 0.035, 0.035, "bandpass", 2400);
+    take("tap", 0.62) || tone(300, 0.05);
+    if (combo > 1) pluck(step(Math.min(14, Math.floor(combo / 3))), Math.min(0.26, 0.1 + combo * 0.006));
   },
-  cup: () => (tone(784, 0.14, 0, "triangle", 0.07), tone(1175, 0.24, 0.07, "sine", 0.06)),
-  sale: () => (tone(988, 0.1, 0, "sine", 0.026), tone(1319, 0.16, 0.06, "sine", 0.026)),
-  coin: (n = 0) => {
-    tone(1047 * 1.06 ** Math.min(n, 14), 0.1, 0, "square", 0.018);
-    tone(1568 * 1.06 ** Math.min(n, 14), 0.14, 0.035, "square", 0.016);
+  cup() {
+    take("cup", 0.6);
+    pluck(step(5), 0.24, 0.03);
+    pluck(step(7), 0.24, 0.1);
   },
+  sale: () => every("sale", 420) && take("cup", 0.2, { rate: 1.12 }),
+  coin: (n = 0) => take("coin", 0.42, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
   buy(n = 0) {
-    if (!canPlay()) return;
-    const at = audio.currentTime;
-    voice(sfxBus, 240, at, 0.1, 0.12, "sine", 0.004, 520);
-    voice(sfxBus, step((n % 10) + 1), at + 0.045, 0.18, 0.07, "triangle");
+    play("buy", 0.65);
+    take("coin", 0.3, { delay: 0.05 });
+    pluck(step((n % 10) + 1), 0.32, 0.03);
+    pluck(step((n % 10) + 3), 0.26, 0.11);
   },
-  fanfare: () => [0, 2, 3, 5, 7].forEach((n, i) => {
-    tone(step(n), 0.4, i * 0.075, "triangle", 0.085);
-    tone(step(n) * 2, 0.3, i * 0.075 + 0.02, "sine", 0.03);
-  }),
-  perfect: (n = 0) => [0, 2, 4, 7].forEach((k, i) => tone(step(k + Math.min(n, 5)), 0.5, i * 0.06, "sine", 0.08)),
-  fine: () => (tone(659, 0.2), tone(784, 0.24, 0.08)),
-  spill() {
-    if (!canPlay()) return;
-    voice(sfxBus, 420, audio.currentTime, 0.4, 0.1, "triangle", 0.01, 110);
-    hiss(sfxBus, audio.currentTime, 0.4, 0.07, "lowpass", 1800, 300);
+  fanfare() {
+    play("register", 0.6);
+    play("coins", 0.4, { delay: 0.12 });
+    run([0, 2, 3, 5, 7, 10], 0.085, 0.36);
   },
+  perfect(n = 0) {
+    play("chime", 0.4);
+    run([0, 2, 4, 7].map((k) => k + Math.min(n, 5)), 0.07, 0.36);
+  },
+  fine() {
+    take("cup", 0.6);
+    run([2, 3], 0.09, 0.3);
+  },
+  spill: () => play("spill", 0.7) || tone(200, 0.3, 0, "triangle"),
   rush() {
-    if (!canPlay()) return;
-    const at = audio.currentTime;
-    hiss(sfxBus, at, 0.7, 0.09, "bandpass", 500, 6000);
-    [0, 1, 2, 3, 4, 5, 7, 10].forEach((n, i) => voice(sfxBus, step(n), at + 0.15 + i * 0.055, 0.35, 0.07, "square"));
+    play("grind", 0.4, { length: 0.9 });
+    play("steam", 0.45, { delay: 0.55, length: 1.1 });
+    run([0, 1, 2, 3, 4, 5, 7, 10], 0.06, 0.32);
   },
-  shiny: () => [7, 9, 12, 14].forEach((n, i) => tone(step(n), 0.6, i * 0.09, "sine", 0.055)),
+  shiny() {
+    play("chime", 0.5, { rate: 1.12 });
+    run([7, 9, 12, 14], 0.09, 0.3);
+  },
+  chime: () => play("chime", 0.5) || tone(900, 0.5),
+  whoosh: () => play("whoosh", 0.5) || tone(200, 0.2),
+  shutter: () => play("shutter", 0.55) || tone(900, 0.05),
+  register: () => play("register", 0.5),
+  bell: () => every("bell", 9000) && play("bell", 0.22),
+  hiss: () => every("hiss", 6000) && play("steam", 0.16, { length: 0.8 }),
+  sip: () => every("sip", 5000) && play("sip", 0.22),
   purr() {
-    if (!canPlay()) return;
-    for (let i = 0; i < 9; i++) voice(sfxBus, 62 + (i % 2) * 9, audio.currentTime + i * 0.055, 0.07, 0.17, "sawtooth");
-    voice(sfxBus, 720, audio.currentTime, 0.24, 0.05, "triangle", 0.05, 980);
+    if (every("meow", 2600) && Math.random() < 0.6) play("meow", 0.4, { rate: 0.96 + Math.random() * 0.14 });
+    if (every("purr", 1400)) play("purr", 0.9, { length: 1.5 }) || tone(66, 0.4, 0, "sawtooth", 0.12);
   },
-  travel: () => [0, 3, 5, 8, 10, 12, 15].forEach((n, i) => tone(step(n - 5), 1.4, i * 0.14, "triangle", 0.08)),
+  travel() {
+    play("whoosh", 0.55);
+    run([-5, -2, 0, 3, 5, 7, 10], 0.14, 0.36);
+  },
 };
+// Silence is one check, here, for every effect.
+for (const [name, make] of Object.entries(sfx)) sfx[name] = (...args) => (canPlay() ? void make(...args) : undefined);
+// Coffee running into a cup: the note rises as it fills, like a real one.
 let pourSound;
 function startPourSound() {
   if (!canPlay()) return;
-  const osc = audio.createOscillator(),
-    gain = audio.createGain(),
-    water = audio.createBufferSource(),
-    band = audio.createBiquadFilter(),
-    level = audio.createGain(),
-    at = audio.currentTime;
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(230, at);
-  osc.frequency.linearRampToValueAtTime(760, at + 2);
-  gain.gain.value = 0.045;
-  water.buffer = noiseBuffer;
-  water.loop = true;
-  band.type = "bandpass";
-  band.Q.value = 1.4;
-  band.frequency.setValueAtTime(700, at);
-  band.frequency.linearRampToValueAtTime(2300, at + 2);
-  level.gain.value = 0.12;
-  osc.connect(gain).connect(sfxBus);
-  water.connect(band).connect(level).connect(sfxBus);
-  osc.start();
-  water.start();
+  stopPourSound();
+  const at = audio.currentTime,
+    p = play("pour", 0.0001, { loop: true });
+  if (!p) return;
+  p.gain.gain.setTargetAtTime(0.75, at, 0.05);
+  p.source.playbackRate.setValueAtTime(0.86, at);
+  p.source.playbackRate.linearRampToValueAtTime(1.45, at + 2.2);
   pourSound = () => {
-    osc.stop();
-    water.stop();
+    p.gain.gain.cancelScheduledValues(audio.currentTime);
+    p.gain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
+    p.source.stop(audio.currentTime + 0.4);
   };
 }
 function stopPourSound() {
   pourSound?.();
   pourSound = null;
+}
+// Quiet sound of the place itself: rain outside, chatter in the café.
+const air = {};
+function playAir() {
+  const wet = !menu && !home && !save.open && raining();
+  for (const [name, level] of [["rain", wet ? 0.3 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0]]) {
+    const want = canPlay() ? level : 0;
+    if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true });
+    if (!air[name]) continue;
+    air[name].gain.gain.setTargetAtTime(want, audio.currentTime, 0.7);
+    if (want) air[name].quiet = 0;
+    else if ((air[name].quiet = (air[name].quiet || 0) + 1) > 40) {
+      air[name].source.stop();
+      air[name] = null;
+    }
+  }
 }
 function buzz(pattern) {
   if (save.buzz && navigator.vibrate) navigator.vibrate(pattern);
@@ -165,6 +244,7 @@ const band = { timer: 0, next: 0, tick: 0, last: 2 };
 const hz = (note) => 440 * 2 ** ((note - 69) / 12);
 function playBand() {
   if (!audio || audio.state !== "running") return;
+  playAir();
   const on = save.music && !document.hidden;
   musicBus.gain.setTargetAtTime(on ? 1 : 0, audio.currentTime, 0.4);
   if (!on) {
@@ -186,24 +266,31 @@ function playStep(song, tick, at, beat, hot) {
     bar = Math.floor(tick / 16),
     chord = song.chords[bar % 4],
     quiet = phase() === "night" && !hot;
-  // Warm keys: a sine with a soft octave bell on top.
+  const strike = (name, volume, options) => play(name, volume, { bus: musicBus, at, ...options });
+  // Warm keys, each chord rolled a little like a hand would.
   if (s === 0 || (s === 10 && bar % 2)) {
-    chord.slice(1).forEach((n, i) => {
-      voice(musicBus, hz(n), at + i * 0.018, beat * (s ? 6 : 11), 0.07, "sine", 0.02);
-      voice(musicBus, hz(n + 12), at + i * 0.018, beat * 4, 0.014, "triangle", 0.01);
-    });
+    chord.slice(1).forEach((n, i) => keys(n, at + i * 0.022, beat * (s ? 5 : 12), (s ? 0.12 : 0.17) * (0.85 + Math.random() * 0.3)));
   }
-  if (s === 0 || s === 7 || (s === 10 && bar % 4 === 3)) voice(musicBus, hz(chord[0] - (chord[0] > 47 ? 12 : 0)), at, beat * 5, 0.2, "sine", 0.015);
+  if (s === 0 || s === 7 || (s === 10 && bar % 4 === 3)) {
+    const n = chord[0] - (chord[0] > 47 ? 12 : 0);
+    strike("bass36", s ? 0.34 : 0.46, { rate: 2 ** ((n - 36) / 12), length: beat * 5 }) || voice(musicBus, hz(n), at, beat * 5, 0.2, "sine", 0.015);
+  }
   if (!quiet) {
-    if (s === 0 || s === 8 || (hot && s % 4 === 0) || (s === 11 && bar % 2)) voice(musicBus, 120, at, 0.2, 0.34, "sine", 0.003, 42);
-    if (s === 4 || s === 12) hiss(musicBus, at, 0.15, 0.085, "bandpass", 1700);
-    if (s % 2 === 0) hiss(musicBus, at, 0.045, s % 4 ? 0.034 : 0.018, "highpass", 7500);
+    if (s === 0 || s === 8 || (hot && s % 4 === 0) || (s === 11 && bar % 2)) strike("kick", 0.5);
+    if (s === 4 || s === 12) strike("snare", 0.26);
+    if (s % 2 === 0) strike("hat", s % 4 ? 0.13 : 0.07, { rate: 0.97 + Math.random() * 0.06 });
   }
   if (Math.random() < 0.16) hiss(musicBus, at + Math.random() * beat, 0.01, 0.02, "bandpass", 3000 + Math.random() * 3000);
   // A wandering melody that rests more than it plays.
   if (bar % 8 > 1 && s % 2 === 0 && Math.random() < (hot ? 0.6 : 0.27)) {
     band.last = Math.max(0, Math.min(5, band.last + Math.floor(Math.random() * 3) - 1 + (Math.random() < 0.15 ? 2 : 0)));
-    const g = voice(musicBus, hz(song.lead[band.last]), at, beat * 5, 0.062, "triangle", 0.006);
-    g.connect(room8);
+    const n = song.lead[band.last],
+      note = strike("kal72", 0.17 + Math.random() * 0.07, { rate: 2 ** ((n - 72) / 12) });
+    (note?.gain || voice(musicBus, hz(n), at, beat * 5, 0.05, "triangle", 0.006)).connect(room8);
   }
+}
+// The nearest recorded key, shifted the last few notes.
+function keys(n, at, length, volume) {
+  const near = [48, 60, 72, 84].reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+  return play("key" + near, volume, { rate: 2 ** ((n - near) / 12), at, bus: musicBus, length, low: 2600 }) || voice(musicBus, hz(n), at, length, 0.06, "sine", 0.02);
 }

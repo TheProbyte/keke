@@ -1,0 +1,75 @@
+"""Keke's people: what they say, who comes with whom, Kade's note, Eric's photos, and her room."""
+from game import game
+
+CLOCK = """(()=>{const R=Date;window.at=new R(2026,8,16,12).getTime();
+    window.Date=class extends R{constructor(...a){a.length?super(...a):super(at)}};Date.now=()=>at;
+    window.go=(m,d)=>{at=new R(2026,m-1,d,12).getTime();planned={at:-1};save.time=at}})()"""
+
+with game(init=CLOCK, plain_day=False) as g:
+    js, tap, tab = g.js, g.tap, g.tab
+    g.play()
+    # Everybody has something to say, in letters the game can draw, short enough for a bubble.
+    assert js("[...regulars.keys(),'critic'].filter(id=>!(lines[id]?.[0].length>1&&lines[id][1].length>1))") == []
+    assert js("[...new Set(Object.values(lines).flat(2).concat(Object.values(dayNotes),captions).join(''))].filter(ch=>ch!==' '&&!(ch in type))") == []
+    assert js("Object.values(lines).flat(2).filter(t=>wrapWords(t,108).length>3||wrapWords(t,108).some(row=>letters(row).width>112))") == []
+    assert js("wrapWords(dayNotes['12-25'],108).join(' ')===dayNotes['12-25']")
+    # Never the same line twice running.
+    assert js("(()=>{let last;for(let i=0;i<200;i++){const x=lineFor(8,1);if(x===last)return false;last=x}return true})()")
+    js("features.forEach(([id])=>unlockFeature(id));save.lv=[9,9,9,9,9,9,9,0,0,0];save.sky='day';save.staff=2;lastIntro=1e12;page()")
+
+    # They speak when they order, and again on every tap.
+    js("""openShop();nextArrival=1e12;waiting.push({id:7,x:60,stride:0,readyAt:0,brolly:0});window.realRandom=Math.random;Math.random=()=>0.3;
+        window.T=performance.now();for(let i=0;i<60&&!waiting[0].readyAt;i++)updateGuests(T+=50,.05)""")
+    assert js("lines[7][0].includes(waiting[0].saying.text)")
+    js("greet(waiting[0].x,guestY()-20);waiting[0].saying.until=0;greet(waiting[0].x,guestY()-20)")
+    assert js("lines[7][1].includes(waiting[0].saying.text) && save.visits[7]===1")
+    js("tapStaff(15,barTop-20);tapStaff(...destinySpot().map((v,i)=>v-i*10))")
+    assert js("lines.hunter[1].includes(staffTalk.hunter.text) && lines.destiny[1].includes(staffTalk.destiny.text)")
+
+    # Couples walk in one after the other.
+    assert js("(()=>{Math.random=realRandom;save.today={day:dayKey(),done:1};openShop();lastGuest=22;waiting.push({id:22,x:16,stride:0,readyAt:1e12,brolly:0});const ok=withPartner()&&nextGuest()===23;openShop();return ok})()")
+    # Annie takes her time and Nana doesn't, but nobody walks through anybody.
+    assert js("""(()=>{openShop();nextArrival=1e12;waiting.push({id:21,x:100,stride:0,readyAt:0,brolly:0},{id:6,x:125,stride:0,readyAt:0,brolly:0});
+        let gap=99,t=performance.now();for(let i=0;i<90;i++){updateGuests(t+=16,.016);gap=Math.min(gap,waiting[1].x-waiting[0].x)}return gap>=17.9&&waiting[0].x>16})()""")
+
+    # On live music day Meghan sings, so she isn't in line too.
+    js("for(let i=0;i<21&&today()!=='music';i++){at+=864e5;planned={at:-1}}save.time=at")
+    assert js("today()==='music' && !guestPool(true).includes(0)")
+
+    # Christmas: Kade comes by with a note, once, and the day's sheet keeps it.
+    js("go(12,25);openShop();save.today={day:dayKey(),done:0};window.first=nextGuest()")
+    assert js("first") == 3 and js("specialGuest()") != 3
+    js("window.kade={id:3};speakUp(kade,0,0)")
+    assert js("kade.saying.text") == "Merry Christmas my love :) Hope you have the best day!"
+    js("openPanel('Today')")
+    assert "Merry Christmas my love :)" in tab.inner_text("article")
+    js("closePanel();go(12,26)")
+    assert js("noteToday()") is None
+
+    # Eric takes a photo now and then, never a burst, and the album draws them.
+    js("save.photos=[];takePhoto([26,3,2,1]);takePhoto([4])")
+    assert js("save.photos.length===1 && save.photos[0].who.join()==='3,2'")
+    js("at+=13*60e3;save.time=at;save.open=1;takePhoto([]);save.open=0;openPanel('Guests')")
+    tap("Photos by Eric (2)")
+    assert tab.locator(".polaroid img").count() == 2 and js("shadeNow===''||typeof shadeNow==='string'")
+    assert js("(()=>{const p=revive(JSON.stringify({...save,photos:[{at:'x'},{at:5,who:[1,99,'<b>'],place:0,text:'9'},null]})).photos;return p.length===1&&p[0].who.join()==='1'&&p[0].text===1})()")
+    js("closePanel()")
+
+    # Machines: only the main one on the counter, everything else on its own spot.
+    assert js("mainMachine()===6 && racked().join()==='1,2,3,4'")
+
+    # Her room: every piece draws, hangs on screen and answers a tap.
+    js("home=true;page()")
+    assert js("furniture.length===furnitureModels.length && furnitureModels.length===furnitureBox.length && furnitureSpot.length===furniture.length && [...furnitureOrder].sort((a,b)=>a-b).every((v,i)=>v===i)")
+    js("paint(performance.now(),.016);save.items=furniture.map((_,i)=>i);paint(performance.now(),.016)")
+    js("tapRoom(-56,200)")
+    assert js("!lampOn && roomTap.i===0")
+    js("tapRoom(-56,200);tapRoom(-36,92)")
+    assert js("lampOn && !lipsOn")
+    js("tapRoom(3,220)")
+    assert js("performance.now()-waveAt<200")
+    pets = js("stat('pets')")
+    js("tapRoom(...roomCat().map((v,i)=>v-i*8))")
+    assert js("stat('pets')") == pets + 1
+    js("for(let i=0;i<40;i++)paint(performance.now()+i*1000,.016)")
+    print("Lines, couples, the note, photos, the counter and her room passed")

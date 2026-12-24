@@ -46,12 +46,13 @@ function repeatable(el, action) {
 }
 function closePanel() {
   const paying = panel === "Welcome back";
+  if (panel) sfx.close();
   panel = "";
   if (paying) {
     away = { money: 0, cups: 0, time: "" };
     if (collect()) {
       coinStream([0, 200], "#cash", 12);
-      sfx.coin();
+      sfx.register();
     }
     persist();
   }
@@ -68,6 +69,7 @@ function openPanel(title) {
     scroll = changed ? 0 : list.scrollTop;
   panel = title;
   checks = [];
+  if (changed) sfx.open();
   const shade = $("#shade");
   shade.hidden = false;
   shade.className = title === "Upgrade" ? "clear" : "";
@@ -250,6 +252,7 @@ sheets.Upgrade = (list) => {
 sheets.Guests = (list) => {
   list.append(node("<b>" + met() + "</b> of " + regulars.length + " regulars met · <b>" + allHearts() + "</b> hearts · all sales +" + allHearts() * 2 + "%", "empty"));
   list.append(node("Hearts come from visits. Tap a guest in line to say hello: it counts as an extra visit.", "empty"));
+  if (save.photos.length) list.append(button("Photos by Eric (" + save.photos.length + ")", () => openPanel("Photos")));
   const grid = node("", "grid");
   regulars.forEach((person, id) => {
     const known = !!save.visits[id],
@@ -260,6 +263,15 @@ sheets.Guests = (list) => {
     grid.append(b);
   });
   list.append(grid);
+};
+sheets.Photos = (list) => {
+  const grid = node("", "album");
+  for (const photo of [...save.photos].reverse()) {
+    const day = new Date(photo.at).toLocaleDateString("en", { month: "short", day: "numeric" });
+    grid.append(node('<img alt="" src="' + photoPicture(photo) + '"><b>' + captions[photo.text] + "</b><small>" + day + " · " + places[photo.place][0] + "</small>", "polaroid"));
+  }
+  list.append(save.photos.length ? grid : node("Eric takes a photo now and then when he visits.", "empty"));
+  list.append(button("All regulars", () => openPanel("Guests")));
 };
 const heartRow = (id) => '<span class="hearts">' + "♥".repeat(heartsOf(id)) + "<i>" + "♥".repeat(5 - heartsOf(id)) + "</i></span>";
 let shownGuest = 0;
@@ -631,6 +643,7 @@ sheets.Today = (list) => {
   const plan = todayPlan();
   if (!plan) return;
   $("h2").textContent = plan.title;
+  if (noteToday()) list.append(node(portrait(3) + "<div><b>" + nameOf(3) + "</b><small>" + noteToday() + "</small></div>", "hero"));
   list.append(node(plan.text, "story"));
   if (["cats", "critic", "birthday", "date"].includes(plan.id)) list.append(node(save.today.done ? "Gift collected. Come back tomorrow." : "Not collected yet.", "empty"));
   const name = (n) => (n === 1 ? "Tomorrow" : new Date(new Date().setDate(new Date().getDate() + n)).toLocaleDateString("en", { weekday: "long" }));
