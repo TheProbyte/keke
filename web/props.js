@@ -1,14 +1,19 @@
 // Machines, the counter and the canopy. Menus show the same machine models.
 const steelTone = "#b7c3d0", inkTone = "#3f3547";
-function machineModel(m, id) {
+// k: how far along it is, 0 to 7. beat: which part of a stir or a turn.
+function machineModel(m, id, k = -1, beat = 0) {
+  const full = k < 0 ? 1 : (k + 1) / 8;
   if (id === 0) {
     // Drip: a stout little box with a warm glass jug.
     m.slab(-10, -4, 21, 5, "#6b5566").next().slab(-10, -26, 6, 23, "#d8694f").next().slab(-10, -29, 21, 9, "#ea7f60", { corner: 2, gloss: 1 });
-    m.next().ball(3, -8, 6.4, 5.6, "#cfe6ea", { gloss: 1 }).next().ball(3, -6.6, 5.4, 3.6, "#7a4531").next().slab(-1, -15, 9, 2, inkTone).next().limb(9, -11, 1, 10, -6, 1, inkTone);
+    m.next().ball(3, -8, 6.4, 5.6, "#cfe6ea", { gloss: 1 }).next().ball(3, -4.2 - full * 2.4, 3.8 + full * 1.6, 0.8 + full * 2.8, "#7a4531").next().slab(-1, -15, 9, 2, inkTone).next().limb(9, -11, 1, 10, -6, 1, inkTone);
     m.dot(1, -19, 4, 2, ramp(inkTone)[2]).dot(-7, -26, 3, 2, solid("#fff4d8")).dot(-2, -26, 2, 2, solid("#ffd649"));
   } else if (id === 1) {
-    m.ball(0, 0, 8, 2, "#8a5a45").next().slab(-6, -20, 12, 20, "#d5edf0", { corner: 1, gloss: 1, round: 0.9 }).next().slab(-5, -13, 10, 12, "#6f3f2e", { corner: 1, round: 0.9 });
-    m.next().slab(-7, -23, 14, 4, steelTone, { corner: 1, gloss: 1 }).next().limb(0, -24, 0.8, 0, -29, 0.8, steelTone).ball(0, -30, 2.2, 2, inkTone, { gloss: 1 });
+    m.ball(0, 0, 8, 2, "#8a5a45").next().slab(-6, -20, 12, 20, "#d5edf0", { corner: 1, gloss: 1, round: 0.9 }).next().slab(-5, -13, 10, 12, k < 0 || k > 4 ? "#6f3f2e" : k > 2 ? "#85523a" : "#a06c49", { corner: 1, round: 0.9 });
+    // The plunger goes down for the last part.
+    const down = k > 6 ? 5 : k > 5 ? 2 : 0;
+    if (down) m.dot(-5, -18 + down, 10, 1, ramp(steelTone)[2]).dot(0, -20, 1, down + 2, ramp(steelTone)[3]);
+    m.next().slab(-7, -23, 14, 4, steelTone, { corner: 1, gloss: 1 }).next().limb(0, -24, 0.8, 0, -29 + down, 0.8, steelTone).ball(0, -30 + down, 2.2, 2, inkTone, { gloss: 1 });
     m.next().limb(7, -18, 1.3, 11, -14, 1.3, inkTone).limb(11, -14, 1.3, 10, -6, 1.3, inkTone).limb(10, -6, 1.3, 7, -5, 1.3, inkTone);
     m.dot(-6, -10, 12, 1, ramp(steelTone)[2]).dot(-4, -19, 1, 15, glint);
   } else if (id === 2) {
@@ -18,7 +23,7 @@ function machineModel(m, id) {
     for (const x of [-6, 6]) {
       m.next();
       for (let i = 0; i < 7; i++) m.slab(x - 5 + i * 0.6, -29 + i, 11 - i * 1.2, 1, "#fff6e6", { corner: 0, level: i < 2 ? 4 : i > 4 ? 2 : 3 });
-      m.next().ball(x, -6, 4.8, 5, "#d5edf0", { gloss: 1 }).next().ball(x, -4.4, 4, 3, "#7a4531").dot(x, -20, 1, 9, solid("#8a4f38"));
+      m.next().ball(x, -6, 4.8, 5, "#d5edf0", { gloss: 1 }).next().ball(x, -2.6 - full * 1.8, 2.8 + full * 1.2, 0.8 + full * 2.2, "#7a4531").dot(x, -20, 1, k < 0 ? 9 : 2, solid("#8a4f38"));
     }
   } else if (id === 3) {
     // Moka pot on a tiny blue flame.
@@ -26,15 +31,15 @@ function machineModel(m, id) {
     for (let i = 0; i < 11; i++) m.slab(-7 + i * 0.25, -14 + i, 14 - i * 0.5, 1, steelTone, { corner: 0, round: 0.9, gloss: 1 });
     m.next();
     for (let i = 0; i < 11; i++) m.slab(-5 - (i < 3 ? 1 : 0) - i * 0.12, -16 - i, 10 + i * 0.5, 1, steelTone, { corner: 0, round: 0.9, gloss: 1 });
-    m.next().slab(-6, -17, 13, 3, "#8a93a4").next().limb(-6, -26, 1.2, -9, -27, 0.7, steelTone).next().ball(1, -28, 6, 2, steelTone, { gloss: 1 }).next().ball(1, -31, 1.8, 1.8, "#d8694f", { gloss: 1 });
+    m.next().slab(-6, -17, 13, 3, "#8a93a4").next().limb(-6, -26, 1.2, -9, -27, 0.7, steelTone).next().ball(1, -28 - (k > 5 ? k - 5 : 0) * 0.7, 6, 2, steelTone, { gloss: 1, tilt: k > 6 ? -0.12 : 0 }).next().ball(1, -31 - (k > 5 ? k - 5 : 0) * 0.7, 1.8, 1.8, "#d8694f", { gloss: 1 });
     m.next().limb(7, -25, 1.3, 12, -23, 1.3, inkTone).limb(12, -23, 1.3, 11, -14, 1.3, inkTone);
   } else if (id === 4) {
     // Cold brew tower: ice up top, a coil, a jug.
     for (const x of [-8, 8]) m.next().limb(x, 0, 1.2, x, -42, 1.2, "#8a5a45");
     m.next().slab(-10, -45, 21, 3, "#a8683f").next().slab(-10, -26, 21, 2, "#a8683f").next().slab(-10, -2, 21, 4, "#a8683f");
     m.next().slab(-5, -41, 11, 14, "#cdeefa", { corner: 2, gloss: 1, round: 0.9 }).dot(-3, -34, 3, 3, glint).dot(1, -32, 3, 3, solid("#e6f8ff")).dot(-1, -38, 3, 3, solid("#eafaff"));
-    m.next().slab(-3, -24, 7, 8, "#7a4531", { round: 0.9 }).dot(0, -16, 1, 4, solid("#7a4531"));
-    m.next().ball(0, -7, 6, 5.6, "#cdeefa", { gloss: 1 }).next().ball(0, -5.4, 5, 3.6, "#4f2f2c");
+    m.next().slab(-3, -24, 7, 8, "#7a4531", { round: 0.9 }).dot(0, -16, 1, k < 0 ? 4 : 1, solid("#7a4531"));
+    m.next().ball(0, -7, 6, 5.6, "#cdeefa", { gloss: 1 }).next().ball(0, -3.4 - full * 2, 3.6 + full * 1.4, 0.8 + full * 2.8, "#4f2f2c");
   } else if (id === 5 || id === 6) {
     // The little Breville, and the La Marzocco: two groups and a gauge.
     const w = id === 5 ? 13 : 20, body = id === 5 ? "#c9d2dc" : "#8b919c";
@@ -43,27 +48,38 @@ function machineModel(m, id) {
     m.next().slab(-w + 1, -35, w * 2 - 1, 4, "#e8edf2", { corner: 1, gloss: 1 });
     m.dot(-w + 2, -8, w * 2 - 3, 1, ramp(inkTone)[1]);
     for (const x of id === 5 ? [0] : [-9, 8]) {
-      m.next().slab(x - 3, -21, 7, 4, steelTone, { gloss: 1 }).next().limb(x + 3, -18, 1.3, x + 8, -17, 1.3, "#7a4a3c").dot(x - 1, -17, 1, 4, solid("#9a5a35")).dot(x + 1, -17, 1, 4, solid("#9a5a35"));
+      m.next().slab(x - 3, -21, 7, 4, steelTone, { gloss: 1 }).next().limb(x + 3, -18, 1.3, x + 8, -17, 1.3, "#7a4a3c");
+      // It pours for the middle part, and the cup shows it.
+      if (k < 0 || (k > 1 && k < 6)) m.dot(x - 1, -17, 1, 4, solid("#9a5a35")).dot(x + 1, -17, 1, 4, solid("#9a5a35"));
       m.next().slab(x - 3, -13, 7, 5, "#fff6e6", { corner: 1 });
+      if (k > 2) m.dot(x - 2, -13, 5, 1, solid(k > 5 ? "#e6bd8a" : "#9a5a35"));
     }
-    if (id === 5) m.next().ball(-6, -26, 3, 3, "#fff6e6").dot(-6, -28, 1, 3, solid("#d8694f")).dot(2, -27, 2, 2, solid("#ffd649")).dot(6, -27, 2, 2, solid("#8fd66a"));
+    if (id === 5) m.next().ball(-6, -26, 3, 3, "#fff6e6").dot(...(k > 1 && k < 6 ? [-6, -26, 3, 1] : [-6, -28, 1, 3]), solid("#d8694f")).dot(2, -27, 2, 2, solid(k > 1 && k < 6 ? "#fff0a0" : "#c9a33c")).dot(6, -27, 2, 2, solid(k > 1 && k < 6 ? "#5f9a58" : "#a8f07f"));
     else {
-      m.next().ball(0, -26, 4, 4, "#fff6e6").dot(0, -29, 1, 4, solid("#d8694f"));
-      for (const x of [-15, -11, 10, 14]) m.dot(x, -27, 2, 2, solid(x < 0 ? "#ffd649" : "#8fd66a"));
+      m.next().ball(0, -26, 4, 4, "#fff6e6").dot(...(k > 1 && k < 6 ? [0, -26, 4, 1] : k === 1 || k === 6 ? [1, -28, 2, 2] : [0, -29, 1, 4]), solid("#d8694f"));
+      const pull = k > 1 && k < 6;
+      for (const x of [-15, -11, 10, 14]) m.dot(x, -27, 2, 2, solid(x < 0 ? (pull ? "#fff0a0" : "#c9a33c") : pull ? "#5f9a58" : "#a8f07f"));
       for (let i = 0; i < 4; i++) m.next().slab(-15 + i * 8, -40, 6, 5, "#fff6e6", { corner: 1 });
     }
     m.next().limb(w, -20, 0.9, w + 3, -10, 0.9, "#eef3f7", { gloss: 1 });
   } else if (id === 7) {
     // Matcha: bowl, whisk, tin.
     m.slab(-13, -2, 27, 4, "#8a5a45").next().slab(4, -17, 9, 16, "#5f9a58", { corner: 1, gloss: 1 }).next().slab(3, -19, 11, 4, "#e6d9b8").dot(6, -11, 5, 5, solid("#fff6e6")).dot(8, -10, 2, 3, solid("#5f9a58"));
-    m.next().limb(-4, -11, 2.4, 1, -22, 1.6, "#e2bf82");
+    const stir = beat ? [-3, 0, 3, 0][beat - 1] : 0;
+    m.next().limb(-4 + stir, -11, 2.4, (beat ? -2 : 1) + stir * 0.6, -22, 1.6, "#e2bf82");
     m.next().ball(-5, -6, 8, 6, "#6f5a86", { floor: 0, gloss: 1 }).next().ball(-5, -10, 7, 2.2, "#a8d86a");
+    if (beat) m.dot(-9 + beat * 2, -11, 2, 1, solid("#dff5b0")).dot(-3 - beat, -10, 2, 1, solid("#dff5b0"));
   } else if (id === 8) {
     m.slab(-9, -2, 19, 4, "#6b4a3c").next().limb(8, -2, 1.1, 8, -38, 1.1, "#d9a24e", { gloss: 1 }).next().limb(8, -20, 1, 2, -20, 1, "#d9a24e");
-    m.next().ball(-1, -11, 6.4, 6.4, "#d5edf7", { gloss: 1 }).next().ball(-1, -9, 5.2, 3.8, "#b0483f").next().slab(-2, -21, 3, 5, "#d5edf7").next().slab(-7, -36, 13, 15, "#d5edf7", { corner: 3, gloss: 1, round: 0.9 }).next().slab(-6, -29, 11, 7, "#c9584a", { round: 0.9 });
+    m.next().ball(-1, -11, 6.4, 6.4, "#d5edf7", { gloss: 1 }).next();
+    // Up into the top glass with the heat, and down again through the filter
+    const low = k < 0 ? 0.75 : [1, 0.85, 0.6, 0.35, 0.2, 0.35, 0.7, 1][k],
+      up = Math.round((k < 0 ? 0.6 : 1.1 - low) * 11);
+    m.ball(-1, -6.6 - low * 2.6, 3.4 + low * 1.9, 0.8 + low * 3.2, "#b0483f").next().slab(-2, -21, 3, 5, "#d5edf7").next().slab(-7, -36, 13, 15, "#d5edf7", { corner: 3, gloss: 1, round: 0.9 });
+    if (up > 1) m.next().slab(-6, -22 - up, 11, up, "#c9584a", { round: 0.9 });
   } else if (id === 9) {
     m.slab(-13, -4, 27, 5, inkTone).next().slab(3, -50, 5, 18, "#c9834e", { gloss: 1, round: 0.9, corner: 0 }).next().ball(0, -19, 14.5, 14.5, "#d07a48", { gloss: 1 }).next().ball(-1, -19, 9.5, 9.5, "#f0a566").next().ball(-1, -19, 7.6, 7.6, "#4d2a22");
-    for (let i = 0; i < 9; i++) m.dot(-1 + Math.cos(i * 0.7) * 5 * ((i % 3) / 2.4), -18 + Math.sin(i * 0.7) * 5, 2, 2, solid(i % 2 ? "#9a5338" : "#c98a4f"));
+    for (let i = 0; i < 9; i++) m.dot(-1.5 + Math.cos(i * 0.7 + beat * 0.7) * (2 + (i % 3) * 2), -19.5 + Math.sin(i * 0.7 + beat * 0.7) * (2 + (i % 3) * 2), 2, 2, solid(i % 2 ? "#9a5338" : "#c98a4f"));
     m.next();
     for (let i = 0; i < 7; i++) m.slab(-10 + i * 0.7, -41 + i, 13 - i * 1.4, 1, steelTone, { corner: 0, level: i < 2 ? 4 : 3 });
   } else if (id === "kettle") kettle(m, [6, -9], 0, -1, kettles[Math.min(save.kettle + 1, kettles.length - 1)]);
@@ -72,8 +88,8 @@ function machineModel(m, id) {
   else if (id === "destiny") figure(m, destinyLook, { ...rest, turn: 0.2 });
 }
 const machineArea = [-24, -53, 48, 58];
-const machine = (id, x, y, size = 1) => stamp(["machine", id, size, id === "kettle" ? save.kettle : ""].join(), x, y, machineArea, (m) => {
-  machineModel(m, id);
+const machine = (id, x, y, size = 1, k = -1, beat = 0) => stamp(["machine", id, size, k, beat, id === "kettle" ? save.kettle : ""].join(), x, y, machineArea, (m) => {
+  machineModel(m, id, k, beat);
   if (size !== 1) m.resize(size);
 });
 // Menu pictures are cropped to whatever the model covers.
@@ -463,7 +479,7 @@ function machinesOn(y, s) {
     // A machine hops as it finishes a batch, so you can see what earns.
     beat = (i) => (save.timers[i] < 0.12 && s > 1 ? -1 : 0) + hopOf("m" + i);
   const put = (i, x, up = 0, size = 1) => {
-    machine(i, x, y - up + beat(i), size);
+    machineLive(i, x, y - up + beat(i), size, s);
     if (save.timers[i] < 0.1 && performance.now() - puffs[i] > 900) {
       puffs[i] = performance.now();
       if (!home && !menu) {

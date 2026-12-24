@@ -78,8 +78,17 @@ function interior() {
     r(-L, y, W + 2, h, board);
     r(-L, y, W + 2, 1, shade(board, 4));
     r(-L, y + h - 1, W + 2, 1, shade(board, 1));
-    for (let i = 0; i < 6; i++) r(rand() * W - L, y + 2 + rand() * Math.max(1, h - 4), 8 + rand() * 16, 1, shade(board, 2));
-    for (let x = -L + ((k * 41) % 58); x < L; x += 58) r(x, y, 1, h, shade(board, 1));
+    // Every plank is its own piece of wood
+    for (let x = -L + ((k * 41) % 58) - 58; x < L; x += 58) {
+      const t = rand(), at = Math.max(-L, x + 1), wide = Math.min(L, x + 58) - at;
+      if (t < 0.6) r(at, y + 1, wide, h - 2, t < 0.3 ? "#5a2a1a14" : "#fff0c816");
+      if (h > 8) for (let j = 0, g = y + 3 + rand() * (h - 7), bend = rand() * 6; j < 40; j++) r(at + 5 + j, g + Math.sin(j * 0.12 + bend) * 1.2, 1, 1, shade(board, 2));
+    }
+    for (let i = 0; i < 5; i++) r(rand() * W - L, y + 2 + rand() * Math.max(1, h - 4), 8 + rand() * 16, 1, shade(board, 2));
+    for (let x = -L + ((k * 41) % 58); x < L; x += 58) {
+      r(x, y, 1, h, shade(board, 1));
+      if (h > 8) for (const d of [-3, 3]) r(x + d, y + 3, 1, 1, shade(board, 0));
+    }
     y += h;
     h = Math.round(h + 1.4);
   }
@@ -141,13 +150,9 @@ function originFrame(s, t) {
   c.rect(-W, 60, W * 2, barTop - 59);
   c.clip();
   if (owned(9)) {
-    machine(9, 79, barTop + 1 + hopOf("m9"), 0.9);
-    for (let i = 0; i < 5; i++) {
-      const a = s * 1.6 + i * 1.25;
-      r(78 + Math.cos(a) * 5, barTop - 18 + Math.sin(a) * 5, 2, 2, i % 2 ? "#9a5338" : "#c98a4f");
-    }
+    machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
   }
-  if (owned(4)) machine(4, -60, barTop + 1 + hopOf("m4"), 0.74);
+  if (owned(4)) machineLive(4, -60, barTop + 1 + hopOf("m4"), 0.74, s);
   if (save.staff) helper(36, s, barTop + 12 + hopOf("hunter") + shiftUp() * 46);
   kadeWorks(s, barTop + 12);
   barista(0, s, barTop + 15);
@@ -163,13 +168,13 @@ function originFrame(s, t) {
     }
     m.dot(-9, -21, 1, 18, glint);
   });
-  if (owned(big)) machine(big, -32, y + beat(big), 0.84);
+  if (owned(big)) machineLive(big, -32, y + beat(big), 0.84, s);
   dripStand(20, y + hopOf("drip", 2), s);
   tipJar();
   vase();
   // Card reader
   stamp("till", 69, y, [-10, -20, 21, 23], (m) => m.slab(-6, -3, 13, 4, inkTone).next().slab(-1, -8, 3, 6, inkTone).next().slab(-8, -18, 17, 12, "#4a4458", { corner: 1 }).next().slab(-6, -16, 13, 8, "#7cc4b8", { corner: 0, gloss: 1 }).dot(-4, -14, 7, 1, glint).dot(-4, -12, 4, 1, glint).dot(3, -11, 3, 2, solid("#ffd649")));
-  if (owned(8)) machine(8, 56, y + beat(8), 0.72);
+  if (owned(8)) machineLive(8, 56, y + beat(8), 0.72, s);
   for (let i = 0; i < 2; i++) {
     const k = (s * 0.5 + i * 0.5) % 1;
     c.globalAlpha = 0.5 * Math.sin(k * Math.PI);

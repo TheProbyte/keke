@@ -13,11 +13,13 @@ function openShop() {
 const theirDrink = (id, drink, person) => (person?.special ? person.special : id === 1 && !isNamed(1) ? "Espresso" : drink);
 const ours = (id) => isFriend(id) || isNamed(id);
 // New faces turn up slowly as you serve. Each town brings three of its own.
+// Her dad comes early on, and Ben with the first friends.
+const turnUp = (id) => ({ 27: 3.5, 28: 8.5 })[id] ?? id;
 function guestPool(everyone = false) {
   const visits = Object.values(save.visits).reduce((n, v) => n + v, 0),
     here = stat("served" + save.place),
     // Whoever is singing today isn’t in line as well.
-    plazaFolk = regulars.map((_, i) => i).filter((i) => (regulars[i][8] === 0 || isNamed(i)) && !(i === 0 && today() === "music")).sort((a, b) => ours(b) - ours(a) || a - b),
+    plazaFolk = regulars.map((_, i) => i).filter((i) => (regulars[i][8] === 0 || isNamed(i)) && !(i === 0 && today() === "music")).sort((a, b) => ours(b) - ours(a) || turnUp(a) - turnUp(b)),
     locals = regulars.map((_, i) => i).filter((i) => save.place && regulars[i][8] === save.place && !isNamed(i));
   if (everyone) return [...plazaFolk, ...locals];
   return [

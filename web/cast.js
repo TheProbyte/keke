@@ -10,7 +10,7 @@ const looks = [
   ["waves", "dress"], ["perm", "cardigan"], ["bob", "track"], ["wolf", "jacket"], ["beard", "coat"],
   ["long", "tee"], ["beard", "coat"], ["buns", "robe"], ["short", "robe"], ["sage", "robe"],
   ["braids", "coat"], ["bigbeard", "tee"], ["long", "dress"], ["short", "suit"], ["none", "suit"], ["none", "metal"],
-  ["short", "cardigan"], ["curly", "polo"], ["medium", "dress"], ["medium", "hoodie"], ["waves", "cardigan"], ["short", "flannel"],
+  ["short", "cardigan"], ["curly", "polo"], ["medium", "dress"], ["medium", "hoodie"], ["waves", "cardigan"], ["short", "flannel"], ["none", "flannel"], ["short", "puffer"],
 ];
 
 // Keke's own people. tall: taller or shorter by this much. build: broader.
@@ -31,6 +31,8 @@ const friendLooks = {
   24: { tall: -3, streak: "#ffeeb0", slim: 0.5, pace: 1.1 },
   25: { glasses: true, rim: "#7a4a2c" },
   26: { glasses: true, rim: "#e6ac2c", stubble: "#a97a5c", camera: true },
+  27: { beard: "#77747a", pepper: "#d9d6d8", build: true, bionic: true, brow: "#6b686e" },
+  28: { tall: 5 },
 };
 const paceOf = (id) => (isNamed(id) ? 1 : friendLooks[id]?.pace || 1);
 // Who walks in with whom.
@@ -122,7 +124,15 @@ function figure(m, look, pose) {
     const [x, y, pitch = 0] = k < 0 ? p.footL : p.footR;
     if (p.sit === 2) return void m.next().limb(k * 4, by - 10, 3.6, k * 10.5, by - 6.4, 3.3, pants).next().limb(k * 10, by - 5.4, 3, k * 1, by - 3.6, 2.6, pants).ball(-k * 2.4, by - 3, 2.6, 2, look.shoes);
     if (p.sit) m.next().limb(k * 4.2, by - 11, 3.8, k * 5.4, by - 7.6, 3.7, pants, { level: 4 }).next().limb(k * 5.4, by - 6.4, 3, x, y - 3, 2.4, pants);
-    else m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6 + tall * 0.5, profile ? -side * 0.7 : -k * 0.12, look.dorito ? 2.4 : 3, look.dorito ? 1.9 : 2.5, pants);
+    else if (look.bionic) {
+      // One leg of his own, and one of polished steel with a dark foot.
+      if (k < 0) m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6, profile ? -side * 0.7 : 0.12, 3, 2.5, pants);
+      else {
+        const lift = y - 3;
+        m.next().limb(k * 3.4 * open, by - 13, 1.7, x, lift, 1.2, "#cfdae6", { gloss: 1 }).next().ball(x, lift - 2.4, 2.2, 1.5, "#58637a", { gloss: 1 }).dot(x - 0.5, lift - 3, 1, 1, solid("#7fe8ff")).dot(x - 1, lift + 0.4, 3, 1, solid("#58637a"));
+        return void m.next().limb(x - (profile ? side * 0.8 : 0.4), y - 1.3, 1.5, x + (profile ? side * 2.4 : 1.2), y - 1.2, 1.4, "#58637a", { gloss: 1 });
+      }
+    } else m.next().reach(k * 3.4 * open, by - 13, x, y - 3, 6 + tall * 0.5, profile ? -side * 0.7 : -k * 0.12, look.dorito ? 2.4 : 3, look.dorito ? 1.9 : 2.5, pants);
     if (profile) m.limb(x - side * 0.8, y - 1.8 - Math.max(0, pitch), 2.2, x + side * 2.2, y - 1.5 + Math.min(0, pitch), 2.1, look.shoes);
     else m.limb(x - k * 0.2, y - 1.8, 2.3, x + k * 0.8, y - 1.5, 2.2, look.shoes);
   };
@@ -142,7 +152,7 @@ function figure(m, look, pose) {
     // out when they face us, down and behind them when they are side-on.
     const want = profile ? -side : k,
       bend = (-dy / d) * want + (dx / d) * 0.9 >= 0 ? 1 : -1;
-    m.next().reach(sx, sy, X, Y, len, bend * 0.9, look.dorito ? 3.4 : 3 - slim * 0.4, outfit === "flowy" ? 3.7 : 2.4 - slim * 0.2, sleeve).ball(X, Y, 2.5, 2.4, skin);
+    m.next().reach(sx, sy, X, Y, len, bend * 0.9, look.dorito ? 3.4 : 3 - slim * 0.4, outfit === "flowy" || outfit === "puffer" ? 3.7 : 2.4 - slim * 0.2, sleeve).ball(X, Y, 2.5, 2.4, skin);
   };
   if (p.behind) p.behind(m, p, by);
   // ---- behind the head
@@ -201,6 +211,12 @@ function figure(m, look, pose) {
     for (const y of [-19, -15]) m.dot(t * 3 + 2, by + y, 1, 1, solid(trim));
     m.next().limb(-5 + t, by - 25, 2.4, 5 + t, by - 25, 2.4, trim);
   }
+  if (outfit === "puffer") {
+    // Fat quilted rolls, a tall collar and a zip.
+    const wide = profile ? 4.2 : 5.6;
+    for (let i = 3; i >= 0; i--) m.next().limb(-wide + t, by - 22 + i * 4, 3, wide + t, by - 22 + i * 4, 3, top, { gloss: i === 0 ? 1 : 0 });
+    m.next().limb(-4.6 + t, by - 26, 2.3, 4.6 + t, by - 26, 2.3, top).dot(Math.round(t * 4), by - 26, 1, 18, solid(trim));
+  }
   if (outfit === "hoodie") m.next().limb(-6 + t, by - 25, 2.6, 6 + t, by - 25, 2.6, top).dot(-2 + t * 3, by - 23, 1, 4, solid(trim)).dot(2 + t * 3, by - 23, 1, 4, solid(trim)).slab(-5 + t * 2, by - 14, 11, 4, top, { level: 2 });
   if (outfit === "tee") m.dot(-7, by - 18, 15, 2, solid(trim)).dot(-7, by - 14, 15, 1, solid(trim));
   if (["knit", "flannel", "polo", "cardigan", "jacket", "track"].includes(outfit) && !p.back) {
@@ -239,7 +255,7 @@ function figure(m, look, pose) {
       for (const k of [-1, 1]) m.dot(k * (half - 1), by - 22, 1, 10, tone);
     }
   }
-  if (look.camera && !p.back) {
+  if (look.camera && !p.back && !p.shooting) {
     const cx = Math.round(t * 5);
     m.dot(cx - 4, by - 24, 1, 5, dark).dot(cx + 4, by - 24, 1, 5, dark);
     m.next().slab(cx - 3, by - 19, 7, 5, "#3b3644", { corner: 1, gloss: 1 }).next().ball(cx, by - 17, 1.8, 1.8, "#8fa9bd", { gloss: 1 }).dot(cx + 1, by - 20, 2, 1, solid("#d9dde6"));
@@ -307,6 +323,10 @@ function figure(m, look, pose) {
     }
     face(m, hx + t * 5, hy + 1, look, p);
     if (look.beard) m.next().ball(hx + t * 4, hy + 8.6, 8.4, 2.9, look.beard, { floor: hy + 11 }).ball(hx + t * 5 - 6.4, hy + 6.8, 2, 2.2, look.beard).ball(hx + t * 5 + 6.4, hy + 6.8, 2, 2.2, look.beard).dot(hx + t * 5.6 - 2, hy + 5, 5, 1, solid(look.beard));
+    if (look.pepper) {
+      const bx = Math.round(hx + t * 4), salt = solid(look.pepper), dark3 = ramp(look.beard)[1];
+      for (let i = 0; i < 15; i++) m.dot(bx - 7 + i, hy + 7 + ((i * 5) % 4) * 1.1, 1, 1, i % 3 ? salt : dark3);
+    }
     if (look.stache) {
       const sx = Math.round(hx + t * 5.6), sy = Math.round(hy + 6), tone = solid(look.stache);
       m.dot(sx - 3, sy - 1, 7, 1, tone).dot(sx - 4, sy, 1, 1, tone).dot(sx + 4, sy, 1, 1, tone);
@@ -329,6 +349,11 @@ function figure(m, look, pose) {
   if (p.item) p.item(m, p, by);
   if (!profile) arm(far);
   arm(-far);
+  // A little round patch on her arm.
+  if (style === "keke" && !p.back && !profile) {
+    const ax = Math.round(9 * open), ay = Math.round(by - 23);
+    m.dot(ax, ay, 3, 3, solid("#f4f1ee")).dot(ax + 1, ay + 1, 1, 1, solid("#9aa3ad"));
+  }
   if (p.after) p.after(m, p, by);
 }
 function face(m, x, y, look, p) {
@@ -349,6 +374,13 @@ function face(m, x, y, look, p) {
       const down = p.eyes === "down" ? 1 : 0;
       m.dot(ex, ey + down, w, 4 - down, line).dot(ex, ey + down, 1, 1 + (down ? 0 : 1), glint).dot(ex + w - 1, ey + 3, 1, 1, solid("#8f5b52"));
       if (look.eyes) m.dot(ex, ey + 2, w, 2, solid(look.eyes)).dot(ex + 1, ey + 2, 1, 1, line);
+    }
+    // Eyebrows go up when they're pleased and down when they concentrate.
+    if (!["alien", "robot"].includes(look.extra)) {
+      const up = p.mouth === "open" || p.mouth === "o" || p.eyes === "happy" ? 1 : p.eyes === "down" ? -1 : 0,
+        by2 = ey - 2 - up - (look.glasses || look.style === "keke" ? 1 : 0),
+        tone = look.brow ? solid(look.brow) : ramp(look.beard || look.stubble || look.hair)[1];
+      m.dot(ex, by2, w, 1, tone).dot(k < 0 ? ex - 1 : ex + w, by2 + 1, 1, 1, tone);
     }
     if (look.extra !== "alien") m.dot(x + k * (gap + 2.4) - 1, y + 3, thin ? 2 : 3, 2, solid(look.blush));
   }
@@ -629,6 +661,11 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
       gaze = mode === "look" ? [-0.5, 0, 0.5][Math.floor(seconds * 0.4 + n) % 3] : 0;
     pose = { ...idlePose(f / 8), turn: gaze };
     slot = "i" + f + gaze;
+    const habit = !holding && !brolly && !flowers && habitOf(id, seconds);
+    if (habit) {
+      pose = { ...rest, ...habit.pose };
+      slot = "q" + habit.f;
+    }
   }
   if (blink && pose.eyes === "open") {
     pose.eyes = "shut";
@@ -738,7 +775,7 @@ function kekePose(now, s) {
   if (sold < 0.7) return ["hand", sold < 0.5 ? 0 : 1];
   const w = s % 19;
   if (w > 13 && w < 15.4) return ["wipe", Math.floor(w * 7) % 6];
-  if (w > 5 && w < 7) return ["glance", 0];
+  if (w > 5 && w < 7) return s % 95 < 19 ? ["juice", Math.floor(w * 4) % 4] : ["glance", 0];
   return ["idle", Math.floor(s * 5) % 8];
 }
 function kekeAct(kind, f) {
@@ -759,6 +796,7 @@ function kekeAct(kind, f) {
     return { ...rest, turn: 0.15 + x * 0.015, eyes: "down", tip: x * 0.04, handL: [-10, -14], handR: [x, -17], cloth: 1 };
   }
   if (kind === "wave") return { ...rest, turn: 0.2, eyes: "happy", mouth: "open", head: f % 2, handL: [-10, -14], handR: [[15, 17, 18, 17][f], [-33, -32, -30, -32][f]] };
+  if (kind === "juice") return { ...rest, turn: 0.2, eyes: f % 4 < 3 ? "shut" : "open", mouth: "o", handL: [-10, -14], handR: [6, -22 - (f % 4 === 1 ? 1 : 0)], juice: 1 };
   if (kind === "cheer") return { ...rest, eyes: "happy", mouth: "open", bob: [1, -3, -4, -2][f], sway: [0, -1, 0, 1][f], handL: [-15, [-27, -32, -34, -32][f]], handR: [15, [-27, -32, -34, -32][f]] };
   if (kind === "oops") return { ...rest, eyes: "shut", mouth: "o", head: 1, tip: f ? 0.5 : -0.5, handL: [-12, -26], handR: [12, -26] };
   if (kind === "glance") return { ...rest, turn: 0.4, handL: [-10, -14], handR: [10, -14] };
@@ -775,6 +813,7 @@ function kekeModel(m, kind, f, eyes, from, k = 1) {
     kettle(n, [hand[0], hand[1] + by], p.tilt, way, metalColor);
   };
   if (pose.cup) pose.after = (n, p, by) => cupInHand(n, p.handR[0], p.handR[1] + by + 1, "#8a4f38");
+  if (pose.juice) pose.after = (n, p, by) => juiceBox(n, p.handR[0], p.handR[1] + by + 1);
   if (pose.cloth) pose.after = (n, p, by) => n.next().slab(p.handR[0] - 4, p.handR[1] + by + 1, 9, 4, "#fff4e2", { corner: 1 }).dot(p.handR[0] - 3, p.handR[1] + by + 3, 7, 1, solid("#f09a8c"));
   figure(m, kekeLook(), pose);
 }
@@ -922,7 +961,9 @@ function moveDog(dt, s) {
     // She sleeps in her bed, and sleepier at night.
     const roll = Math.random() + (phase() === "night" ? 0.15 : 0);
     if (roll < 0.4 || lulu.inBed) Object.assign(lulu, { mood: "walk", inBed: false, to: from + Math.random() * (to - from) });
-    else if (roll < 0.7) Object.assign(lulu, { mood: "wash", until: s + 4 });
+    else if (roll < 0.52) Object.assign(lulu, { mood: "scratch", until: s + 1.8 });
+    else if (roll < 0.62) Object.assign(lulu, { mood: "stretch", until: s + 2.2 });
+    else if (roll < 0.76) Object.assign(lulu, { mood: "wash", until: s + 4 });
     else Object.assign(lulu, { mood: "walk", tired: true, to: bedSpot()[0] });
   }
   const [, bedY] = bedSpot(),
@@ -981,6 +1022,27 @@ function dogModel(m, mood, f, happy, fur = lulusFur, sweater = sweaters[save.coa
     m.next().limb(5, -11, 2.6, 7, -14, 2.6, coat);
     head(8, -18 + Math.round(up), true);
     collar(6, -13);
+  } else if (mood === "stretch") {
+    // Front down, bottom up, tail going
+    const low = f < 1 || f > 6 ? 0.4 : 1,
+      wag = Math.sin(k * 2) * 2;
+    m.limb(-7, -11, 1.4, -10, -16, 1.2, coat).limb(-10, -16, 1.2, -9 + wag, -20, 0.9, light).next();
+    m.limb(-6, -10, 2.2, -6, -1, 1.2, tan).limb(-3, -10, 2.2, -3, -1, 1.3, coat).next();
+    m.limb(-5, -10, 3.8, 4, -9 + low * 3.6, 3.6, coat);
+    if (wool) m.next().limb(-3, -10, 4, 2, -9 + low * 3, 4, wool).dot(3, -9 + low * 2, 1, 4, solid(trim));
+    m.next().limb(4, -6 + low * 2, 1.7, 11, -0.8, 1.2, coat).limb(3, -5 + low * 2, 1.6, 9, -1, 1.2, light);
+    head(8, -15 + low * 4, false, 0, true);
+    collar(5, -11 + low * 4);
+  } else if (mood === "scratch") {
+    // One hind foot, very busy behind the ear
+    const kick = f % 2 ? 2 : -1;
+    m.limb(-5, -2, 1.5, -10, -3, 1.3, coat).limb(-10, -3, 1.3, -12, -8, 0.9, light);
+    m.next().ball(-2.4, -4.4, 5.4, 5, coat).limb(-1, -7, 4.4, 1, -11, 3.6, coat).ball(2, -8, 2.4, 4, light);
+    if (wool) m.next().limb(-1, -7.4, 4.8, 1, -10.6, 3.9, wool).dot(-5, -4, 8, 1, solid(trim));
+    m.next().limb(1, -6, 1.5, 1.4, -1, 1.2, coat);
+    head(0.6, -17.4, false, -1.2, true);
+    collar(1, -12);
+    m.next().limb(-4, -5, 2, -9, -8 - kick * 0.4, 1.7, coat).limb(-9, -8 - kick * 0.4, 1.6, -6 + kick * 0.6, -14 - kick, 1.2, coat).ball(-5.5 + kick * 0.6, -14.6 - kick, 1.5, 1.4, light);
   } else {
     // Sitting up straight. "wash" is a tilt of the head and a pant.
     const wag = Math.sin(k * (happy || mood === "wash" ? 2 : 1)) * 2.4,
@@ -997,7 +1059,7 @@ function dogModel(m, mood, f, happy, fur = lulusFur, sweater = sweaters[save.coa
 function dog(x, y, s = 0, face = 1, mood = "sit", stride = 0) {
   if (!lulu.inBed) sunShadow(x, y, 19, 7);
   const happy = lulu.hop > 0 || lulu.glad > performance.now(),
-    f = mood === "walk" ? (Math.floor(stride * 16) & 15) / 2 : Math.floor(s * (mood === "wash" ? 6 : happy ? 9 : 3)) & 7;
+    f = mood === "walk" ? (Math.floor(stride * 16) & 15) / 2 : Math.floor(s * (mood === "scratch" ? 11 : mood === "wash" || mood === "stretch" ? 6 : happy ? 9 : 3)) & 7;
   c.save();
   c.translate(snap(x), snap(y - Math.sin(lulu.hop * Math.PI) * 9));
   c.scale(face, 1);

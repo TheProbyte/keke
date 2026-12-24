@@ -191,6 +191,10 @@ const regulars = [
     ["Kade’s big sister. Knew this place before it was cool.", "Made you a playlist. It’s all vinyl crackle.", "Says your foam has a real point of view."]],
   ["Eric", "#4a3428", "#74543f", "#f4c39c", "#a8413c", "#2f2a38", "onward", 9, 0,
     ["Kailyn’s husband. Always has a camera.", "Says your steam has great light.", "Your stand is the poster for his next film."]],
+  ["Terry", "#5f5b60", "#a5a2a6", "#f2bd96", "#7a3f3a", "#e8c9a0", "", 0, 0,
+    ["Keke’s dad. One regular leg, one bionic one.", "Beat Nana in a race. Asked her not to tell anyone.", "Tapped the cup and said “that’s my girl.”"]],
+  ["Ben", "#5a3b28", "#87603f", "#ffd2ae", "#4f7f4a", "#8fc27a", "", 9, 0,
+    ["A pastor, and tall enough to read the menu from the back.", "Never without the green puffer jacket. Even in July.", "Prayed for the espresso machine. It’s been fine since."]],
 ];
 const heartVisits = [1, 5, 15, 40, 100];
 

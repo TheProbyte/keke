@@ -42,8 +42,14 @@ function paintMoon(x, y, size) {
   stamp("moon" + size, x, y, [-size - 2, -size - 2, size * 2 + 5, size * 2 + 5], (m) => m.ball(0, 0, size, size, "#f3e2c4", { soft: 0.7 }).ball(-size * 0.3, -size * 0.2, 2.4, 2, "#dcc8a8").ball(size * 0.35, size * 0.3, 3, 2.2, "#dcc8a8"), { outline: false });
 }
 // Billowy clouds, lit from above.
-function cloud(x, y, n, color = { day: "#f4f1ee", dusk: "#ffc9ae", night: "#7a70a8" }[phase()]) {
-  const id = ["cloud", n, color, Math.floor(rand() * 4)].join(), kind = +id.slice(-1);
+function cloud(x, y, n) {
+  const kind = Math.floor(rand() * 4);
+  if (!heaven.on) return cloudShape(x, y, n, kind);
+  if (!heaven.clouds.length) rememberSky();
+  heaven.clouds.push([x, y, n]);
+}
+function cloudShape(x, y, n, kind, color = { day: "#f4f1ee", dusk: "#ffc9ae", night: "#7a70a8" }[phase()]) {
+  const id = ["cloud", n, color, kind].join();
   stamp(id, x, y, [-n * 5 - 16, -26, n * 10 + 32, 34], (m) => {
     for (let i = 0; i < n + 2; i++) {
       const k = i / (n + 1), h = 4 + Math.sin(k * Math.PI) * 7 + Math.sin(i * 2.7 + kind) * 2.6;
@@ -180,7 +186,9 @@ function paintTown() {
     dusk = phase() === "dusk";
   lights = [];
   panes = [];
+  if (heaven.on) newSky();
   towns[save.place](night, dusk);
+  openSky();
   if (seasonal()) settledGround();
   findGlass();
   if (save.place < 4) {
@@ -375,6 +383,14 @@ function harbor(night, dusk) {
     r(-L, y, W + 1, 1, shade(tone, 4));
     r(-L, y + h - 1, W + 1, 1, shade(tone, 1));
     for (let i = 0; i < 7; i++) r(rand() * W - L, y + 2 + rand() * Math.max(1, h - 5), 8 + rand() * 18, 1, shade(tone, 2));
+    if (h > 8 && rand() < 0.42) {
+      // Now and then a small knot, with the grain bending past it
+      const x = rand() * W - L, m = Math.round(y + h * (0.35 + rand() * 0.3));
+      for (let j = -11; j <= 11; j++) r(x + j, m - Math.round(2.4 * Math.exp(-((j / 4) ** 2))), 1, 1, shade(tone, 2));
+      r(x - 2, m, 4, 1, shade(tone, 1));
+      r(x - 1, m + 1, 3, 1, shade(tone, 2));
+    }
+    for (let i = 0; i < 4; i++) r(rand() * W - L, y + 1 + rand() * 2, 5 + rand() * 12, 1, shade(tone, 5));
     for (let x = -L + ((k * 37) % 62); x < L; x += 62) {
       r(x, y, 1, h, shade(tone, 1));
       for (const d of [-3, 3]) r(x + d, y + 3, 1, 1, shade(tone, 0));
@@ -411,14 +427,7 @@ function blossomHill(night, dusk) {
   }
   // The mountain
   const base = night ? "#3f3f78" : dusk ? "#7a6aa8" : "#8aa8d8";
-  for (let i = 0; i < 98; i++) {
-    const w = Math.round(6 + 84 * (i / 98) ** 1.3), snow = i < 27 + ((i * 5) % 4), teeth = i > 15 ? Math.round((i - 15) * 1.5) : 0;
-    for (let x = -w; x <= w; x++) {
-      const lit = x < w * 0.12 - Math.sin(i * 0.5 + x * 0.2) * 2,
-        white = snow && (!teeth || (x + 200) % 11 > teeth * 0.7);
-      r(24 + x, 48 + i, 1, 1, white ? (lit ? "#ffffff" : "#d3dcf2") : lit ? (x < -w + 2 ? shade(base, 4) : base) : shade(base, 2));
-    }
-  }
+  mountain(24, 48, 98, (i) => 5 + 84 * (i / 98) ** 1.35, base, 30, 2);
   for (const y of [120, 128]) for (let x = -L; x < L; x += 2) r(x, y + Math.sin(x * 0.09 + y) * 2, 2, 3, "#ffffff50");
   hill(-60, 150, 62, 24, night ? "#3b5a5c" : "#9cc98e");
   hill(58, 154, 70, 26, night ? "#355357" : "#86b97e");
@@ -453,6 +462,10 @@ function blossomHill(night, dusk) {
       r(x + 2, y + 1, Math.min(w, half - x) - 4, 1, shade(t, 5));
       r(x + 2, y + h - 2, Math.min(w, half - x) - 4, 1, shade(t, 2));
       if (rand() < 0.4) r(x + 4 + rand() * 8, y + 3, 3, 1, shade(t, 2));
+      // Speckles, a crack here and there, moss creeping in at the corners
+      for (let i = 0; i < w / 5; i++) r(x + 2 + rand() * (w - 5), y + 2 + rand() * Math.max(1, h - 5), 1, 1, shade(t, rand() < 0.5 ? 2 : 5));
+      if (h > 9 && rand() < 0.22) for (let i = 0, cx = x + 5 + rand() * 8; i < h - 4; i++) r((cx += rand() * 2 - 0.8), y + 2 + i, 1, 1, shade(t, 1));
+      if (rand() < 0.5) for (let i = 0; i < 4; i++) r(x + rand() * 5, y + h - 1 - rand() * 3, 2, 1, pick(["#7fb260", "#9cc97a", "#6a9d54"]));
       x += w + 2;
     }
     y += h + 2;
@@ -512,7 +525,9 @@ function village(night, dusk) {
     cloud(-48, 48, 4);
     cloud(50, 58, 4);
   }
-  ridge([[-L, 92], [-74, 70], [-52, 94], [-30, 62], [-6, 98], [16, 76], [38, 100], [62, 66], [L + 2, 94]], 160, night ? "#4b5c8c" : "#97b0d4", "#ffffff", 88);
+  const far = night ? "#4b5c8c" : dusk ? "#a99ac8" : "#a9bfdf";
+  for (const [x, top, slope, k] of [[-86, 84, 0.95, 3], [44, 82, 1, 4], [4, 78, 0.9, 5], [82, 76, 0.85, 6]]) mountain(x, top, 82, (i) => 1 + i * slope, shade(far, 4), 22, k);
+  for (const [x, top, slope, k] of [[-58, 66, 0.72, 7], [62, 62, 0.7, 8], [-16, 70, 0.7, 9]]) mountain(x, top, 96, (i) => 1 + i * slope, far, 34, k);
   hill(-50, 150, 70, 34, night ? "#4f6698" : "#cfdfef");
   hill(56, 152, 76, 32, night ? "#4a6090" : "#c4d7eb");
   for (let i = 0; i < 9; i++) pine(-L + 4 + i * 23, 160 + (i % 2) * 5, [22, 28, 25][i % 3]);
@@ -521,19 +536,27 @@ function village(night, dusk) {
   cabin(L - 33, 183, 42, "#8b739c");
   pine(-42, 188, 44);
   pine(47, 187, 50);
-  // Trodden snow
-  r(-L, 184, W + 1, H, "#f3f8fd");
+  // Snow in soft drifts, with a trodden path down the middle
+  softGround(184, ["#c3d6ea", "#d5e3f1", "#e5eef7", "#f1f6fc", "#ffffff"], 0.8);
   for (let y = 186; y < H; y++) {
-    const w = 62 + Math.sin(y * 0.07) * 5 + (y - 186) * 0.12;
-    r(-w, y, w * 2, 1, "#e1ebf5");
-    r(-w, y, 3, 1, "#c6d8ea");
-    r(w - 3, y, 3, 1, "#ffffff");
+    const w = 58 + noise(y * 0.06, 4) * 12 + (y - 186) * 0.12,
+      l = Math.round(-w + noise(y * 0.13, 8) * 5),
+      R = Math.round(w - noise(y * 0.13, 12) * 5);
+    r(l, y, R - l, 1, "#b9cfe63a");
+    r(l, y, 2, 1, "#aac3dd");
+    r(l - 2, y, 2, 1, "#ffffff");
+    r(R - 2, y, 2, 1, "#ffffff");
+    r(R, y, 2, 1, "#c3d6ea");
   }
-  for (let i = 0; i < 110; i++) {
-    const x = rand() * W - L, y = 188 + rand() * (H - 190), w = 4 + rand() * 9;
-    r(x, y, w, 1, "#cbdcec");
-    r(x + 1, y + 1, w - 1, 1, "#ffffff");
+  // One line of boot prints, wandering up to the counter
+  for (let k = 0, y = 200; y < H - 8; k++, y += 8 + k * 0.6) {
+    const big = 1 + (y - 184) / 150, side = k % 2 ? 1 : -1,
+      px = Math.round(22 + Math.sin(k * 0.42) * 12 + side * 3 * big);
+    for (let j = 0; j < 4 * big; j++) r(px - (j > big && j < 3 * big ? 0 : 1), y + j, 2 + (j > 2.4 * big ? 1 : 2) * (big > 1.5 ? 1 : 0), 1, "#b4cae2");
+    r(px - 1, y, 3, 1, "#a3bcd9");
+    r(px - 1, y + Math.ceil(4 * big), 3, 1, "#ffffff");
   }
+  for (let i = 0; i < 46; i++) r(rand() * W - L, 190 + rand() * (H - 192), 1, 1, "#ffffff");
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
     stamp("drift", s * (L + 2 - i * 2), 232 + i * 48, [-26, -15, 52, 20], (m) => m.ball(-8, 0, 15, 9, "#eef5fc", { soft: 0.8 }).ball(8, 1, 14, 11, "#eef5fc", { soft: 0.8 }), { outline: false });
     if (i === 1) stamp("holly", s * (L - 6), 274, [-12, -10, 24, 14], (m) => {
@@ -584,19 +607,31 @@ function moonBase(night, dusk) {
   }
   // Dust and craters
   const dust = "#aaa6c6";
-  r(-L, 178, W + 1, H, dust);
+  softGround(178, ["#9a95b8", "#a29dbf", dust, "#b1adcc", "#bab6d3"]);
   r(-L, 178, W + 1, 1, shade(dust, 5));
-  for (let i = 0; i < 240; i++) {
-    const x = rand() * W - L, y = 180 + rand() * (H - 182), w = 3 + rand() * (4 + (y - 180) / 12);
-    r(x, y, w, 1, pick([shade(dust, 4), shade(dust, 2), shade(dust, 4)]));
+  for (const [x, y, w, h] of [[-60, 196, 8, 2], [L - 24, 212, 9, 3], [-L + 10, 232, 17, 6], [L - 8, 268, 20, 8], [-20, 292, 14, 5], [-L + 16, 316, 22, 9], [40, 342, 19, 8]]) {
+    // Raised rim, a wall in shadow on the sun's side, light on the far one
+    oval(x + 1, y + 2, w + 4, h + 3, shade(dust, 2));
+    oval(x, y, w + 3, h + 2, shade(dust, 4));
+    oval(x - 1, y - 1, w + 1, h + 1, shade(dust, 5));
+    oval(x, y, w, h, shade(dust, 0));
+    oval(x + 1, y + 1, w - 1, h - 1, shade(dust, 1));
+    oval(x + 2, y + 2, w - 4, Math.max(1, h - 3), shade(dust, 2));
+    for (let i = 0; i < w; i++) r(x + w * 0.25 + rand() * w * 0.6, y + h * 0.3 + rand() * h * 0.5, 2, 1, dust);
+    for (let i = 0; i < 7; i++) {
+      const a = rand() * tau, d = 1.25 + rand() * 0.5;
+      r(x + Math.cos(a) * w * d, y + Math.sin(a) * h * d + 1, 2, 1, shade(dust, rand() < 0.5 ? 5 : 1));
+    }
   }
-  for (const [x, y, w, h] of [[-L + 10, 232, 17, 6], [L - 8, 268, 20, 8], [-L + 16, 316, 22, 9], [L - 24, 212, 9, 3], [-20, 292, 14, 5], [40, 342, 19, 8], [-60, 196, 8, 2]]) {
-    oval(x, y + 1, w + 3, h + 2, shade(dust, 5));
-    oval(x, y, w + 1, h + 1, shade(dust, 1));
-    oval(x + 1, y + 1, w - 1, h - 1, shade(dust, 2));
-    oval(x + 3, y + 2, w - 5, Math.max(0, h - 3), dust);
+  // Stones, each with its own shadow
+  for (let i = 0; i < 26; i++) {
+    const y = 188 + rand() * (H - 194), x = rand() * W - L, n = 1 + Math.floor(rand() * (1 + (y - 178) / 60));
+    r(x + 1, y + n, n + 3, 1, shade(dust, 0));
+    r(x, y, n + 1, n, shade(dust, 3));
+    r(x, y, n, 1, shade(dust, 5));
   }
-  for (let i = 0; i < 14; i++) r(-34 + i * 4 + (i % 2) * 7, 222 + i * 7, 5, 2, shade(dust, 2));
+  // The rover's tracks
+  for (let i = 0; i < 40; i++) for (const o of [0, 9]) r(-L + 30 + i * 3 + o * 0.4, 262 + i * 1.6 + o, 2, 1, i % 2 ? "#8f8aae" : "#9a95b8");
   // Flag and rover
   stamp("flag", L - 13, 220, [-26, -46, 32, 49], (m) => m.ball(0, 0, 4, 1.6, "#8b87a8").next().limb(0, -1, 0.9, 0, -42, 0.9, "#e8e8f4").next().slab(-22, -42, 22, 15, "#e8724d", { corner: 0, round: 0.6 }).dot(-16, -38, 7, 5, glint).dot(-9, -37, 2, 1, glint).dot(-8, -36, 1, 2, glint).dot(-15, -33, 5, 1, glint));
   stamp("rover", -L + 18, 262, [-18, -34, 37, 38], (m) => {

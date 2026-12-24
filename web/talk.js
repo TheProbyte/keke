@@ -28,8 +28,10 @@ const lines = {
   24: [["Iced. And no, I’m not sharing.", "Ugh, fine. PLEASE."], ["Did Kade dress himself today?", "Whatever. ...Thanks, though.", "I’m not short. I’m concentrated.", "Don’t make it weird."]],
   25: [["Oat milk, in a mug with a story.", "Do you have this on vinyl?"], ["I liked this stand before it was cool.", "Eric, stop filming the foam.", "These beans are so analog."]],
   26: [["Pour it slower. I’m filming.", "Coffee, take one... action!"], ["Hold that pose. Beautiful light!", "That steam? Pure cinema.", "Onward! Right after this coffee."]],
+  27: [["Whatever my girl’s pouring.", "Coffee. Strong enough for both legs."], ["That’s my daughter back there.", "This leg? Newer than my truck.", "I’ve got one good knee and one great one.", "Need anything fixed? I brought tools.", "My leg’s charged. Now me."]],
+  28: [["Large. It’s a long sermon.", "Something warm, by the grace of beans."], ["Peace be with brew.", "It’s a puffer. I’m never cold.", "I can see your roof from here.", "Shane had how many shots?"]],
   critic: [["Impress me.", "I’ll know in one sip."], ["Hmm. Interesting napkins.", "I’m writing that down."]],
-  hunter: [[], ["Business in front, barista in back.", "Is Meghan here? How’s my hair?", "The mustache adds flavor.", "Heard! Whatever it was."]],
+  hunter: [[], ["Business in front, barista in back.", "Is Meghan here? How’s my hair?", "The mustache adds flavor.", "Heard! Whatever it was.", "It’s hot as balls out here."]],
   destiny: [[], ["I got this. I got all of this.", "Pink stripe means I’m fast.", "Hot, hot, coming through!", "Employee of the month. Every month."]],
 };
 // Never the same line twice running.

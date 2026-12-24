@@ -64,7 +64,9 @@ function paintLayers(fade) {
     } else if (inside() && !menu) {
       if (name === "back") interior();
     } else if (name === "back") {
+        heaven.on = true;
         paintTown();
+        heaven.on = false;
         paintRainbow();
       }
     else paintStand();
@@ -100,6 +102,7 @@ function paint(t, dt) {
   shadeNow = lightNow();
   if (inShop) originFrame(s, t);
   else {
+    driftClouds(s, layers.fade);
     townLife(s);
     stampLayer("front", "oldFront");
     puddles(s);

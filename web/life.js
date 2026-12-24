@@ -12,7 +12,7 @@ const onShift = () => !isNamed(3) && shiftLeft() > 0;
 const kadeApron = { apron: "#4a4458", apronTrim: "#ff9f9a" };
 const shiftLines = [
   "How do I foam?", "I gave someone decaf. Run.", "Is it supposed to smoke?", "I’m basically a barista now.", "The machine beeped at me.",
-  "I made one! It’s... brown.", "Which one is the milk?", "My boss is really cute.", "I pressed all the buttons.", "Who ordered a “warm”?",
+  "I made one! It’s... brown.", "Which one is the milk?", "My boss is really cute.", "I pressed all the buttons.", "Juice break! Boss gets the first box.", "Who ordered a “warm”?",
 ];
 // He's never in two places at once.
 const kadeOut = () => ![...waiting, ...leaving].some((p) => p.id === 3) && specialGuest() !== 3;

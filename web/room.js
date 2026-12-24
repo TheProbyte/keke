@@ -302,6 +302,7 @@ function sitPose(act, f) {
   const kick = [0, 1, 1.6, 1, 0, 0, 0, 0][f],
     base = { ...rest, sit: 1, footL: [-5.4, 4 - kick, 0], footR: [5.4, 4 - [0, 0, 0, 0, 0, 1, 1.6, 1][f], 0], handL: [-6, -10], handR: [6, -10] };
   if (act === "sip") return { ...base, eyes: "shut", handL: [-5, -14], handR: [6, -21], mug: 1, tip: 0.2 };
+  if (act === "juice") return { ...base, eyes: f % 8 < 5 ? "shut" : "open", mouth: "o", handR: [5, -22], juice: 1, turn: 0.15 };
   if (act === "mug") return { ...base, handL: [-4, -13], handR: [4, -13], mug: 1, head: f > 3 ? 1 : 0, turn: 0.2 };
   if (act === "read") return { ...base, sit: 2, eyes: "down", handL: [-7, -13], handR: [7, -13], book: 1, head: f > 3 ? 1 : 0 };
   if (act === "wave") return { ...base, eyes: "happy", mouth: "open", handR: [[15, 17, 18, 17][f % 4], [-31, -30, -28, -30][f % 4]], head: f % 2 };
@@ -340,7 +341,7 @@ function comeHome() {
 const seatY = (sit) => (has(1) ? (sit === 2 ? 231 : 235) : 260);
 const kekeSeat = () => (kadeHome ? -11 : 3);
 const kadeSeat = 17;
-const cosyLines = ["Best seat in the house.", "Movie or nap? Or both?", "Lulu took my spot again.", "I’ll get the lights. In a minute.", "How was the stand today?", "Can we keep the avocado?", "You make the best coffee, you know."];
+const cosyLines = ["Best seat in the house.", "Movie or nap? Or both?", "Lulu took my spot again.", "Juice? I got you the good one.", "I’ll get the lights. In a minute.", "How was the stand today?", "Can we keep the avocado?", "You make the best coffee, you know."];
 let cosyNext = Math.floor(Math.random() * cosyLines.length);
 const pickOne = (list) => list[cosyNext++ % list.length];
 function sitter(id, look, pose, x, blink) {
@@ -352,6 +353,7 @@ function sitter(id, look, pose, x, blink) {
   stamp(id + pose.sit, x, y, [-28, -58, 56, 66], (m) => {
     pose.after = (n, p, by) => {
       if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, id[1] === "a" ? "#6f9fc0" : "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
+      if (pose.juice) juiceBox(n, p.handR[0], p.handR[1] + by + 1);
       if (pose.book) n.next().slab(-8, by - 20, 8, 10, "#3f8f96", { corner: 0 }).slab(1, by - 20, 8, 10, "#3f8f96", { corner: 0 }).dot(0, by - 20, 1, 10, solid("#fff6e6"));
     };
     figure(m, look, pose);
@@ -423,7 +425,7 @@ function paintRoom(s, dt) {
     sipping = (act, off) => (act === "sip" && (s + off) % 6 > 3 ? "mug" : act),
     dim = dozing() ? "sleep" : yawning() ? "yawn" : "",
     stirred = now - stirAt < 1700,
-    act = dim || (now - waveAt < 1500 ? "wave" : kadeHome && beat % 4 === 2 ? "lean" : sipping(["mug", "read", "sip", "pet", "mug", "look"][beat % 6], 0));
+    act = dim || (now - waveAt < 1500 ? "wave" : kadeHome && beat % 4 === 2 ? "lean" : sipping(["mug", "read", "sip", "pet", "juice", "look"][beat % 6], 0));
   const film = watching();
   if (dancing()) {
     // They're up; see below.
