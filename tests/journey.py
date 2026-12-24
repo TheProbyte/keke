@@ -49,7 +49,7 @@ with game(360, 740) as g:
     js("lastIntro=performance.now()+1e9")
     tap("Travel")
     g.until("document.querySelectorAll('.town .view')[1].style.backgroundImage.length>99")
-    assert tab.locator(".town.shut").count() == 3
+    assert tab.locator(".town.shut").count() == 4
     # The first town isn't done until the shop is.
     assert g.button("Finish this shop first").first.is_disabled()
     js("save.decor=comforts.length;save.staff=2;save.local={0:10,1:10,2:10};save.lv=save.lv.map(n=>n||1);save.run=beanTarget(12)*1.0001;openPanel('Travel')")

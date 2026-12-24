@@ -22,17 +22,23 @@ function play(P) {
     let seed = 7;
     const roll = () => ((seed = (seed * 16807) % 2147483647) % 1e6) / 1e6;
     let t = 0, start = 0, busy = 0, last = 0, wait = 0, guests = 0;
-    while (towns.length < 5 && t < 100 * 3600) {
+    while (towns.length < 6 && t < 100 * 3600) {
       t++;
       tick(1000);
       const active = !P.breaks || t < 600 || t % 1800 < 900;
       if (active) {
         busy++;
         for (let i = Math.max(t < 600 ? 4 : 2, Math.floor(P.hold ? holdRate() * holdHands() * 0.8 : P.taps)); i > 0; i--) count("taps"), tapBrew();
-        if (stat("best") >= 10 && t % 40 === 0) boost("pour", t % 120 ? 1.5 : 2.5, 25 + perk("gabby") * 5);
-        if (stat("kinds") >= 4 && t % 240 === 0) boost("rush", 3 + perk("wind") * 0.25, 20 + perk("rush") * 8);
-        if (stat("kinds") >= 5 && t % 260 === 0) gainCash(perSecond() * (125 + perk("shine") * 30));
+        if (stat("best") >= 10 && t % 40 === 0) count("perfect"), boost("pour", t % 120 ? 1.5 : 2.5, 25 + perk("gabby") * 5);
+        if (stat("kinds") >= 4 && t % 240 === 0) count("rushes"), boost("rush", 3 + perk("wind") * 0.25, 20 + perk("rush") * 8);
+        if (stat("kinds") >= 5 && t % 260 === 0) count("goldens"), gainCash(perSecond() * (125 + perk("shine") * 30));
         if (stat("kinds") >= 5 && t % 420 === 0) gainCash(perSecond() * 45 * (1 + perk("lulu") * 0.5));
+        if (t % 60 === 0) count("pets");
+        // Always getting some party ready
+        if (unlocked("parties") && t % 20 === 0) {
+          holdParty();
+          if (!partyOn() && partyOffers().length) planParty(partyOffers()[0]);
+        }
         // The van goes out again as soon as it's back, the town has its moments, and medals
         if (unlocked("trips") && t % 30 === 0) {
           if (vanBack()) unloadVan(roll);
@@ -75,9 +81,9 @@ function play(P) {
         last = t;
       }
       if (t % 5 || !shopReady() || pendingBeans() < 6) continue;
-      towns.push({ hours: busy / 3600, wait: wait / 60, had: save.allBeans, won: pendingBeans(), prices: short(save.climb || 1), upgrades: perkLevels() });
+      towns.push({ hours: busy / 3600, wait: wait / 60, had: save.allBeans, won: pendingBeans(), prices: short(save.climb || 1), upgrades: perkLevels(), parties: partyCount(), drinks: stations.map((_, i) => drinkLevel(i)).join("/") });
       start = t; busy = wait = 0;
-      travel(Math.min(4, save.trips + 1));
+      travel(Math.min(5, save.trips + 1));
       if (P.beans && save.trips === 1) {
         save.beans += P.beans - save.allBeans;
         save.allBeans = P.beans;
@@ -98,8 +104,8 @@ const who = process.argv[2];
 if (who) {
   const towns = play(players[who]),
     later = towns.slice(1),
-    bad = towns.length < 5 || later.some((x) => x.hours < 0.7 || x.hours > 6 || x.wait > 15 || x.won < 6 || (x.had > 100 && x.won < x.had * 0.2));
-  console.log(who.padEnd(7) + towns.map((x) => `${x.hours.toFixed(1)}h (wait ${x.wait.toFixed(0)}m, +${x.won} beans, prices ×${x.prices})`).join("  ") + (bad ? "  OUT OF RANGE" : ""));
+    bad = towns.length < 6 || later.some((x) => x.hours < 0.7 || x.hours > 6 || x.wait > 15 || x.won < 6 || (x.had > 100 && x.won < x.had * 0.2));
+  console.log(who.padEnd(7) + towns.map((x) => `${x.hours.toFixed(1)}h (wait ${x.wait.toFixed(0)}m, +${x.won} beans, prices ×${x.prices})`).join("  ") + (process.argv[3] ? towns.map((x) => "\n   " + x.parties + " parties, drinks " + x.drinks).join("") : "") + (bad ? "  OUT OF RANGE" : ""));
   process.exitCode = bad ? 1 : 0;
 } else {
   // Side by side

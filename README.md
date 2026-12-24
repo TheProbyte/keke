@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.27.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.28.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -23,12 +23,14 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Lulu digs** things up now and then. Tap beside her to help: coins, a lost sock, or once a day perhaps a Dream Point.
 - **Tap along** when Meghan sings on live music days. One tap to every beat pays up to ×4, and fast tapping still pays what it always does.
 - **Every day is different**: live music, market day, a visiting puppy, a food critic, a street fair and more, Santa stopping for coffee in December, with the seasons dressing the stand.
-- **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. The first one can be left once the shop is finished; Travel shows what’s still missing. Every town after it works the same way, priced for how strong you are when you arrive, so it’s always worth a few hours. Moving earns Golden Beans.
+- **Six towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village, Moon Base Mocha and, past the moon, Cloud Nine. The first one can be left once the shop is finished; Travel shows what’s still missing. Every town after it works the same way, priced for how strong you are when you arrive, so it’s always worth a few hours. Moving earns Golden Beans.
 - **Every town is its own thing.** The machines get new enamel and trim, the canopy and counter new colors, and one drink pays ×3 there. Each town has ten pieces of local know-how on their own page in Upgrade, which only show up a few at a time, and its own moment every few minutes: market bells, the ferry, a petal storm, lights in the sky, shooting stars.
 - **Machines grow grander** at level 25, 50, 100 and 200: cork, brass, marble, and gold with stars.
 - **The van** goes out with one of the regulars, even while the app is closed, and brings back finds. There are 25 of them, five for every town. More of the same make one better, and the best stand on the shelf and help the shop.
 - **Four medals** wait in every town, and 24 secrets nobody tells you about.
 - **The bakery** opens next door once the shop has its bakery case. Swipe left to get there, right to go home. Brady, Mikayla and Gabby bake day and night, and you can tap and hold to help. Treats buy eight bakes with a hundred levels each and ten kitchen tools. Every ten levels add 5% to all sales, in every town, and the bakery stays when you move.
+- **Parties**: guests ask for coffee at their picnic, movie night or 5K. Say yes to one in Guests and get three things ready; there's no deadline, and cups count while you're away. Twelve hosts, five parties each, every one bigger. Each adds 3% to all sales for good.
+- **Signature drinks**: every cup ever sold of a drink makes it worth more in every town, up to level 100, with medals on the way. They start with the second town, on their own page in Upgrade.
 - **40 bean upgrades** on five shelves that open one after another: perks, a perfect recipe for every machine, things the team gets better at, extras, and three legends that never run out.
 - **Everyone has something to say** when they order, and something else when you tap them. Couples come in together, Meghan sings on live music days, and Eric’s photos collect in an album under Guests.
 - **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it, and some evenings Kade sits with her. The page follows your finger when you swipe home and back, and Lulu comes running after you. Tap the record while Kade is home and they get up and dance. Some evenings are movie nights, with popcorn. Tap the lamp or the ceiling lights and everybody falls asleep.
@@ -66,6 +68,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `locals.js` | How each town dresses its machines, its know-how, its moment and its medals |
 | `trips.js`, `secrets.js` | The van, the finds and their shelf; the secrets |
 | `bakery.js` | The second counter next door |
+| `parties.js` | Parties, signature drinks and the note after a big update (raise `newsNow` in `economy.js` to show it again) |
 | `luck.js` | Special beans, Lulu’s digging, friends who help out, and tapping along |
 | `cast.js`, `kids.js`, `crew.js`, `guests.js` | Keke, Lulu, the regulars, their little ones, the baristas and the queue |
 | `ambience.js` | Lit windows, falling leaves, steam and Lulu’s bed |

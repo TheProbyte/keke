@@ -246,7 +246,7 @@ function sheetGone() {
 }
 function sheetGrip(el) {
   el.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button") || newsHeld()) return;
     grab = { y: e.clientY, at: performance.now(), dy: 0, last: [performance.now(), e.clientY], v: 0 };
     el.setPointerCapture?.(e.pointerId);
     $("section").style.transition = "none";

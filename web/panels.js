@@ -45,6 +45,9 @@ function repeatable(el, action) {
   return el;
 }
 function closePanel(from = 0, speed = 0) {
+  if (newsHeld()) return;
+  // However it's closed, they've seen it.
+  if (panel === "Version 2 is out!") save.news = newsNow;
   const open = !!panel,
     paying = panel === "Welcome back";
   if (panel) sfx.close();
@@ -66,6 +69,8 @@ function closePanel(from = 0, speed = 0) {
 const sheets = {};
 function openPanel(title) {
   cancelPour();
+  if (newsHeld() && title !== panel) return;
+  $("#close").hidden = false;
   const changed = panel !== title,
     list = $("article"),
     scroll = changed ? 0 : list.scrollTop;
@@ -182,15 +187,16 @@ sheets.Upgrade = (list) => {
     everything = cartUpgrades(),
     known = everything.filter((u) => u.id.startsWith("local")),
     upgrades = everything.filter((u) => !known.includes(u));
-  if (tab === "local" && !unlocked("local")) tab = "machines";
-  for (const [id, label] of [["machines", "Machines"], ["cart", inside() ? "Shop" : "Cart"], ...(unlocked("local") ? [["local", townShort[save.place]]] : [])]) {
+  if ((tab === "local" || tab === "drinks") && !unlocked(tab)) tab = "machines";
+  for (const [id, label] of [["machines", "Machines"], ["cart", inside() ? "Shop" : "Cart"], ...(unlocked("local") ? [["local", townShort[save.place]]] : []), ...(unlocked("drinks") ? [["drinks", icon("medal")]] : [])]) {
     const b = button(label, () => {
       tab = id;
       sfx.click();
       $("article").scrollTop = 0;
       openPanel("Upgrade");
     }, tab === id ? "on" : "");
-    if (id !== "machines") {
+    if (id === "drinks") b.setAttribute("aria-label", "Drinks");
+    else if (id !== "machines") {
       const dot = document.createElement("i");
       b.append(dot);
       checks.push(() => {
@@ -203,6 +209,7 @@ sheets.Upgrade = (list) => {
   }
   tools.append(tabs);
   if (tab === "local") return localPage(list);
+  if (tab === "drinks") return drinksPage(list);
   if (tab === "cart") {
     const listed = upgrades.map((u) => u.id).join();
     upgrades.forEach((u) => {
@@ -276,6 +283,8 @@ sheets.Upgrade = (list) => {
 };
 
 sheets.Guests = (list) => {
+  guestTabs();
+  if (guestTab === "parties") return partyPage(list);
   list.append(node("<b>" + met() + "</b> of " + regulars.filter((_, id) => !retired(id)).length + " regulars met · <b>" + allHearts() + "</b> hearts · all sales +" + allHearts() * 2 + "%", "empty"));
   list.append(node("Hearts come from visits. Tap a guest in line to say hello: it counts as an extra visit.", "empty"));
   if (save.photos.length) list.append(button("Photos by Eric (" + save.photos.length + ")", () => openPanel("Photos")));
@@ -504,7 +513,7 @@ function queuePostcard(i, el) {
       c = before;
       crop.width = W;
       crop.height = 100;
-      crop.getContext("2d").drawImage(view, 0, -[34, 66, 58, 74, 62][i]);
+      crop.getContext("2d").drawImage(view, 0, -[34, 66, 58, 74, 62, 84][i]);
       postcards[i] = crop.toDataURL();
     }
     show();

@@ -81,6 +81,9 @@ function santaGift(x) {
   persist();
 }
 // Cindy tips like nobody else, so she can't be here all the time.
+// Steve is busy at Craft 1979 and only drops by now and then.
+let steveNext = Date.now() + 4 * 60e3;
+const steveDue = () => Date.now() > steveNext && Math.random() < 0.25;
 const cindyDue = () => Date.now() - save.tipped > 15 * 60e3 && stat("cups") > 40;
 function bigTip(x) {
   const won = Math.max(perSecond() * 120, 25);

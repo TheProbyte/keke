@@ -294,6 +294,13 @@ const powers = {
   42: ["bean", "Good things come to good people"],
   43: ["pour", "Take your time. There’s no hurry"],
   44: ["sales", "Gives the whole menu a gold star"],
+  45: ["sales", "Tightens one screw. Everything runs better"],
+  46: ["line", "Quick, quiet, on her way"],
+  47: ["pour", "One nod. You’ve got this"],
+  48: ["taps", "AND THE CROWD GOES WILD"],
+  49: ["line", "Runs a tight line"],
+  50: ["taps", "Counts everybody in"],
+  51: ["rush", "Thirty teenagers, one order"],
 };
 const helper = { id: null, kind: "", until: 0, next: performance.now() + 45e3 };
 const helping = (kind) => helper.kind === kind && performance.now() < helper.until;

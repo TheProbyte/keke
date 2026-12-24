@@ -85,7 +85,7 @@ const comforts = [
   ["Neon cup", 102e15, "It glows in the window"],
 ];
 // After the plaza every town has its own stripes
-const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0"];
+const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0", "#7fb4ee"];
 const canopy = [
   "#fffbee", "#ff927f", "#93cfb4", "#97a8ee", "#e695b9", "#ffce65",
 ];
@@ -97,11 +97,12 @@ const places = [
   ["Blossom Hill", "Petals in every cup, a mountain out back.", 25],
   ["Snowglow Village", "Warm mugs under the northern lights.", 125],
   ["Moon Base Mocha", "Low gravity. Very high foam.", 625],
+  ["Cloud Nine", "Left at the moon, then straight up.", 3125],
 ];
 
 // ---- What makes every town its own. The drink it loves pays three times as much.
-const townDrink = [-1, 4, 7, 3, 8];
-const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon"];
+const townDrink = [-1, 4, 7, 3, 8, 6];
+const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon", "Cloud"];
 // What happens there every few minutes: name, what people shout
 const townEvents = [
   ["Market bells", "The bells! Everybody’s out!"],
@@ -109,6 +110,7 @@ const townEvents = [
   ["Petal storm", "Petal storm!"],
   ["Northern lights", "Look up! Northern lights!"],
   ["Meteor shower", "Meteor shower!"],
+  ["The sky whale", "Look! The whale!"],
 ];
 // Local know-how: name, what it does, how much a level adds, tier. Ten levels each. A
 // tier stays a secret until enough of the ones before it is bought.
@@ -134,11 +136,50 @@ const locals = [
     ["Meteor forecast", "event", 0.03, 1], ["Rover drive-through", "orders", 0.06, 1], ["Earthrise terrace", "all", 0.03, 1],
     ["Printed spare parts", "cheap", 0.01, 2], ["Solar roasting", "all", 0.04, 2],
     ["Zero-G cups", "taps", 0.1, 3], ["Coffee for the stars", "all", 0.05, 3]],
+  [["Real cloud foam", "d6", 0.15, 0], ["Rope bridges", "all", 0.03, 0], ["Light as a feather", "taps", 0.06, 0],
+    ["Whale watching", "event", 0.03, 1], ["Balloon deliveries", "orders", 0.06, 1], ["Soft landings", "all", 0.03, 1],
+    ["Wind-powered grinders", "cheap", 0.01, 2], ["Rainwater espresso", "all", 0.04, 2],
+    ["Head in the clouds", "taps", 0.1, 3], ["Ninth heaven", "all", 0.05, 3]],
 ];
 const localCosts = [[600, 1800, 5e3], [1e6, 3e6, 9e6], [3e10, 1e11], [2e14, 6e14]],
   localGrowth = [2.8, 3.1, 3.1, 2.4];
 // Marks a town leaves on your name for good
 const medalNames = ["Shop open", "Shop finished", "Local expert", "Any machine at level 150"];
+
+// ---- Parties. Somebody asks for coffee, there are three things to get ready, and then
+// it's on. Five times each, and every one is bigger. host, name, how they ask, what they
+// say afterwards, and the three things: what kind, and for "drink" which one.
+const parties = [
+  [0, "Porch concert", "I’m playing on the porch Friday! I’ll do the songs. Can you do the coffee?", "They clapped louder for the lattes. I’m okay with it.", [["cups"], ["drink", 6], ["perfect"]]],
+  [6, "Finish line 5K", "I’m hosting a run. I’m also winning it. Have cups at the end.", "New personal best. For the coffee, too.", [["drink", 0], ["taps"], ["orders"]]],
+  [2, "Potluck", "I told everybody you’d bring something. You will, won’t you?", "Every cup was gone before my casserole was. That’s my girl.", [["cups"], ["orders"], ["treats"]]],
+  [1, "Church picnic", "Blankets, sunshine and two hundred thirsty people. What could go wrong?", "Best attended picnic in years. I’d like to think it was the sermon.", [["cups"], ["drink", 5], ["goldens"]]],
+  [48, "Movie night", "KEKE! Movie night! I picked the movie! You bring the coffee! It’s going to be HUGE!", "The movie? Ten out of ten. The coffee? ELEVEN.", [["drink", 5], ["treats"], ["rushes"]]],
+  [50, "Worship night", "We’ve got a worship night coming up. The band runs on espresso.", "Nobody missed the bridge. First time ever. It was the coffee.", [["drink", 1], ["perfect"], ["cups"]]],
+  [51, "Youth camp", "So. Thirty teenagers, one weekend, no sleep. Help.", "All thirty made it home. So did both my flip-flops.", [["cups"], ["treats"], ["pets"]]],
+  [49, "Staff breakfast", "Northpointe’s having a staff breakfast. I’d hire you back just for this.", "Shortest meeting we’ve ever had. You’re promoted. Honorary.", [["orders"], ["cups"], ["drink", 1]]],
+  [46, "Girls’ night", "It’s just a few of us. Okay, it’s twelve of us.", "We laughed till midnight. You should’ve stayed!", [["drink", 4], ["treats"], ["perfect"]]],
+  [47, "The black dinner", "Black tablecloths. Black plates. Black coffee. You get it.", "It was dark. It was perfect.", [["drink", 0], ["rushes"], ["perfect"]]],
+  [25, "Vinyl night", "One turntable, forty records, no skipping. Bring something slow.", "Somebody cried during side B. In a good way.", [["drink", 9], ["cups"], ["goldens"]]],
+  [45, "Craft 1979 open house", "We’re opening the doors at Craft 1979. Real tools, real wood. Real coffee?", "Folks came for the workbench and stayed for the cup. Thank you.", [["drink", 9], ["orders"], ["taps"]]],
+];
+const partyMost = 5;
+// What each kind of job is called, and how much of it there is in each of the five rounds.
+// Cups and treats go by how much is made in this many seconds.
+const partySeconds = [900, 2700, 7200, 18000, 43200];
+// name on the card, amounts, and how it reads after a number
+const partyJobs = {
+  cups: ["Sell cups", null, "cups"], drink: ["Sell"], treats: ["Bake treats", null, "treats"],
+  orders: ["Fill big orders", [2, 4, 8, 14, 22], "big orders"], perfect: ["Pour good cups", [4, 10, 20, 35, 60], "good pours"], rushes: ["Start rushes", [2, 4, 8, 14, 22], "rushes"],
+  goldens: ["Catch golden beans", [2, 4, 8, 14, 22], "golden beans"], pets: ["Pet Lulu", [5, 10, 20, 35, 60], "pets for Lulu"], taps: ["Tap or hold", [400, 1000, 2500, 5000, 9000], "taps"],
+};
+const partyStars = [2, 3, 5, 8, 12];
+const plannerRanks = [[0, "First-time host"], [5, "Party helper"], [12, "Party planner"], [24, "Life of the party"], [40, "Talk of the town"], [60, "Legend"]];
+
+// ---- Signature drinks. Every cup of a drink ever sold makes it better, in every town.
+const drinkMost = 100;
+const drinkUnit = 150;
+const drinkMedals = [[10, "Bronze", "#c98350", 3], [25, "Silver", "#b9c4cc", 5], [50, "Gold", "#f2bd3a", 10], [100, "Diamond", "#8fe0f4", 20]];
 
 // ---- The van. name, minutes, how many things come back, trips before it's offered
 const vanTrips = [["Quick errand", 10, 1, 0], ["Day out", 60, 2, 2], ["Road trip", 240, 4, 6], ["Long weekend", 600, 7, 12]];
@@ -151,6 +192,7 @@ const finds = [
   ["Pressed blossom", "all", 0.02, 0], ["Paper crane", "taps", 0.04, 0], ["Tea bowl", "d7", 0.15, 1], ["Wind chime", "event", 0.08, 2], ["Golden koi", "golden", 0.25, 3],
   ["Wool mitten", "all", 0.02, 0], ["Sleigh bell", "orders", 0.08, 0], ["Snow globe", "taps", 0.06, 1], ["Cuckoo clock", "away", 0.1, 2], ["Aurora in a jar", "event", 0.15, 3],
   ["Moon rock", "all", 0.02, 0], ["Space pen", "taps", 0.04, 0], ["Little rover", "cheap", 0.01, 1], ["Lost satellite", "golden", 0.2, 2], ["Bottled star", "beans", 0.06, 3],
+  ["Long white feather", "taps", 0.04, 0], ["Runaway kite", "all", 0.02, 0], ["Weather vane", "event", 0.08, 1], ["Cloud in a cup", "d6", 0.2, 2], ["End of the rainbow", "all", 0.08, 3],
 ];
 // How many can stand on the shelf, once this many different ones are found
 const shelfRoom = [0, 0, 4, 10, 18];
@@ -372,6 +414,20 @@ const regulars = [
     ["Keke’s grandpa. Kind eyes, and never in a hurry.", "Always has a pen in his pocket, just in case.", "The whole line feels calmer when he’s in it."]],
   ["Jaime", "#a09ca2", "#d6d3d8", "#fbd0b2", "#4f8a86", "#f2e6c8", "", 6, 0,
     ["Terry’s wife. A teacher, and you can tell.", "Gave your latte art a gold star.", "Graded the menu. A-plus."]],
+  ["Steve", "#5a3a26", "#8a5e40", "#f6c7a2", "#2fc0d2", "#8fe6ee", "", 9, 0,
+    ["From Craft 1979. Doesn’t get out here often.", "Knocked on the counter and called it “solid work”.", "Says you make a cup the way things used to be made."]],
+  ["Ashley G.", "#b8935a", "#dcbc84", "#ffd6ba", "#8fae9b", "#f3efe2", "", 4, 0,
+    ["Small order, small person, no fuss.", "Her ponytail gets to the counter a second after she does.", "Slipped a thank-you note under the cup."]],
+  ["Ieon", "#231f28", "#4a4350", "#e8b48c", "#2c2a33", "#4a4753", "", 1, 0,
+    ["Wears black. Drinks it, too.", "Asked for something darker than his shirt.", "Owns a second shirt. It’s also black."]],
+  ["AJ", "#6e452b", "#9a6a46", "#f4c096", "#9c3140", "#ffd9a0", "", 5, 0,
+    ["Teaches the grown-ups at church. Loudly.", "Has seen every movie. Will tell Keke which ones are good.", "Gave your foam two thumbs up and a standing ovation."]],
+  ["Andrew", "#26212a", "#4d4652", "#edbd98", "#5f7ea3", "#e8eef6", "", 1, 0,
+    ["Manager at Northpointe. Used to be Keke’s boss.", "Ducks under the canopy. Every single time.", "Tried to give you a performance review. All fives."]],
+  ["Kyle", "#7a5436", "#a87d58", "#ffd0ae", "#6b7f92", "#eef1f4", "", 0, 0,
+    ["Leads worship on Sundays. A friend of Keke’s.", "Never takes the earpiece out. The coffee says hi.", "Counted you in. “One, two, espresso, four.”"]],
+  ["Collin", "#6b4a2e", "#94704c", "#f8c8a2", "#6f7d4c", "#4a5636", "", 4, 0,
+    ["The high school pastor. Flip-flops in any weather.", "You didn’t see him come in. It’s the camo.", "Brought thirty teenagers. Tipped for thirty, too."]],
 ];
 // Made-up guests from before Keke's own people filled every town. They don't come by
 // any more, but the hearts they gave still count.
@@ -444,6 +500,14 @@ const goals = [
   ["Bean royalty", "Earn 1M Golden Beans", "beans", 1e6, 8],
   ["Sky full of beans", "Catch 1,000 golden beans", "goldens", 1e3, 8],
   ["Living legend", "Buy 300 bean upgrades", "perks", 300, 10],
+  ["You’re invited", "Get your first party ready", "parties", 1, 2],
+  ["Guest list", "Get 10 parties ready", "parties", 10, 4],
+  ["Party of the year", "Get 30 parties ready", "parties", 30, 6],
+  ["Every last balloon", "Get all 60 parties ready", "parties", 60, 12],
+  ["Signature", "Win a medal with a drink", "drinkMedals", 1, 3],
+  ["House special", "Win 15 drink medals", "drinkMedals", 15, 6],
+  ["Head in the clouds", "Visit all 6 towns", "towns", 6, 6],
+  ["First batch", "Sell 100M cups", "cups", 100e6, 6],
 ];
 
 // Features arrive one at a time. id, when, icon, title, how it works
@@ -458,6 +522,8 @@ const features = [
   ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Swipe sideways to go home and back. Spend Dream Points on things for her room, aprons and sweaters for Lulu. Each piece of furniture adds 5% to all sales."],
   ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],
   ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales. Now and then a special one turns up instead."],
+  ["parties", () => stat("kinds") >= 5 && stat("orders") >= 3 && partyOffers().length >= 3, "party", "Parties", "Your guests throw parties, and they’d like your coffee there. Say yes to one in Guests, then get three things ready. There’s no deadline. Every party adds 3% to all sales for good, and the next one is bigger."],
+  ["drinks", () => save.trips > 0, "medal", "Signature drinks", "Your drinks have a name by now. Every cup you’ve ever sold of a drink makes it worth more, and that comes along to every town. See how far each one is in Upgrade, under the medal."],
   ["bakery", () => stat("opened") >= 1 && (save.cafe >= 1 || save.trips > 0), "bakery", "The bakery", "There’s a second counter next door! Swipe left to see it. Brady, Mikayla and Gabby bake there day and night, and everything they learn adds to all sales, in every town."],
   ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Finish the shop here first; Travel shows what’s left. Then move to a new town and earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
 ];

@@ -9,6 +9,7 @@ const townFinish = [
   { paint: "#ef8fa6", metal: "#efd2c8", dark: "#6e3f54", rail: "#c9788a" },
   { paint: "#b8323e", metal: "#d3e2e6", dark: "#30483c", rail: "#7d5a3c" },
   { paint: "#8a72e6", metal: "#eef1fb", dark: "#2d2b52", rail: "#5fd8e8" },
+  { paint: "#6fa8ee", metal: "#fbf3e4", dark: "#54648f", rail: "#f0c65a" },
 ];
 // Coffee, tea and glass look the same everywhere
 const neverPainted = new Set(["#7a4531", "#4f2f2c", "#6f3f2e", "#85523a", "#a06c49", "#9a5a35", "#4d2a22", "#b0483f", "#c9584a", "#a8d86a", "#5f9a58", "#6b3d2c", "#7a4a3c", "#e2bf82"]);
@@ -37,6 +38,7 @@ function dressMachine(m, i, place = save.place, tier = machineTier(i)) {
   else if (place === 2) for (let k = 0; k < 5; k++) m.ball(x + Math.cos(k * 1.257 - 1.57) * 2.3, y - 1 + Math.sin(k * 1.257 - 1.57) * 2.1, 1.7, 1.6, "#ffd3de");
   else if (place === 3) m.ball(x, y, 5, 1.9, "#f6fbff").ball(x - 3, y + 0.8, 2.4, 1.6, "#f6fbff").ball(x + 3.4, y + 1, 2, 1.5, "#f6fbff");
   else if (place === 4) m.limb(x, y + 1, 0.7, x + 2, y - 5, 0.6, f.metal).next().ball(x + 2, y - 6, 1.7, 1.7, "#7ff3ff", { gloss: 1 });
+  else if (place === 5) m.ball(x, y, 4.4, 2.6, "#ffffff").ball(x - 3.4, y + 1, 2.8, 2, "#ffffff").ball(x + 3.4, y + 1, 3, 2.2, "#ffffff").ball(x + 0.6, y - 1.8, 2.8, 2.2, "#ffffff");
   if (place === 2) m.dot(x - 0.5, y - 1.5, 1, 1, solid("#e9a52c"));
   if (!tier) return;
   const wide = footprint[i] / 2 + 1;
@@ -56,7 +58,7 @@ function startMoment() {
   count("moments");
   pop(shout, 0, 96, "#ffe45e");
   if (stat("moments") < 3) notice(name + ": sales ×" + short(eventMult()) + " for a little while");
-  save.place === 4 || save.place === 3 ? sfx.shiny() : sfx.travel();
+  save.place >= 3 ? sfx.shiny() : sfx.travel();
 }
 function runMoment(now, dt) {
   if (home || menu) return;
@@ -70,6 +72,7 @@ function runMoment(now, dt) {
     else if (save.place === 1) add("bird", W / 2, 60 + Math.random() * 50, { vx: -55 - Math.random() * 30, vy: spread(4), life: 3.4 });
     else if (save.place === 2) for (let k = 0; k < 3; k++) add("petal", spread(W / 2), 60 + Math.random() * 40, { vx: -14, vy: 22, life: 4, turn: Math.floor(Math.random() * 4), shape: "petal", color: petalMix[Math.floor(Math.random() * petalMix.length)] });
     else if (save.place === 3) add("fleck", x, 70 + Math.random() * 60, { vy: 6, life: 2.2, size: 1 + Math.floor(Math.random() * 2), color: ["#6effc0", "#5fd8ff", "#c98aff"][Math.floor(Math.random() * 3)] });
+    else if (save.place === 5) add("spark", x, 70 + Math.random() * 70, { vy: 8, life: 1.8, color: ["#ffffff", "#bfe4ff", "#ffe9a0"][Math.floor(Math.random() * 3)] });
     else if (!inside()) add("shoot", x + 40, 14 + Math.random() * 60, { vx: 150, vy: 110, life: 0.8 });
     else add("fleck", x, 60 + Math.random() * 60, { vy: 10, life: 1.6, size: 2, color: "#fff6c8" });
     return;
@@ -90,6 +93,32 @@ function paintFerry(s) {
   });
   for (let i = 0; i < 4; i++) oval(x + 13 + i * 5, y - 34 - i * 4 + Math.sin(s * 2 + i), 3 + i, 2 + i * 0.6, "#ffffff60");
   r(x - 34, y + 1, 68, 1, "#ffffffb0");
+}
+
+// The whale: as big as the stand, in no hurry at all. It swims over the roof, nearer than
+// everything; from inside, it passes the window.
+function paintWhale(s, high = 78) {
+  if (save.place !== 5 || !momentOn()) return;
+  const k = 1 - momentLeft() / 25000,
+    x = snap(-W / 2 - 60 + k * (W + 130)),
+    y = snap(high + Math.sin(s * 0.9) * 5),
+    f = Math.round(Math.sin(s * 1.5) * 3);
+  stamp(["skywhale", f].join(), x, y, [-58, -26, 112, 52], (m) => {
+    m.limb(-34, 0, 8, -48, -3 - f, 3, "#6f8fd0").next().limb(-47, -3 - f, 3, -55, -10 - f * 1.6, 1.6, "#6f8fd0").limb(-47, -3 - f, 3, -56, 4 - f * 1.2, 1.6, "#6f8fd0");
+    m.next().ball(0, 0, 40, 17, "#7f9fe0", { gloss: 1 }).ball(18, -1, 25, 16, "#7f9fe0");
+    m.next().ball(10, 9, 30, 8, "#eef4ff", { floor: 16 });
+    for (let i = 0; i < 7; i++) m.dot(-6 + i * 6, 7 + (i % 2), 1, 7 - Math.abs(i - 3), solid("#c4d4f0"));
+    m.next().limb(6, 9, 5, -6 - f, 20 + f, 2, "#6f8fd0");
+    m.dot(31, -1, 3, 4, dark).dot(31, -1, 1, 2, glint).dot(28, 5, 4, 2, solid("#ffb3c6")).dot(33, 6, 7, 1, solid("#4f6cae"));
+    for (const [a, b] of [[-12, -9], [-4, -12], [6, -11], [-20, -5]]) m.dot(a, b, 2, 1, solid("#b9ccf4"));
+  });
+  // A little fountain of stars
+  for (let i = 0; i < 7; i++) {
+    const a = (s * 0.8 + i / 7) % 1;
+    c.globalAlpha = 1 - a;
+    r(x + 14 + Math.sin(i * 2.4) * a * 13, y - 18 - Math.sin(a * Math.PI) * 13, 2, 2, i % 2 ? "#ffffff" : "#ffe9a0");
+  }
+  c.globalAlpha = 1;
 }
 
 // ---- On the peak of the canopy, once the town has taught you something
@@ -114,6 +143,10 @@ function townTopper(s) {
       for (const [y, k] of [[-2, 9], [-8, 7], [-14, 5]]) m.next().ball(0, y, k, 4, "#3f7a56").dot(-k + 2, y - 3, k, 1, solid("#f6fbff"));
       m.next().ball(0, -20, 2.4, 2.4, "#ffe45e", { gloss: 1 });
       for (let k = 0; k < 6; k++) m.dot(-5 + ((k * 7) % 11), -3 - k * 2.4, 2, 2, solid(["#ff7f6f", "#ffe45e", "#7fd8ff"][k % 3]));
+    } else if (save.place === 5) {
+      // A weather vane with a paper crane for a rooster
+      m.limb(0, 1, 1, 0, -20, 0.9, metal).next().limb(-9, -9, 0.7, 9, -9, 0.7, metal).dot(-11, -11, 1, 4, solid(metal)).dot(10, -11, 1, 4, solid(metal));
+      m.next().ball(0, -17, 5, 3.4, grand ? "#ffd86a" : "#ffffff").limb(3, -18, 2, 9, -22, 1, grand ? "#ffd86a" : "#ffffff").limb(-3, -17, 2.4, -10, -22, 0.8, grand ? "#f2bd3a" : "#dfe9f8").dot(9, -23, 2, 1, solid("#ff9a5a"));
     } else m.limb(0, 1, 1.2, 0, -8, 1.2, metal).next().ball(0, -13, 9, 7, "#e6eaf6", { tilt: -0.5, gloss: 1 }).next().ball(1, -14, 6.4, 4.6, grand ? "#ffd86a" : "#b9b4e0", { tilt: -0.5 }).next().limb(1, -14, 0.7, 7, -20, 0.6, metal).ball(7, -21, 1.7, 1.7, "#7ff3ff", { gloss: 1 });
   });
 }

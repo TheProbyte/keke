@@ -113,7 +113,7 @@ function stampLayer(name, old, top = 0) {
   lay(layers[name]);
   c.globalAlpha = 1;
 }
-const lightNow = () => (atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place < 4 && phase() !== "day" ? phase() : "");
+const lightNow = () => (atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place !== 4 && phase() !== "day" ? phase() : "");
 function paint(t, dt) {
   const s = t / 1000,
     inShop = inside() && !menu && !home;
@@ -154,6 +154,7 @@ function paint(t, dt) {
     bunting();
     water(s);
     paintCart(s);
+    if (!menu) paintWhale(s);
   }
   moveDog(dt, s);
   bedBack(bedSpot());
@@ -180,6 +181,7 @@ function paint(t, dt) {
     weather(s);
     if (phase() === "night" && save.place !== 3) fireflies(s);
   }
+  if (!menu) paintParty(s);
   if (inRush() && !menu) paintRush();
   if (!menu) paintGolden(performance.now());
   paintFlash();
@@ -441,6 +443,7 @@ function hudNow() {
     order.querySelector(".bar i").style.width = Math.min(100, (got / goal) * 100) + "%";
     setText(order.querySelector(".bar span"), short(Math.floor(got)) + " / " + short(goal) + " cups");
   }
+  badge("#nav-guests", partyReady() ? "!" : 0);
   badge("#nav-goals", claimable() + (treatReady() ? 1 : 0));
   badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some(perkReady) || vanBack() ? "!" : 0);
   badge("#nav-home", (save.moved ? flatPieces.some(([, cost], i) => !save.flat.includes(i) && cost <= save.dp) : oldRoomDone() || furniture.some(([, cost], i) => !has(i) && cost <= save.dp)) ? "!" : 0);
@@ -600,6 +603,7 @@ function loop(t) {
     greetDay();
     runShifts();
     watchVan(performance.now());
+    watchParty(performance.now());
     lookForMedals(performance.now());
     lookForSecrets(performance.now());
     familyPhoto();

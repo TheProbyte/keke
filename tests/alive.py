@@ -27,7 +27,7 @@ with game() as g:
     js("save.decor=10;for(const id of ['santa',32,36,39,23,42])for(const mode of ['walk','happy','idle','order','look'])for(let k=0;k<1;k+=.12)guest(id,0,250,mode,k,{holding:mode==='happy'||mode==='walk'?theirDrink(id,'Matcha',{}):null,treat:treatFor(id),brolly:k>.5?3:0,seconds:k*9});speech(0,200,'Beer')")
     # Nana walks in first and Papa right behind her, whoever of the two was picked; Keke's hearts go up for him.
     assert js("[43,44].map(i=>regulars[i][0]+couples[i]).join()==='Papa6,Jaime27' && lookOf(44).style==='long' && lookOf(44).glasses")
-    pair = js("""(()=>{const kept=JSON.stringify(save),seen=new Set();save.place=0;save.visits=Object.fromEntries(regulars.map((_,i)=>[i,30]));for(let i=0;i<400;i++){waiting.length=leaving.length=0;lastGuest=undefined;seen.add(nextGuest())}
+    pair = js("""(()=>{const kept=JSON.stringify(save),seen=new Set();save.place=0;save.santa=dayNumber();save.visits=Object.fromEntries(regulars.map((_,i)=>[i,30]));for(let i=0;i<400;i++){waiting.length=leaving.length=0;lastGuest=undefined;seen.add(nextGuest())}
         waiting.length=0;lastGuest=6;waiting.push({id:6,x:16,readyAt:1e12});const next=nextGuest();waiting.length=0;save=revive(kept);return [seen.has(43),seen.has(6),next,[...seen].join('/')]})()""")
     assert pair[:3] == [False, True, 43], pair
     # Papa says hello by her name the first time, at the stand and in the shop, and not only then.
@@ -48,10 +48,10 @@ with game() as g:
     assert js("""(()=>{waiting.length=leaving.length=0;const p={id:25,x:16,walking:false},seen=new Set();for(let i=0;i<400;i++){guestClock+=.016;kidsAlong(p,.016);seen.add(Math.round(p.kids[0].x))}return seen.size>20})()""")
     # Everybody has a town: a handful at the plaza, a few more with each move, and the
     # made-up guests stay away while their hearts still count.
-    assert js("""(()=>{const kept=JSON.stringify(save),sizes=[];for(let p=0;p<5;p++){save.place=p;save.visits=Object.fromEntries(regulars.map((_,i)=>[i,9]));const all=guestPool(true);
+    assert js("""(()=>{const kept=JSON.stringify(save),sizes=[];for(let p=0;p<6;p++){save.place=p;save.visits=Object.fromEntries(regulars.map((_,i)=>[i,20]));const all=guestPool(true);
         if(all.some(retired)||all.some(i=>regulars[i][8]>p)||new Set(all).size<all.length||all.some(i=>!guestPool().includes(i)))return 'town '+p;sizes.push(all.length)}
         save.place=0;const m=met(),h=allHearts(),who=[...Array(60).keys()].every(n=>regulars[guestFor(n)][8]===0);save=revive(kept);
-        return m===regulars.filter(r=>r[8]>=0).length&&h>m*2&&who&&sizes})()""") == [16, 20, 24, 28, 33]
+        return m===regulars.filter(r=>r[8]>=0).length&&h>m*2&&who&&sizes})()""") == [23, 27, 31, 35, 40, 40]
     assert js("Object.entries(couples).every(([a,b])=>regulars[a][8]===regulars[b][8])")
 
     # Whoever moves takes steps; whoever is held up stands. In the shop the whole line moves up at once.

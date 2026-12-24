@@ -24,6 +24,9 @@ const secrets = [
   ["long", "Steady as a rock", "Hold on for a while", () => secretStart.held > 40],
   ["friends", "Full house", "Three good friends, one line", () => waiting.filter((p) => typeof p.id === "number" && heartsOf(p.id) >= 3).length >= 3],
   ["rare", "One in a million", "The van sometimes gets lucky", () => finds.some((f, i) => f[3] === 3 && save.finds[i])],
+  ["whale", "Bigger than the stand", "High up, something very large goes by", () => save.place === 5 && momentOn() && !home],
+  ["steve", "Out of the workshop", "Somebody rarely has time for coffee", () => save.visits[45] >= 1],
+  ["party", "Two at once", "A rush at a party", () => save.boosts.party?.until > Date.now() && inRush()],
   ["moments", "Local", "Be there when it happens, often", () => stat("moments") >= 20],
 ];
 const secretStart = { pets: stat("pets"), next: 0, held: 0 };

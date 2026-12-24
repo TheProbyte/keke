@@ -1813,3 +1813,69 @@ aside,
 .todo .done {
   opacity: 0.6;
 }
+
+/* Parties, signature drinks and the note about a big update */
+.rounds {
+  display: flex;
+  gap: 3px;
+  margin: 3px 0;
+}
+.intro .rounds {
+  justify-content: center;
+}
+.rounds i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: #fff4dc;
+}
+.rounds .won {
+  background: #ff8fa6;
+}
+.invite small + small {
+  display: block;
+  margin-top: 4px;
+  color: #a0643c;
+  font-weight: 700;
+}
+.medal {
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  flex: none;
+  border: 3px solid var(--edge);
+  border-radius: 50%;
+  background: var(--won);
+  box-shadow: inset -3px -3px #0002, inset 3px 3px #fff8;
+}
+.medal.none {
+  border-style: dashed;
+  opacity: 0.35;
+  box-shadow: none;
+}
+.row.news {
+  animation: arrive 0.6s cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
+}
+.row.news small {
+  font-size: 15px;
+}
+.action.wait {
+  background-image: linear-gradient(#fff6, #fff6);
+  background-repeat: no-repeat;
+  animation: hold-on var(--hold) linear both;
+}
+@keyframes hold-on {
+  from {
+    background-size: 0 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+.action:disabled {
+  opacity: 0.55;
+}
+.action.wait:disabled {
+  opacity: 1;
+}

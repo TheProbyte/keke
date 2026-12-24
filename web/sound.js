@@ -423,6 +423,8 @@ function nature() {
     return void wait(16, 30);
   }
   if (save.place === 1 && Math.random() < 0.75) return swell(6.5, 0.05, 220, 900), void wait(9, 16);
+  // High wind over soft clouds
+  if (save.place === 5 && Math.random() < 0.7) return swell(7, 0.026, 260, 1300), void wait(11, 22);
   if (save.place === 3) return swell(5.5, 0.028, 300, 1100), void wait(12, 24);
   if (raining()) return void wait(8, 12);
   if (phase() === "night") {
@@ -463,6 +465,7 @@ const songs = [
   { bpm: 68, chords: [[45, 60, 64, 71, 74], [41, 60, 64, 67, 69], [48, 62, 64, 67, 71], [40, 59, 62, 67, 71]], lead: [69, 71, 72, 76, 77, 81] },
   { bpm: 66, chords: [[43, 62, 66, 69, 74], [40, 62, 66, 67, 71], [48, 62, 64, 67, 71], [50, 60, 66, 69, 74]], lead: [74, 76, 78, 81, 83, 86] },
   { bpm: 62, chords: [[41, 60, 64, 67, 71], [43, 62, 66, 69, 71], [40, 59, 62, 67, 74], [45, 60, 64, 71, 76]], lead: [76, 78, 79, 83, 86, 88] },
+  { bpm: 70, chords: [[53, 65, 69, 72, 76], [52, 64, 67, 71, 74], [50, 65, 69, 72, 77], [48, 64, 67, 71, 76]], lead: [77, 79, 81, 84, 86, 89] },
 ];
 const band = { timer: 0, next: 0, tick: 0, last: 2 };
 const hz = (note) => 440 * 2 ** ((note - 69) / 12);

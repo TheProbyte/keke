@@ -2,6 +2,8 @@
 // tests/balance.js can run it headless.
 const key = "origin.v3",
   oldKeys = ["origin.v2", "origin.v1"];
+// Raise this when an update is big enough to tell everybody about it once.
+const newsNow = 1;
 function fresh() {
   return {
     v: 3,
@@ -79,6 +81,14 @@ function fresh() {
     today: { day: "", done: 0 },
     // The last bunch of flowers: which day it came and which kind. See cosy.js.
     flowers: { day: 0, kind: 0 },
+    // The party being got ready: which, how big, and its three jobs as [kind, from, how many, drink].
+    // And how many of each were held. See parties.js.
+    party: { id: -1, jobs: [] },
+    held: {},
+    // Cups ever sold of each drink
+    drinks: stations.map(() => 0),
+    // The last big update somebody was told about
+    news: newsNow,
     // Eric’s snapshots. See talk.js.
     photos: [],
     // Which of them hangs at home; 0 goes through them all
@@ -173,6 +183,14 @@ function revive(text) {
   s.shown = [...new Set(s.shown)].filter((i) => s.finds[i]).slice(0, shelfRoom.length);
   s.secrets = [...new Set(s.secrets)].filter((i) => typeof i === "string").slice(0, 99);
   if (!vanTrips[s.trip.kind] || !(s.trip.until > 0) || !regulars[s.trip.who]) s.trip = { kind: -1, until: 0, who: 0 };
+  s.held = numbers(s.held, (i) => parties[i]);
+  for (const i in s.held) s.held[i] = Math.min(partyMost, Math.floor(s.held[i]));
+  const plan = s.party;
+  s.party = parties[plan.id] && Array.isArray(plan.jobs) && plan.jobs.length === 3 && plan.jobs.every((j) => Array.isArray(j) && partyJobs[j[0]] && j[1] >= 0 && j[2] > 0 && (j[0] !== "drink" || stations[j[3]])) ? { id: plan.id, jobs: plan.jobs } : base.party;
+  // From before drinks were counted one by one: what was sold so far, shared out
+  const poured = Array.isArray(data.drinks) ? s.drinks : s.lv.map((n, i) => (n || (s.trips && i < 8) ? (s.stats.cups || 0) / 12 : 0));
+  s.drinks = base.drinks.map((_, i) => Math.max(0, +poured[i] || 0));
+  s.news = +data.news || 0;
   dressForWork(s);
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
   // Left over from older versions
@@ -261,7 +279,7 @@ function lifeMult(have = save.perks) {
   return (
     1.5 ** (have.blend || 0) * (have.tips ? 1.25 : 1) * 1.25 ** (have.fame || 0) * (1 + save.allBeans * 0.1) * townBonus(save.place) *
     (1 + allHearts() * heartShare(have)) * (1 + (save.items.length + save.flat.length) * homeShare(have)) *
-    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes() * bakeryMult()
+    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes() * bakeryMult() * partyMult()
   );
 }
 
@@ -322,8 +340,67 @@ function nextBake() {
   }
   return best;
 }
+// ---- Parties
+const partyCount = () => {
+  let n = 0;
+  for (const i in save.held) n += save.held[i];
+  return n;
+};
+const partyMult = () => 1 + partyCount() * 0.03;
+const partyOn = () => save.party.id >= 0;
+// Three to choose from: friends you've met, whoever has had the fewest first
+function partyOffers() {
+  const done = partyCount();
+  return parties.map((_, i) => i).filter((i) => save.visits[parties[i][0]] && (save.held[i] || 0) < partyMost)
+    .sort((a, b) => (save.held[a] || 0) - (save.held[b] || 0) || ((a * 5 + done * 7) % 12) - ((b * 5 + done * 7) % 12)).slice(0, 3);
+}
+const partyTally = (kind, drink) => (kind === "drink" ? save.drinks[drink] : kind === "treats" ? save.bakery.all : stat(kind));
+const neat = (n) => {
+  const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+  return Math.ceil(n / k) * k;
+};
+// The jobs for the next round, by how fast things go right now. What isn't there yet
+// is left out for something that is.
+function partyPlan(i) {
+  const round = save.held[i] || 0,
+    seconds = partySeconds[round],
+    used = new Set(parties[i][4].map(([kind]) => kind)),
+    open = { perfect: "pour", orders: "order", rushes: "rush", goldens: "golden", treats: "bakery" };
+  return parties[i][4].map(([kind, drink]) => {
+    if (open[kind] && !unlocked(open[kind])) used.add((kind = ["taps", "pets", "cups"].find((k) => !used.has(k))));
+    if (kind === "drink" && !owned(drink)) drink = Math.max(0, save.lv.findLastIndex((n) => n > 0));
+    const need =
+      kind === "cups" ? Math.max(60, cupsPerSecond() * seconds) : kind === "drink" ? Math.max(20, (save.lv[drink] / stations[drink][2]) * seconds)
+      : kind === "treats" ? Math.max(40, bakeRate() * seconds) : partyJobs[kind][1][round];
+    return [kind, partyTally(kind, drink), neat(need), ...(kind === "drink" ? [drink] : [])];
+  });
+}
+const partyDone = ([kind, from, need, drink]) => Math.max(0, Math.min(need, partyTally(kind, drink) - from));
+const partyReady = () => partyOn() && save.party.jobs.every((j) => partyDone(j) >= j[2]);
+function planParty(i) {
+  if (partyOn() || !partyOffers().includes(i)) return false;
+  save.party = { id: i, jobs: partyPlan(i) };
+  return true;
+}
+function holdParty() {
+  if (!partyReady()) return null;
+  const i = save.party.id,
+    round = save.held[i] || 0;
+  save.held[i] = round + 1;
+  save.party = { id: -1, jobs: [] };
+  save.dp += partyStars[round];
+  boost("party", 2, 60);
+  return { i, round, dp: partyStars[round] };
+}
+
+// ---- Signature drinks
+const drinkCups = (lv) => drinkUnit * lv ** 3;
+const drinkLevel = (i) => Math.min(drinkMost, Math.floor(Math.cbrt(save.drinks[i] / drinkUnit) + 1e-9));
+const drinkFame = (i) => (unlocked("drinks") ? 1 + drinkLevel(i) * 0.04 : 1);
+const medalsFor = (lv) => drinkMedals.filter(([n]) => lv >= n).length;
+const drinkMedalCount = () => stations.reduce((n, _, i) => n + medalsFor(drinkLevel(i)), 0);
 const homeyCost = () => 8 + save.homey * 4;
-const drinkBonus = (i, have = save.perks) => 1 + (have["drink" + i] || 0) * 0.5;
+const drinkBonus = (i, have = save.perks) => (1 + (have["drink" + i] || 0) * 0.5) * drinkFame(i);
 // What a machine gains here: the town's favorite, know-how about it, and a find
 const localDrink = (i) => (!oldTown() && townDrink[save.place] === i ? 3 : 1) * added("d" + i);
 const mult = () => shopMult() * lifeMult();
@@ -340,7 +417,7 @@ function perSecond() {
 }
 const cupsPerSecond = () => stations.reduce((n, s, i) => n + save.lv[i] / s[2], 0);
 
-const boostKinds = ["pour", "rush", "kade", "cookies", "record", "friend", "local"];
+const boostKinds = ["pour", "party", "rush", "kade", "cookies", "record", "friend", "local"];
 function boostNow(now = Date.now()) {
   return boostKinds.reduce(
     (m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
@@ -410,6 +487,7 @@ function earn(offline = false) {
     if (!n) return;
     const cups = n * save.lv[i],
       value = cups * cupPrice(i) * extra;
+    save.drinks[i] += cups;
     total += value;
     if (offline) sellCups(cups);
     else {
@@ -458,6 +536,7 @@ function tapBrew(times = 1) {
   save.brew++;
   if (save.brew < tapsPerCup) return { paid, cup: false };
   save.brew = 0;
+  save.drinks[0]++;
   const item = (save.stock["Black Coffee"] ??= { n: 0, v: 0 });
   item.n++;
   item.v += paid * 3;
@@ -494,7 +573,7 @@ function claimOrder() {
 // minutes and none is out of reach. More beans still make a town quicker: prices
 // follow a little behind. It's worked out once, on the way there (save.climb).
 let climbShare = 0.948,
-  headStart = 1.3;
+  headStart = 1.05;
 // A town reached before prices worked like this keeps the ones it had.
 const oldTown = () => save.trips > 0 && !save.climb;
 const oldSteps = () => Math.min(4, save.trips) + Math.max(0, save.trips - 4) * 0.6;
@@ -614,6 +693,8 @@ function measure(name) {
     case "towns": return save.towns.length;
     case "beans": return save.allBeans;
     case "perks": return perkLevels();
+    case "parties": return partyCount();
+    case "drinkMedals": return unlocked("drinks") ? drinkMedalCount() : 0;
     default: return stat(name);
   }
 }

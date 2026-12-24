@@ -1,4 +1,4 @@
-// Five towns. Each has a painted backdrop and a little life of its own.
+// Six towns. Each has a painted backdrop and a little life of its own.
 // paintTown() fills the back layer; paintStand() draws your cart over it.
 const cycle = [["day", 130], ["dusk", 55], ["night", 95]];
 // The first stretch is always a clear day, so there's nothing to squint at.
@@ -194,7 +194,7 @@ function lamp(x, y, tall = 60) {
 
 // Whatever glows is drawn after the night falls over the scene.
 let lights = [];
-const towns = [plaza, harbor, blossomHill, village, moonBase];
+const towns = [plaza, harbor, blossomHill, village, moonBase, cloudNine];
 function paintTown() {
   const night = phase() === "night",
     dusk = phase() === "dusk";
@@ -207,7 +207,7 @@ function paintTown() {
   openSky();
   if (seasonal()) settledGround();
   findGlass();
-  if (save.place < 4) {
+  if (save.place !== 4) {
     if (dusk) r(-W, 0, W * 2, H, "#ff7a3c26");
     if (night) nightfall(c);
   }
@@ -698,6 +698,104 @@ function moonBase(night, dusk) {
   });
 }
 
+// ---- Cloud Nine: a terrace on a floating island, with more of them all around
+function skyIsle(x, y, size, extra) {
+  stamp(["skyisle", size, extra].join(), x, y, [-size - 6, -size * 1.5 - 14, size * 2 + 12, size * 2.6 + 22], (m) => {
+    // Rock underneath, tapering to a few points
+    for (const [a, w, d] of [[0, 0.5, 1.05], [-0.45, 0.34, 0.66], [0.42, 0.36, 0.74]]) m.limb(a * size, 2, size * w, a * size * 0.8, size * d, size * 0.07, "#a98f9e", { floor: size * 1.3 });
+    m.next().ball(0, 0, size, size * 0.24, "#8fce7a").ball(-size * 0.3, -1, size * 0.5, size * 0.16, "#a9e08e", { level: 4 });
+    for (let i = 0; i < size * 0.7; i++) m.dot(-size * 0.8 + ((i * 37) % Math.ceil(size * 1.6)), size * 0.1 + (i % 3), 1, 2 + (i % 3), solid("#79b968"));
+    if (extra === "house") {
+      m.next().slab(-size * 0.5, -size * 0.52, size * 0.56, size * 0.5, "#fff4e2", { corner: 0 }).dot(-size * 0.3, -size * 0.28, 3, 5, solid("#8a5a4a")).dot(-size * 0.44, -size * 0.38, 2, 2, solid("#ffd86a"));
+      m.next();
+      for (let k = 0; k < size * 0.34; k++) m.slab(-size * 0.22 - k - 1, -size * 0.52 - size * 0.34 + k, k * 2 + 2, 1, "#ef8a7a", { corner: 0, round: 0 });
+      m.next().limb(size * 0.42, 0, 1.2, size * 0.42, -size * 0.3, 1, "#7d5648").next();
+      crown(m, size * 0.42, -size * 0.52, size * 0.32, size * 0.28, leafy, 6, 2);
+    } else {
+      m.next().limb(0, 0, 1.3, 0, -size * 0.45, 1, "#7d5648").next();
+      crown(m, 0, -size * 0.72, size * 0.46, size * 0.4, extra === "pink" ? pinkLeaf : leafy, 7, size);
+    }
+  }, { grain: 0.06 });
+}
+function hotAirBalloon(x, y, size, a, b) {
+  stamp(["hotair", size, a].join(), x, y, [-size - 3, -size * 1.2 - 3, size * 2 + 7, size * 2.9 + 6], (m) => {
+    for (const k of [-1, 1]) m.limb(k * size * 0.42, size * 0.8, 0.5, k * size * 0.2, size * 1.3, 0.5, "#8a6a52");
+    m.next();
+    for (let i = -size; i <= size; i++) {
+      const u = i / size, h = Math.sqrt(Math.max(0, 1 - u * u)), stripe = Math.floor((Math.asin(u) / Math.PI + 0.5) * 7);
+      m.slab(i, -h * size * 1.12, 1, h * size * 1.12 + Math.max(0, 1 - Math.abs(u) ** 1.4) * size * 0.98, stripe % 2 ? b : a, { corner: 0, round: 0, level: u < -0.5 ? 3 : u < 0.2 ? 4 : u < 0.7 ? 3 : 2 });
+    }
+    m.next().slab(-size * 0.24, size * 1.3, size * 0.5, size * 0.36, "#b8824e", { corner: 1 }).dot(-size * 0.24, size * 1.3, size * 0.5, 1, solid("#8a5a35"));
+  });
+}
+function cloudNine(night, dusk) {
+  seed = 909;
+  const L = Math.ceil(W / 2),
+    fluff = night ? "#a9a2d8" : dusk ? "#ffd2c4" : "#ffffff",
+    far = night ? "#7a74b4" : dusk ? "#e8a0b4" : "#d8e8f8";
+  skyFill(["#58aeee", "#a6d9f7", "#fdeaf3"], ["#6a5ab8", "#f59ab4", "#ffe2b8"], ["#171a48", "#3a3a86", "#8a74b8"], 150);
+  if (night) {
+    starfield(110, 110);
+    moonDisc(-48, 58, 16);
+  } else glow(-52, 60, 56, dusk ? "#ffe0a0aa" : "#fff6d08c");
+  // A rainbow that never quite leaves
+  if (!night) {
+    c.globalAlpha = dusk ? 0.3 : 0.5;
+    ["#ff8f8f", "#ffc27a", "#fff08a", "#9be39a", "#8fc8ff", "#c4a4f4"].forEach((tone, i) => {
+      const R = 104 - i * 2.6;
+      for (let a = 0.12; a < 3.03; a += 0.011) r(14 + Math.cos(a) * R, 176 - Math.sin(a) * R, 2, 3, tone);
+    });
+    c.globalAlpha = 1;
+  }
+  cloud(50, 42, 4);
+  cloud(-70, 84, 3);
+  skyIsle(66, 98, 11, "pink");
+  skyIsle(-34, 118, 8, "tree");
+  // The sea of clouds, row after row
+  const bank = (y, n, tone, spread2) => { for (let i = 0; i < n; i++) cloudShape(-L + (i + 0.5) * (W / n) + (chance(i, y) - 0.5) * spread2, y + chance(i, y + 1) * 5, 3 + Math.floor(chance(i, y + 2) * 3), i % 4, tone); };
+  bank(142, 5, far, 14);
+  skyIsle(-68, 140, 20, "house");
+  bank(160, 5, between(far, fluff, 0.5), 16);
+  bank(176, 6, fluff, 14);
+  r(-L, 178, W + 1, 12, fluff);
+  // The terrace: pale stone with grass and little flowers along the sides
+  paving(188, "#ddd6e6", { size: 30, worn: 0.3 });
+  r(-L, 186, W + 1, 2, "#a99fbc");
+  for (const side of [-1, 1]) for (let y = 188; y < H; y++) {
+    const w = 9 + (y - 188) * 0.05 + Math.sin(y * 0.21 + side) * 2.6 + Math.sin(y * 0.067) * 3,
+      x = side < 0 ? -L : L - Math.round(w);
+    r(x, y, Math.round(w) + 1, 1, "#8fce7a");
+    r(side < 0 ? x + Math.round(w) : x - 1, y, 1, 1, "#6faa62");
+    for (let i = 0; i < 2; i++) r(x + chance(y, i + side) * w, y, 1, 2, pick(["#a9e08e", "#79b968"]));
+    if (y % 9 === 0) {
+      const fx = x + 2 + chance(y, side + 7) * (w - 4), tone = pick(["#ffffff", "#ffd76a", "#ffb3c6", "#c9b4ff"]);
+      r(fx - 1, y, 3, 1, tone), r(fx, y - 1, 1, 3, tone), r(fx, y, 1, 1, "#e9a52c");
+    }
+  }
+  // Clouds spill over the edge here and there
+  for (const [x, y, n] of [[-L + 2, 232, 2], [L - 1, 276, 2], [-L + 1, 330, 2]]) cloudShape(x, y, n, 1, fluff);
+  // A railing of white posts and rope
+  for (let i = 0; i < 9; i++) {
+    const x = Math.round(-L + 4 + (i * (W - 8)) / 8);
+    if (i) for (let k = 0; k < (W - 8) / 8; k++) r(x - k, 179 + Math.round(Math.sin((k / ((W - 8) / 8)) * Math.PI) * 3), 1, 1, "#c79a6a");
+    stamp("skypost", x, 189, [-3, -16, 7, 18], (m) => m.slab(-1, -12, 3, 12, "#fffaf2", { round: 0.8 }).next().ball(0, -13, 2, 2, "#ffd76a", { gloss: 1 }));
+  }
+  tree(-L + 10, 196, 24, ["#8ab8e8", "#a9d0f6", "#d4e8ff"], "#8a7490");
+  // The captain's balloon, tied down for a coffee
+  hotAirBalloon(L - 16, 128, 21, "#ff8f7a", "#fff2dc");
+  line(L - 16, 164, L - 6, 194, "#8a6a52");
+  // Sky mail
+  stamp("skymail", -L + 15, 250, [-10, -30, 21, 33], (m) => {
+    m.limb(0, 0, 1.4, 0, -14, 1.4, "#8a6a52").next().slab(-7, -24, 14, 11, "#4f7fc0", { corner: 3, gloss: 1 }).dot(-5, -19, 9, 1, solid("#24406a")).next().slab(6, -26, 2, 7, "#ffd76a").slab(7, -26, 4, 3, "#ffd76a");
+    m.next().slab(-4, -22, 7, 5, "#fff8ec", { corner: 0 }).dot(-1, -20, 1, 1, solid("#e4705c"));
+  });
+  if (night || dusk) lights.push(() => {
+    for (let i = 1; i < 8; i++) glow(-L + 4 + (i * (W - 8)) / 8, 176, 8, "#ffd98a90");
+    glow(L - 16, 146, 16, "#ffb86a80");
+    r(-L + 14, 129, 3, 3, "#ffe08a");
+  });
+}
+
 // Things that move between the backdrop and the cart.
 // Showers come round now and then; on a rainy day they last most of it. In
 // winter it snows instead.
@@ -768,6 +866,10 @@ function townLife(s) {
     oval(x, y, 11, 3, "#8d88b8");
     oval(x, y - 1, 9, 1, "#d6d2f0");
     for (let i = -1; i < 2; i++) r(x + i * 6, y + 1, 2, 1, Math.sin(s * 6 + i * 2) > 0 ? "#ffd649" : "#ff7f8f");
+  } else if (save.place === 5) {
+    // Balloons far off, and small birds passing under them
+    for (const [i, a, b, size, y] of [[0, "#7cc8f2", "#fff6e6", 7, 66], [1, "#c5a8f0", "#ffe39a", 5, 92], [2, "#8fd0a4", "#fff6e6", 6, 110]]) hotAirBalloon(snap(((s * (1.6 + i * 0.5) + i * 83) % (W + 40)) - L - 20), snap(y + Math.sin(s * 0.5 + i * 2) * 3), size, a, b);
+    if (!night) for (let i = 0; i < 2; i++) gull(((s * (10 + i * 3) + i * 90) % (W + 60)) - L - 30, 124 + i * 9 + Math.sin(s + i) * 4, s + i);
   }
 }
 function gull(X, Y, s) {
@@ -802,6 +904,14 @@ function weather(s) {
         x = ((i * 67 + Math.sin(s * 0.8 + i) * 12 + s * 4 + W * 4) % W) - L;
       flake(x, y, size, size, "#ffffff");
     }
+  // A feather now and then
+  if (save.place === 5) for (let i = 0; i < 7; i++) {
+    const y = (s * (7 + (i % 3) * 2) + i * 61) % (H * 0.84),
+      x = ((i * 43 + Math.sin(s * 0.7 + i * 2) * 16 + W * 4) % W) - L,
+      lean = Math.sin(s * 0.7 + i * 2) > 0 ? 1 : 0;
+    flake(x, y, 3, 1, "#ffffff");
+    flake(x + (lean ? 2 : -1), y - 1, 2, 1, "#e6edfa");
+  }
   if (raining()) {
     const into = (Date.now() / 1000) % 430 - rainFrom(),
       force = Math.max(0, Math.min(1, into / 5, (430 - rainFrom() - into) / 5));

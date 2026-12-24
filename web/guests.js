@@ -37,7 +37,7 @@ function nextGuest() {
   if (other !== undefined && lastGuest === waiting.at(-1)?.id && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
     busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : [], driving(), browser()),
-    away = (id) => id !== lastGuest && !busy.includes(id) && (id !== 42 || (cindyDue() && Math.random() < 0.2)),
+    away = (id) => id !== lastGuest && !busy.includes(id) && (id !== 42 || (cindyDue() && Math.random() < 0.2)) && (id !== 45 || steveDue()),
     free = pool.filter(away),
     unmet = free.filter((id) => !save.visits[id]);
   // Nobody is ever on screen twice. If all the usual faces are here already, the
@@ -46,6 +46,7 @@ function nextGuest() {
     from = unmet.length && Math.random() < 0.5 ? unmet : locals.length && Math.random() < 0.35 ? locals : free.length ? free : guestPool(true).filter(away).slice(0, 1);
   if (!from.length) return null;
   const id = from[Math.floor(Math.random() * from.length)];
+  if (id === 45) steveNext = Date.now() + 12 * 60e3;
   // Nana always gets there first, so Papa stands on her right.
   return (lastGuest = id === 43 && !busy.includes(6) ? 6 : id);
 }
