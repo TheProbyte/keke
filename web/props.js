@@ -619,6 +619,37 @@ const upgradeModels = {
   cafe3: (m) => m.slab(-14, -8, 29, 8, "#c98350").next().slab(-16, -13, 33, 6, "#d07a48", { gloss: 1 }),
   cafe4: (m) => bottle(bottle(bottle(m, -9, "#e8726a"), 0, "#f0b93a"), 9, "#8fc46a"),
   cafe5: (m) => m.slab(-15, -17, 31, 16, "#d99a3c", { gloss: 1, round: 0.4 }).dot(-9, -12, 19, 2, solid("#fffbe0")).dot(-9, -8, 13, 2, solid("#fffbe0")),
+  decor0: (m) => cookieModel(m),
+  decor1: (m) => (burrito(m, 1, -14, 2), burrito(m, -2, -5, 2)),
+  decor2(m) {
+    m.limb(0, -8, 1.4, 0, -16, 1.2, "#8a6244");
+    for (let i = 0; i < 11; i++) m.ball(Math.sin(i * 2.4) * 8, -18 + Math.cos(i * 2.4) * 5, 4.4, 3.4, ["#4d8550", "#639d58", "#86b963"][i % 3], { tilt: i });
+    m.next().slab(-6, -9, 13, 9, "#cbb08a", { corner: 2, round: 0.9 });
+  },
+  decor3: (m) => m.ball(0, -12, 13, 12, "#1f1c25", { gloss: 1 }).next().ball(0, -12, 4.4, 4, "#e2504a").dot(0, -12, 1, 1, dark),
+  decor4(m) {
+    for (let i = 0; i < 6; i++) m.next().slab(-15 + i * 5, -20, 4, 17, ["#c08a56", "#b07a4a", "#cf9a64"][i % 3], { corner: 0, round: 0.5 });
+  },
+  decor5(m) {
+    for (const k of [-10, 9]) m.limb(k, -3, 1.2, k, 0, 1.1, "#8a5f35");
+    m.next().slab(-11, -25, 23, 20, "#5f7f58", { corner: 5, round: 0.8, gloss: 1 }).next().slab(-15, -15, 7, 12, "#6d8f64", { corner: 3 }).slab(9, -15, 7, 12, "#6d8f64", { corner: 3 }).next().slab(-5, -18, 11, 10, "#e6a24c", { corner: 3, round: 0.8 });
+  },
+  decor6(m) {
+    m.slab(-15, -23, 31, 23, "#f0dcb8", { corner: 1, round: 0.2 }).next().ball(2, -14, 6, 6, "#f0a860").next().ball(-8, -1, 14, 9, "#9db287", { floor: 0 }).next().ball(9, 0, 13, 8, "#6f8f68", { floor: 0 });
+  },
+  decor7(m) {
+    m.limb(0, -27, 0.7, 0, -20, 0.7, inkTone).next().ball(0, -8, 3, 3, "#ffe9a0").next().ball(0, -8, 14, 12, "#d9ae72", { floor: -9 });
+    for (let j = -17; j < -9; j += 2) for (let i = -11; i < 12; i += 3) if (Math.abs(i) < 26 + j) m.dot(i, j, 1, 1, solid("#a97b45"));
+  },
+  decor8(m) {
+    for (const k of [-13, 12]) m.limb(k, -12, 1.2, k + (k < 0 ? -1 : 1), 0, 1.1, "#33383d");
+    m.next().slab(-16, -16, 33, 5, "#b9824e", { corner: 1, gloss: 1 }).next().slab(-10, -21, 6, 5, "#fff6e6", { corner: 1 }).next().slab(4, -22, 6, 6, "#cfe3e4", { corner: 1 }).next().ball(7, -25, 3, 2.6, "#ff9a99");
+  },
+  decor9(m) {
+    const lit = "#ff9fc4";
+    for (const [a, b, X, Y] of [[-9, -14, 7, -14], [-9, -14, -6, -2], [-6, -2, 4, -2], [4, -2, 7, -14], [7, -12, 12, -10], [12, -10, 6, -6]]) m.limb(a, b, 0.9, X, Y, 0.9, lit, { gloss: 1 });
+    for (const k of [-4, 2]) m.limb(k, -18, 0.8, k + 1, -24, 0.8, "#a9f0e4");
+  },
   rank: (m) => iconModels.star(m, "#ffc93c"),
   shop1(m) {
     for (let i = 0; i < 22; i++) m.ball(-14 + (i % 11) * 2.8, -12 + Math.sin(i * 2.2) * 2.4 + (((i % 11) - 5) ** 2) * -0.25, 3, 2.6, leafy[i % 3], { tilt: i });
@@ -633,7 +664,7 @@ function upgradePicture(id) {
   if (id === "kettle") return machinePicture("kettle");
   if (id === "staff") return machinePicture(save.staff ? "destiny" : "helper");
   if (id.startsWith("recipe")) return drinkPicture(+id.slice(6));
-  const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : id,
+  const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : id === "decor" ? "decor" + save.decor : id,
     area = k === "rank" ? [-9, -9, 18, 18] : [-18, -29, 37, 33];
   return picture("up" + k, area, upgradeModels[k]);
 }

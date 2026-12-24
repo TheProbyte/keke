@@ -153,7 +153,7 @@ function takeTreat() {
 
 // One nudge at a time, and never again once you've done it.
 function coachStep() {
-  if (panel || home || menu || pouring || latte) return null;
+  if (panel || home || menu || pouring || latte || fun) return null;
   if (stat("taps") < 8) return ["Tap to brew coffee", null];
   if (!owned(0) && save.cash >= costOf(0)) return ["Buy your first machine", "#next"];
   if (stat("bought") < 4 && nextUp && save.cash >= nextUp.cost) return ["Buy what’s next", "#next"];
@@ -189,7 +189,7 @@ function notice(text, picture = "") {
   if (menu) return;
   notices.push([text, picture]);
   if (notices.length > 2) notices.shift();
-  if (notices.length === 1 && !pouring && !latte && !$("aside").classList.contains("show")) nextNotice();
+  if (notices.length === 1 && !pouring && !latte && !fun && !$("aside").classList.contains("show")) nextNotice();
 }
 // Takes down the message that's up, and keeps it for later if it had only just come.
 let noticeNow = null;

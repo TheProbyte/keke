@@ -39,14 +39,14 @@ const out = vm.runInContext("(" + function (limit) {
       } else {
         const u = cartUpgrades().find((x) => x.id === pick.id);
         u.buy();
-        if (u.id === "open" || u.id === "kettle" || u.id === "staff" || (u.id === "shop" && save.shop % 3 === 0)) say(u.name);
+        if (u.id === "open" || u.id === "kettle" || u.id === "staff" || u.id === "cafe" || u.id === "decor" || (u.id === "shop" && save.shop % 3 === 0)) say(u.name);
       }
       waits.push([t - lastBuy, t]);
       lastBuy = t;
     }
     if (!active) lastBuy = t;
     for (const m of [1, 2, 3, 5, 10, 20, 30, 60, 120, 240]) if (t === m * 60) marks[m] = [perSecond() * 60, save.cash, stat("kinds"), save.life];
-    if (pendingBeans() >= Math.max(6, beanYield() * 1.8)) {
+    if (shopReady() && pendingBeans() >= Math.max(6, beanYield() * 1.8)) {
       say("MOVE with " + pendingBeans() + " beans, fittings " + save.cafe + ", levels " + save.lv);
       moves.push((t - lastMove) / 3600);
       lastMove = t;

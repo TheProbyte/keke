@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.16.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.17.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -17,18 +17,20 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Regulars** grow fond of you with every visit. Tap a guest in line to say hello: it counts as an extra visit, and each heart adds 2% to all sales.
 - **Big orders** sit on a card at the top left with the guest’s face. When the card is full, tap it to get paid.
 - **Coffee Rush** and **golden beans** join later. A golden bean always pays two minutes of sales.
-- **Twelve renovations** grow the plain tent into a festival stand. Finish them to open Origin Coffee, with six more fittings inside.
+- **Twelve renovations** grow the plain tent into a festival stand. Finish them to open Origin Coffee, with six fittings and ten comforts inside: a cookie oven, a burrito grill, a record corner, a reading nook and more. Guests take the cookies and burritos along.
 - **Every day is different**: live music, market day, a visiting puppy, a food critic, a street fair and more, with the seasons dressing the stand.
-- **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. Moving earns Golden Beans for permanent perks.
+- **Five towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village and Moon Base Mocha. The first one can be left once the shop is finished; Travel shows what’s still missing. Moving earns Golden Beans for permanent perks.
 - **Everyone has something to say** when they order, and something else when you tap them. Couples come in together, Meghan sings on live music days, and Eric’s photos collect in an album under Guests.
 - **Keke’s room** fills up with mushrooms, buses, records and plushies. Most of it does something when you tap it, and some evenings Kade sits with her. The page follows your finger when you swipe home and back, and Lulu comes running after you. Tap the record while Kade is home and they get up and dance. Some evenings are movie nights, with popcorn. Tap the lamp or the ceiling lights and everybody falls asleep.
+- **The apartment** comes next, once all 18 pieces are in. It starts with a bare floor and has 21 pieces of its own, and Keke, Kade and Lulu are there together. The old room stays open for visits.
+- **Three mini games**, under Play at home: throw a ball for Lulu, drop the needle on a song, and pull the cookies out of the oven while they’re golden.
 - **Kade** brings flowers every couple of days, and now and then he covers Hunter’s break behind the counter. Sales go up a little. The coffee may not.
 - **Everybody waits in their own way**: Nana jogs on the spot, Meghan hums, Eric lines up a photo. The machines fill, drip, press and stir as they brew, and clouds drift behind the town.
 - **The light changes** through the day: soft mornings, long golden shadows before sunset, and lamps that catch people’s hair at night. A breeze comes through the trees and flags, and after rain the ground mirrors the stand.
 - **Lulu** runs up to the people she loves for a pat, and hides behind the chalkboard from strangers.
 - **The drink of the month** follows the calendar, from cocoa in January to peppermint in December. It has its own cup and pays a bit extra.
 - **Eric’s photos** take turns in the frame at home, until you tap one you like.
-- **30 regulars**, 40 goals, 18 things for Keke’s room, 8 aprons and 4 sweaters for Lulu the dog.
+- **30 regulars**, 40 goals, 18 things for Keke’s room, 21 for the apartment, 8 aprons and 4 sweaters for Lulu the dog.
 
 Origin sells at half speed while the app is closed. Progress is saved on the phone. **Settings → Back up save** gives you a code that restores it anywhere.
 
@@ -50,6 +52,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `economy.js` | Save format, carrying over older saves, and all formulas |
 | `rig.js` | The renderer that shades every character and object from simple parts |
 | `places.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
+| `flat.js`, `games.js` | The apartment and everything in it; the three mini games |
 | `cast.js`, `guests.js` | Keke, Lulu, the regulars and the queue |
 | `ambience.js` | Lit windows, falling leaves, steam and Lulu’s bed |
 | `touch.js`, `cosy.js`, `life.js` | What answers a tap; flowers, Lulu’s runs and lights out; Kade’s shifts, dances, films, monthly drinks and the photo frame |

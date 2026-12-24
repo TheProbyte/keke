@@ -7,7 +7,7 @@ const edgeSide = { c: [0, 1], l: [1, 1], r: [-1, 1] },
   edgeTone = { warm: ["#ffc584", 0.85, 0.4], gold: ["#ffdca0", 0.7, 0.36], moon: ["#b4c2ff", 0.5, 0.22], earth: ["#a8e0ff", 0.55, 0.2] };
 function edgeFor(x) {
   const side = Math.abs(x) < 16 ? "c" : x > 0 ? "l" : "r";
-  if (home) return has(0) && lampOn ? "warm-l" : "";
+  if (home) return lampLit() ? (atFlat() ? "warm-r" : "warm-l") : "";
   if (inside() && !menu) return phase() === "night" ? "warm-c" : "";
   if (save.place === 4) return "earth-l";
   if (phase() === "night") return save.shop >= 4 ? "warm-" + side : "moon-l";
@@ -88,12 +88,12 @@ const hex2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padSt
 // Dust turning over in the light: in the shop's sunbeams, and round her lamp.
 function motes(s) {
   const lamp = home;
-  if (lamp ? !(has(0) && lampOn) : !inside() || phase() !== "day") return;
+  if (lamp ? !lampLit() : !inside() || phase() !== "day") return;
   for (let i = 0; i < (lamp ? 9 : 20); i++) {
     const life = (s * (0.05 + (i % 4) * 0.012) + i * 0.37) % 1,
       sway = Math.sin(s * 0.5 + i * 2.1) * 5,
       y = lamp ? 160 + ((i * 29) % 60) - life * 26 : 208 + ((i * 37) % 118) - life * 22,
-      x = lamp ? -58 + ((i * 23) % 56) - 26 + sway : (i % 2 ? 34 : -78) - (y - 214) * 0.35 + ((i * 13) % 34) + sway;
+      x = lamp ? lampX() * 0.9 + ((i * 23) % 56) - 26 + sway : (i % 2 ? 34 : -78) - (y - 214) * 0.35 + ((i * 13) % 34) + sway;
     c.globalAlpha = Math.sin(life * Math.PI) * (0.45 + 0.4 * Math.sin(s * 1.4 + i * 3));
     if (c.globalAlpha > 0.04) flake(x, y, 1, 1, "#fff6d8");
   }
@@ -226,13 +226,15 @@ function water(s) {
 }
 // Draws what stands here once more, upside down below its feet.
 function mirrored(draw) {
-  if (!wetNow || inside()) return;
+  // The shop has a polished floor, so everybody shows in it a little.
+  const shiny = home ? 0 : inside() ? 0.62 : wetNow;
+  if (!shiny) return;
   for (const [from, to, alpha] of [[0, 16, 0.34], [16, 36, 0.15]]) {
     c.save();
     c.beginPath();
     c.rect(-40, from, 80, to - from);
     c.clip();
-    c.globalAlpha *= alpha * wetNow;
+    c.globalAlpha *= alpha * shiny;
     c.translate(0, 1);
     c.scale(1, -1);
     draw();

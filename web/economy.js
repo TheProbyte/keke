@@ -21,6 +21,8 @@ function fresh() {
     rank: 0,
     open: 0,
     cafe: 0,
+    // How many of the shop's comforts are in
+    decor: 0,
     place: 0,
     towns: [0],
     trips: 0,
@@ -36,6 +38,12 @@ function fresh() {
     order: { n: 0, goal: 25, got: 0 },
     visits: {},
     items: [],
+    // The apartment: moved in or not, and what is in it. See flat.js.
+    moved: 0,
+    flat: [],
+    // Mini games: when the next cookies can go in, and the day of the last fetch prize
+    oven: 0,
+    fetched: 0,
     wear: [0],
     apron: 0,
     coats: [0],
@@ -115,6 +123,7 @@ function revive(text) {
   s.rank = Math.min(5, s.rank);
   s.staff = Math.min(4, s.staff);
   s.cafe = Math.min(fittings.length, s.cafe);
+  s.decor = Math.min(comforts.length, Math.max(0, Math.floor(s.decor)));
   const numbers = (map, ok = () => true) =>
     Object.fromEntries(Object.entries(map).filter(([k, n]) => Number.isFinite(n) && n >= 0 && ok(k)));
   s.stats = numbers(s.stats);
@@ -123,7 +132,9 @@ function revive(text) {
   s.stock = Object.fromEntries(Object.entries(s.stock).filter(([k, x]) => stations.some((m) => m[1] === k) && x?.n > 0 && x.v >= 0));
   for (const [k, list] of [["items", furniture], ["wear", aprons], ["coats", sweaters], ["towns", places], ["claimed", goals], ["recipes", recipes]])
     s[k] = [...new Set(s[k])].filter((i) => list[i]);
+  s.flat = [...new Set(s.flat)].filter((i) => Number.isInteger(i) && i >= 0 && i < flatCount);
   for (const k of ["apron", "coat"]) if (!s[k === "coat" ? "coats" : "wear"].includes(s[k])) s[k] = 0;
+  dressForWork(s);
   for (const k of ["n", "goal", "got"]) if (!Number.isFinite(s.order[k])) s.order = base.order;
   // Left over from older versions
   delete s.people;
@@ -165,13 +176,13 @@ const met = () => Object.keys(save.visits).length;
 function shopMult() {
   return (
     1.1 ** save.shop * (1 + save.staff * 0.5) * (1 + save.rank * 0.25) *
-    (save.open ? 2 : 1) * 1.4 ** save.cafe
+    (save.open ? 2 : 1) * 1.4 ** save.cafe * 1.15 ** save.decor
   );
 }
 function lifeMult() {
   return (
     1.5 ** perk("blend") * (perk("tips") ? 1.25 : 1) * (1 + save.allBeans * 0.1) * places[save.place][2] *
-    (1 + allHearts() * 0.02) * (1 + save.items.length * 0.05) *
+    (1 + allHearts() * 0.02) * (1 + (save.items.length + save.flat.length) * 0.05) *
     (1 + save.claimed.length * 0.02)
   );
 }
@@ -186,7 +197,7 @@ const stationRate = (i) => (save.lv[i] * cupPrice(i)) / stations[i][2];
 const perSecond = () => stations.reduce((n, _, i) => n + (owned(i) ? stationRate(i) : 0), 0);
 const cupsPerSecond = () => stations.reduce((n, s, i) => n + save.lv[i] / s[2], 0);
 
-const boostKinds = ["pour", "rush", "kade"];
+const boostKinds = ["pour", "rush", "kade", "cookies", "record"];
 function boostNow(now = Date.now()) {
   return boostKinds.reduce(
     (m, k) => (save.boosts[k]?.until > now ? m * save.boosts[k].mult : m), 1);
@@ -337,15 +348,26 @@ const easing = () => Math.min(4, save.trips) + Math.max(0, save.trips - 4) * 0.6
 const townScale = () => townStep ** easing();
 const machineScale = () => machineStep ** easing();
 const shopPrice = (n) => n * townScale();
-const beanUnit = () => 1.5e12 * townScale();
+const firstUnit = 4e15,
+  beanUnit = () => (save.trips ? 1.5e12 * townScale() : firstUnit);
 const beanYield = () => 4 + save.trips * 3;
 const beansFor = (run) => Math.floor((run / beanUnit()) ** 0.36 * beanYield());
 const pendingBeans = () => (save.open ? beansFor(save.run) : 0);
 const beanTarget = (n) => beanUnit() * (n / beanYield()) ** (1 / 0.36);
 const townUnlocked = (i) => save.towns.includes(i) || i <= save.trips + 1;
+// The first town is home: nobody leaves it before the shop is finished. What is
+// still missing, for the list in Travel. Later towns can be left at any time.
+const homework = () => [
+  ["Renovations", save.shop, improvements.length],
+  ["Machines", save.lv.filter(Boolean).length, stations.length],
+  ["Baristas", Math.min(2, save.staff), 2],
+  ["Shop fittings", save.cafe, fittings.length],
+  ["Shop comforts", save.decor, comforts.length],
+];
+const shopReady = () => save.trips > 0 || homework().every(([, got, all]) => got >= all);
 function travel(place) {
   const won = pendingBeans();
-  if (!won || !townUnlocked(place)) return 0;
+  if (!won || !townUnlocked(place) || !shopReady()) return 0;
   save.beans += won;
   save.allBeans += won;
   save.trips++;
@@ -353,7 +375,7 @@ function travel(place) {
   save.place = place;
   if (!save.towns.includes(place)) save.towns.push(place);
   const base = fresh();
-  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "stock", "jar", "boosts", "meter", "kettle", "brew"])
+  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "stock", "jar", "boosts", "meter", "kettle", "brew"])
     save[k] = base[k];
   save.shop = Math.min(12, perk("blue") * 3);
   save.lv = base.lv.map((n, i) => (i <= perk("seed") * 1.5 && perk("seed") ? 5 * perk("seed") + 5 : i ? 0 : 1));
@@ -407,7 +429,9 @@ function cartUpgrades() {
       save.stats.opened = 1;
     }, () => perSecond());
   if (save.open && fittings[save.cafe])
-    put("cafe", fittings[save.cafe][0], "Shop fitting " + (save.cafe + 1) + " of 6 · all sales ×1.4", shopPrice(fittings[save.cafe][1]), () => save.cafe++, () => perSecond() * 0.4);
+    put("cafe", fittings[save.cafe][0], "Shop fitting " + (save.cafe + 1) + " of " + fittings.length + " · all sales ×1.4", shopPrice(fittings[save.cafe][1]), () => save.cafe++, () => perSecond() * 0.4);
+  if (save.open && comforts[save.decor])
+    put("decor", comforts[save.decor][0], comforts[save.decor][2] + " · all sales +15%", shopPrice(comforts[save.decor][1]), () => save.decor++, () => perSecond() * 0.15);
   return list.sort((a, b) => a.cost - b.cost);
 }
 // How fast people tap once they settle in, for judging what is worth buying.

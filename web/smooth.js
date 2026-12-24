@@ -18,7 +18,7 @@ function restThisFrame(gap) {
     coarse = true;
     resize();
   }
-  const watching = screenPace < 9.5 && performance.now() - lastTouch > 5000 && !slide && !bits.length && !pouring && !latte;
+  const watching = screenPace < 9.5 && performance.now() - lastTouch > 5000 && !slide && !bits.length && !pouring && !latte && !fun;
   return (skipped = watching && !skipped);
 }
 for (const kind of ["pointerdown", "pointermove"]) addEventListener(kind, () => (lastTouch = performance.now()), { capture: true, passive: true });
@@ -187,6 +187,7 @@ function workAhead(spent) {
     [c, shadeNow] = before;
     return;
   }
+  if (fun) return;
   if (!home && !pouring && !latte && warmCup()) return;
   // Nothing to do: have the other page ready for the next swipe.
   if (!unlocked("home") || panel || performance.now() - lastTouch < 1200) return;

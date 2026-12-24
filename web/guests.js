@@ -45,6 +45,8 @@ function nextGuest() {
   if (!from.length) return null;
   return (lastGuest = from[Math.floor(Math.random() * from.length)]);
 }
+// Something from the kitchen with it, for two guests out of three
+const treatFor = (id) => (!save.decor || !save.open || id === "critic" || (id + save.stats.cups) % 3 === 0 ? "" : save.decor > 1 && (id + Math.floor(save.stats.cups / 3)) % 2 ? "burrito" : "cookie");
 const inRush = () => save.boosts.rush?.until > Date.now();
 // One guest at a time to begin with; a real line only once there's a menu.
 const withPartner = () => waiting.length > 0 && couples[waiting.at(-1).id] !== undefined && !waiting.some((p) => p.id === couples[waiting.at(-1).id]) && ![...leaving].some((p) => p.id === couples[waiting.at(-1).id]);
@@ -107,9 +109,9 @@ function updateGuests(t, dt) {
     const payment = serveOne();
     if (payment) {
       waiting.shift();
-      const served = { ...first, flowers: 0, drink: theirDrink(first.id, payment.drink, first), time: t, from: first.x };
+      const served = { ...first, flowers: 0, treat: treatFor(first.id), drink: theirDrink(first.id, payment.drink, first), time: t, from: first.x };
       leaving.push(served);
-      guestAhead(first.id, { holding: served.drink });
+      guestAhead(first.id, { holding: served.drink, treat: treatFor(first.id) });
       if (first.id === 26) takePhoto(waiting.map((p) => p.id));
       if (first.id === 0 && save.staff && !onShift()) hearts((first.x + 15) / 2, 190, 2);
       welcomeGuest(first.id);
@@ -171,8 +173,8 @@ function queue(t) {
   for (const person of leaving) {
     const age = t - person.time,
       far = Math.min(12, (person.from - person.x) * 0.2);
-    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
-    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, brolly: brollyStage(person) });
+    if (age < 700) guest(person.id, person.x, y, "happy", age / 700, { seconds: guestClock, holding: person.drink, treat: person.treat, brolly: brollyStage(person) });
+    else guest(person.id, person.x, y + far, "walk", person.stride, { seconds: guestClock, holding: person.drink, treat: person.treat, brolly: brollyStage(person) });
   }
   [...waiting].reverse().forEach((person) => {
     const near = person === waiting[0],

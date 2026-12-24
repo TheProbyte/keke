@@ -116,7 +116,7 @@ function paintDance(s) {
   litBy(X, () => stamp(["danceher", save.apron, f].join(), X - 10, Y + 1, [-28, -62, 56, 66], (m) =>
     figure(m, { ...kekeLook(), offDuty: true }, { ...rest, turn: 0.62, eyes: "happy", tip: lean * 0.7 + 0.5, sway: -lean, head: lean < 0 ? 1 : 0, footL: [-4, -drop, 0], footR: [3, -lift, 0], handL: [11, -23], handR: [12, -24] })));
   if (every("danceheart", 1500)) hearts(X, Y - 54, 1);
-  if (every("dancenote", 900)) add("note", furnitureSpot[11][0] + spread(8), furnitureSpot[11][1] - 24, { vx: -7 + spread(6), vy: -13, life: 1.5, color: ["#ffb3c0", "#ffe08a", "#a9dcff"][Math.floor(Math.random() * 3)] });
+  if (every("dancenote", 900)) add("note", (atFlat() ? -67 : furnitureSpot[11][0]) + spread(8), (atFlat() ? 312 : furnitureSpot[11][1]) - 24, { vx: -7 + spread(6), vy: -13, life: 1.5, color: ["#ffb3c0", "#ffe08a", "#a9dcff"][Math.floor(Math.random() * 3)] });
 }
 
 // ---- Movie night, about every other evening. We are where the screen is.
@@ -310,7 +310,7 @@ function photoImage(photo) {
 }
 const frameNudge = { at: -1e9 };
 function paintFrame() {
-  if (!has(17)) return;
+  if (atFlat() || !has(17)) return;
   const photo = framed(),
     img = photo && photoImage(photo);
   if (!img) return;

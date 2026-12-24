@@ -30,7 +30,7 @@ function upgraded(id) {
     return steam(spot[0], spot[1] - spot[2] - 4, 2);
   }
   if (id === "staff") return nudge("hunter"), nudge("destiny"), glint(save.staff > 1 ? destinySpot()[0] : hunterX(), save.staff > 1 ? destinySpot()[1] - 30 : 140);
-  if (["rank", "shop", "cafe", "open"].includes(id)) return [-54, -18, 18, 54].forEach((x) => glint(x, 92, 14));
+  if (["rank", "shop", "cafe", "decor", "open"].includes(id)) return [-54, -18, 18, 54].forEach((x) => glint(x, 92, 14));
   nudge(id === "kettle" ? "drip" : "cups");
   nudge("drip");
   glint(dripX(), 150);
@@ -107,18 +107,25 @@ function touchWorld(x, y) {
   return inside() ? touchShop(x, y, say) : touchStreet(x, y, say);
 }
 function touchShop(x, y, say) {
+  const front = Math.min(H - 6, Math.max(296, Math.round(floorLine) - 5));
+  if (save.decor >= 1 && within(x, y, 47, 104, 25, 27)) return batchLeft() ? (sparks(60, 112, 3), say("click")) : (startFun("cookies"), true);
+  if (save.decor >= 2 && within(x, y, 72, 112, 20, 18)) return steam(80, 114, 3), say("puff");
+  if (save.decor >= 4 && within(x, y, -92, front - 42, 38, 42)) return startFun("needle"), true;
+  if (save.decor >= 9 && within(x, y, -34, front - 34, 68, 34)) return flutter("petal", petalMix, 9, front - 30, 3), say("knock");
+  if (save.decor >= 6 && within(x, y, 50, front - 48, 42, 48)) return say("rustle");
+  if (save.decor >= 10 && within(x, y, -82, 90, 26, 28)) return add("halo", -70, 104, { life: 0.8, size: 26, color: "#ff9fc4" }), say("glow");
   if (y < 64) {
     const near = [-60, -21, 21, 60].find((k) => Math.abs(k - x) < 17);
     if (near === undefined) return;
     add("halo", near, 51, { life: 0.8, size: 34, color: "#ffe29a" });
     return say("glow");
   }
-  if (within(x, y, -42, 70, 85, 23)) return gleam(-42, 70, 85, 23), say("knock");
+  if (within(x, y, -40, 69, 81, 23)) return gleam(-40, 69, 81, 23), say("knock");
   if (within(x, y, -92, barTop - 27, 28, 28) && save.cafe >= 1) return sparks(-77, barTop - 30, 4), say("bell");
-  if (Math.abs(x) > 50 && y < 120 && save.cafe >= 3) return flutter("leaf", leafMix, x, y), say("rustle");
+  if (Math.abs(x) > 68 && y < (x < 0 ? 104 : 80) && save.cafe >= 3) return flutter("leaf", leafMix, x, y), say("rustle");
   if (Math.abs(x) > W / 2 - 24 && y > 168 && y < 216) return flutter("leaf", leafMix, x, y), say("rustle");
   if (within(x, y, pickup - 21, barTop + 10, 43, 16) || within(x, y, register - 21, barTop + 10, 43, 16)) return gleam(x < 0 ? pickup - 21 : register - 21, barTop + 12, 43, 14), say("knock");
-  if (y > 212) return dust(x, y, "#f3dcc0"), say("pat");
+  if (y > 212) return dust(x, y, "#e9e9e2"), say("pat");
 }
 function touchStreet(x, y, say) {
   const half = barHalf(),

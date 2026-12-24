@@ -730,7 +730,7 @@ function brollyTop(m, stage, color, trim) {
   m.next().limb(cx, lean(0) - tall, 0.8, cx, lean(0) - tall - 3, 0.6, "#c3a27e");
 }
 // mode: walk, idle, look, order, happy, sip
-function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, brolly = 0, flowers = 0 } = {}) {
+function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, seconds = 0, brolly = 0, flowers = 0 } = {}) {
   c.save();
   c.translate(snap(x), snap(y));
   const look = lookOf(id),
@@ -796,6 +796,19 @@ function guest(id, x, y, mode, k, { holding = null, way = -1, seconds = 0, broll
       hand = mode === "walk" ? near : "handR";
     const month = monthlyNamed(holding);
     pose.after = (m, p, by) => (month ? monthlySmall(m, p[hand][0], p[hand][1] + by + 1, month) : cupInHand(m, p[hand][0], p[hand][1] + by + 1, color));
+  }
+  // A cookie or a burrito goes in the other hand.
+  if (treat && !brolly && !look.cane) {
+    slot += treat;
+    const hand = mode === "walk" ? (near === "handL" ? "handR" : "handL") : "handL",
+      drinkToo = pose.after;
+    if (mode === "walk") pose[hand] = [way * 2, -12];
+    pose.after = (m, p, by) => {
+      drinkToo?.(m, p, by);
+      const [x, y] = [p[hand][0], p[hand][1] + by - 2];
+      if (treat === "burrito") burrito(m, x, y, 0.9);
+      else m.next().ball(x, y, 3.6, 3.2, "#d99a52", { gloss: 1 }).dot(x - 2, y - 1, 1, 1, solid("#5a3427")).dot(x + 1, y - 2, 1, 1, solid("#5a3427")).dot(x, y + 1, 1, 1, solid("#5a3427"));
+    };
   }
   // Flowers are carried at his side, where they don't hide his face.
   if (flowers) {

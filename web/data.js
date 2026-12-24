@@ -64,6 +64,19 @@ const fittings = [
   ["Signature syrup shelf", 90e12],
   ["Golden Origin sign", 450e12],
 ];
+// Ten things that make the shop a place to stay. Each one shows, and adds 15%.
+const comforts = [
+  ["Cookie oven", 120e9, "Guests take a warm cookie"],
+  ["Burrito grill", 600e9, "Breakfast burritos, all day"],
+  ["Potted trees", 6e12, "Green in every corner"],
+  ["Record corner", 80e12, "It plays while they wait"],
+  ["Oak ceiling", 600e12, "Warm slats over the bar"],
+  ["Reading nook", 2e15, "One good chair and a lamp"],
+  ["Hill mural", 5e15, "Painted right on the counter"],
+  ["Rattan lamps", 8e15, "Softer light, prettier shadows"],
+  ["Long table", 12e15, "Room for everybody"],
+  ["Neon cup", 17e15, "It glows in the window"],
+];
 const canopy = [
   "#fffbee", "#ff927f", "#93cfb4", "#97a8ee", "#e695b9", "#ffce65",
 ];
@@ -114,6 +127,8 @@ const furniture = [
   ["Desk corner", 6, "A speaker, and a clock that’s right"],
   ["The two of you", 1, "In the frame it always hung in"],
 ];
+// How many pieces the apartment holds. They are drawn and priced in flat.js.
+const flatCount = 21;
 // name, cost, apron, apron light, cap, cap light
 const aprons = [
   ["Fern", 0, "#407c68", "#9cd877"],
@@ -255,5 +270,5 @@ const features = [
   ["home", () => save.claimed.length >= 3 || save.items.length > 0, "Home", "Keke’s room", "Swipe sideways to go home and back. Spend Dream Points on things for her room, aprons and sweaters for Lulu. Each piece of furniture adds 5% to all sales."],
   ["rush", () => stat("kinds") >= 4, "bolt", "Coffee Rush", "Tapping and serving fill the rush bar. When it’s full, start a rush: all sales ×3 for 20 seconds."],
   ["golden", () => stat("kinds") >= 5, "bean", "Golden beans", "Every few minutes a golden bean floats by. Tap it for two minutes’ worth of sales."],
-  ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Move to a new town to earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
+  ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Finish the shop here first; Travel shows what’s left. Then move to a new town and earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
 ];

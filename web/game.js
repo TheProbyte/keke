@@ -46,7 +46,7 @@ function resize() {
   pages[!home].seen = "";
   paintLayers(false);
 }
-const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), home && roomKey()].join();
+const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home && roomKey()].join();
 function paintLayers(fade) {
   layers.oldBack = fade ? layers.back : null;
   layers.oldFront = fade ? layers.front : null;
@@ -120,6 +120,7 @@ function paint(t, dt) {
     if (layers.fade === 1) layers.oldBack = layers.oldFront = null;
   }
   c = ctx;
+  if (fun) return paintFun(s, dt);
   shadeNow = "";
   airTime = calm ? 0 : s;
   wetNow = home || inShop ? 0 : wetness();
@@ -211,7 +212,9 @@ function page(quick) {
   layers = pages[home];
   waveAt = arrivedAt = performance.now();
   closePanel();
+  endFun();
   document.body.className = menu ? "menu" : home ? "home" : "play";
+  showVisit();
   const f = $("footer");
   f.replaceChildren();
   $("#brand").hidden = !menu;
@@ -239,6 +242,7 @@ function page(quick) {
     f.firstChild.append(
       button(icon("star") + "Furnish", () => openPanel("Furnish"), "action"),
       button(icon("heart") + "Wardrobe", () => openPanel("Wardrobe"), "action rose"),
+      button(icon("ball") + "Play", () => openPanel("Play"), "action mint"),
     );
   } else dock();
   showUpdate();
@@ -355,7 +359,7 @@ function hudNow() {
   coach();
   const now = Date.now(),
     lift = boostNow(now),
-    left = Math.max(...boostKinds.map((k) => (k !== "kade" && save.boosts[k]?.until) || 0)) - now;
+    left = Math.max(...boostKinds.map((k) => (k !== "kade" && k !== "record" && save.boosts[k]?.until) || 0)) - now;
   // What the machines make on their own, and under it what one tap is worth.
   setText($("#cash small"), owned(0) ? cash(perSecond() * 60 * lift) + "/min" : "");
   setText($("#cash i"), "+" + cash(tapValue()) + " per tap");
@@ -405,7 +409,7 @@ function hudNow() {
   }
   badge("#nav-goals", claimable() + (treatReady() ? 1 : 0));
   badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some((p) => perk(p[0]) < p[3] && perkCost(p) <= save.beans) ? "!" : 0);
-  badge("#nav-home", furniture.some(([, cost], i) => !has(i) && cost <= save.dp) ? "!" : 0);
+  badge("#nav-home", (save.moved ? flatPieces.some(([, cost], i) => !save.flat.includes(i) && cost <= save.dp) : oldRoomDone() || furniture.some(([, cost], i) => !has(i) && cost <= save.dp)) ? "!" : 0);
 }
 function rollCash(dt) {
   const gap = save.cash - shownCash;
@@ -416,6 +420,7 @@ function rollCash(dt) {
 // ---- Input
 let touch = null;
 scene.onpointermove = (e) => {
+  if (fun) return funMove(...toScene(e.clientX, e.clientY));
   if (slide?.held) return dragSlide(e.clientX);
   if (!touch || slide || panel || menu || pouring || latte || !unlocked("home")) return;
   const dx = e.clientX - touch.x,
@@ -427,6 +432,7 @@ scene.onpointermove = (e) => {
   catchSlide(e.clientX);
 };
 scene.onpointerup = (e) => {
+  if (fun) return funUp();
   if (slide?.held) {
     dragSlide(e.clientX);
     release();
@@ -434,6 +440,7 @@ scene.onpointerup = (e) => {
   touch = null;
 };
 scene.onpointercancel = () => {
+  if (fun) fun.pull = null;
   if (slide?.held) release();
   touch = null;
 };
@@ -441,6 +448,7 @@ scene.onpointerdown = (e) => {
   if (menu || (panel && panel !== "Upgrade")) return;
   startAudio();
   if (e.isPrimary !== false && e.pointerId !== undefined) scene.setPointerCapture?.(e.pointerId);
+  if (fun) return funDown(...toScene(e.clientX, e.clientY));
   if (slide) return catchSlide(e.clientX);
   touch = { x: e.clientX, y: e.clientY };
   // At home a tap waits for the finger to lift, in case it turns into a swipe.
@@ -482,7 +490,8 @@ window.onkeydown = (e) => {
 };
 // Android's back button. Returns false when the app should close.
 function goBack() {
-  if (panel) closePanel();
+  if (fun) endFun();
+  else if (panel) closePanel();
   else if (home) goHome(false);
   else if (!menu) {
     menu = true;

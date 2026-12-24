@@ -120,8 +120,9 @@ function restRadio() {
   ourPause = true;
   radio.pause();
 }
-function nextSong() {
-  save.song = (tracks.indexOf(track()) + 1) % tracks.length;
+const nextSong = () => playSong((tracks.indexOf(track()) + 1) % tracks.length);
+function playSong(i) {
+  save.song = i;
   save.music = true;
   yielded = false;
   nextSongAt = 0;

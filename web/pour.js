@@ -31,7 +31,7 @@ function greenZone() {
   return [mid - wide / 2, mid + wide / 2];
 }
 function startPour(id) {
-  if (pouring || panel || menu || home) return;
+  if (pouring || panel || menu || home || fun) return;
   if (spillLeft()) return sfx.no();
   const n = chain();
   // The first cup is always the same. After that the green moves around.
@@ -49,7 +49,7 @@ function startPour(id) {
 // Nothing else may lie over the cup: messages wait until it's gone.
 let hushed = false;
 function quiet() {
-  const now = !!(pouring || latte);
+  const now = !!(pouring || latte || fun);
   if (now === hushed) return;
   hushed = now;
   document.body.classList.toggle("pouring", now);

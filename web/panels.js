@@ -156,7 +156,7 @@ function buyUpgrade(item) {
   item.buy();
   nextUp = null;
   const opening = item.id === "open";
-  if (["shop", "rank", "cafe", "open"].includes(item.id)) paintLayers(!opening);
+  if (["shop", "rank", "cafe", "decor", "open"].includes(item.id)) paintLayers(!opening);
   celebrate(item.name + "!");
   upgraded(item.id);
   if (opening) {
@@ -373,18 +373,25 @@ function shopRow(list, art, name, desc, state, cost, currency, action) {
   return b;
 }
 sheets.Furnish = (list) => {
-  list.append(node("Each piece adds 5% to all sales · you have <b>" + save.dp + "</b> Dream Points", "empty"));
-  furniture.forEach(([name, cost, desc], i) => {
-    const have = has(i);
-    shopRow(list, '<div class="tile big">' + piecePicture(i) + "</div>", name, desc, have ? "Owned" : "", cost, "dp", () => {
+  const shop = (pieces, owned, art) => pieces.forEach(([name, cost, desc], i) => {
+    const have = owned.includes(i);
+    shopRow(list, '<div class="tile big">' + art(i) + "</div>", name, desc, have ? "Owned" : "", cost, "dp", () => {
       if (have || save.dp < cost) return sfx.no();
       save.dp -= cost;
-      save.items.push(i);
+      owned.push(i);
       celebrate(name + "!");
       persist();
       reopen();
     });
   });
+  if (oldRoomDone() && !save.moved) {
+    // Nothing left to buy here, so there's somewhere new to go.
+    list.append(node(icon("Home") + "<div><b>Every last thing is in its place</b><small>Time for a place of their own: Keke, Kade and Lulu, a white wall and a bare floor. This room stays just as it is, and you can always visit.</small></div>", "hero"));
+    list.append(button("Move into the apartment", moveIn, "action"));
+  }
+  list.append(node("Each piece adds 5% to all sales · you have <b>" + save.dp + "</b> Dream Points", "empty"));
+  if (save.moved) shop(flatPieces, save.flat, flatPicture);
+  else shop(furniture, save.items, piecePicture);
 };
 sheets.Wardrobe = (list) => {
   const rack = (items, ownedKey, wornKey, what, art) => {
@@ -411,23 +418,33 @@ sheets.Wardrobe = (list) => {
 
 const postcards = {};
 sheets.Travel = (list) => {
-  const won = pendingBeans(),
+  const won = shopReady() ? pendingBeans() : 0,
     next = save.open ? beanTarget(won + 1) : 0;
   const intro = node(icon("bean") + "<div><b></b><small></small></div>", "hero beans");
-  checks.push(() => {
+  // The first town is only left behind once the shop is finished: what's to go.
+  if (!shopReady()) {
+    const todo = homework(),
+      left = node("", "todo"),
+      seen = JSON.stringify(todo);
+    intro.querySelector("b").textContent = "Finish Origin first";
+    intro.querySelector("small").textContent = "Then the boat to Harbor Pier is yours, with Golden Beans in your pocket";
+    for (const [name, got, all] of todo) left.append(node("<b>" + name + '</b><div class="bar"><i style="width:' + (got / all) * 100 + '%"></i></div><span>' + (got >= all ? "✓" : got + " / " + all) + "</span>", got >= all ? "done" : ""));
+    list.append(intro, left);
+    checks.push(() => JSON.stringify(homework()) !== seen && reopen());
+  } else checks.push(() => {
     const now = pendingBeans();
     setText(intro.querySelector("b"), save.open ? "Moving now earns " + now + " Golden Bean" + (now === 1 ? "" : "s") : "Open Origin Coffee to start travelling");
     setText(intro.querySelector("small"), save.open ? "Next bean at " + cash(next) + " earned here (" + cash(save.run) + " so far)" : "New towns have new scenery, new regulars and Golden Beans");
     if (now !== won) reopen();
   });
-  list.append(intro);
+  if (shopReady()) list.append(intro);
   places.forEach(([name, desc, bonus], i) => {
     const here = save.place === i,
       open = townUnlocked(i);
     const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + bonus + "</small></div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
     if (here && !won) card.append(node("You are here", "tag"));
     else if (open) {
-      const b = button(here ? "Start fresh here" : "Move here", () => askTravel(i));
+      const b = button(here ? "Start fresh here" : shopReady() ? "Move here" : "Finish Origin first", () => askTravel(i));
       b.disabled = !won;
       card.append(b);
     }
@@ -491,34 +508,43 @@ sheets["Pack up?"] = (list) => {
   list.append(button("Move to " + places[destination][0], () => goTravel(destination), "action"));
   list.append(button("Not yet", () => openPanel("Travel")));
 };
-function goTravel(i) {
+// A curtain with a name on it, while everything behind it changes.
+function veil(title, text, change, after) {
   const wipe = $("#wipe");
   if (!wipe.hidden) return;
   closePanel();
-  wipe.innerHTML = '<div>' + wordmark(places[i][0].toUpperCase(), Math.max(2, Math.floor(innerWidth / 130))) + "<small>" + places[i][1] + "</small></div>";
+  wipe.innerHTML = "<div>" + wordmark(title, Math.max(2, Math.floor(innerWidth / 130))) + "<small>" + text + "</small></div>";
   wipe.hidden = false;
   wipe.className = "in";
-  sfx.travel();
   setTimeout(() => {
-    const won = travel(i);
+    change();
+    wipe.className = "out";
+    setTimeout(() => {
+      wipe.hidden = true;
+      after?.();
+    }, 650);
+  }, 1900);
+}
+function goTravel(i) {
+  if (!$("#wipe").hidden || !shopReady()) return;
+  let won = 0;
+  sfx.travel();
+  veil(places[i][0].toUpperCase(), places[i][1], () => {
+    won = travel(i);
     bits = [];
     golden = null;
     openShop();
     paintLayers(false);
     persist();
     hudNow();
-    wipe.className = "out";
-    setTimeout(() => {
-      wipe.hidden = true;
-      if (won) {
-        pop("+" + won + " Golden Beans", 0, 90, "#ffe45e");
-        for (let k = 0; k < Math.min(8, won); k++) add("bean", spread(60), -10 - k * 9, { vy: 30, g: 120, life: 2.6, wait: k * 0.05 });
-        confetti(0, 120, 30, 140);
-        sfx.fanfare();
-        notice("Spend Golden Beans on perks in Travel");
-      }
-    }, 650);
-  }, 1900);
+  }, () => {
+    if (!won) return;
+    pop("+" + won + " Golden Beans", 0, 90, "#ffe45e");
+    for (let k = 0; k < Math.min(8, won); k++) add("bean", spread(60), -10 - k * 9, { vy: 30, g: 120, life: 2.6, wait: k * 0.05 });
+    confetti(0, 120, 30, 140);
+    sfx.fanfare();
+    notice("Spend Golden Beans on perks in Travel");
+  });
 }
 
 sheets["Welcome back"] = (list) => {

@@ -12,7 +12,7 @@ let lampOn = true,
   signal = 0,
   fanFast = 0;
 // Lit or not, whether or not she has the lamp: the fan has lights of its own.
-const roomKey = () => save.items.join("-") + lampOn + lipsOn;
+const roomKey = () => (atFlat() ? "flat" + save.flat.join("-") : save.items.join("-")) + lampOn + lipsOn;
 const ledge = (m, x, y, w) => m.next().slab(x, y, w, 5, wood2, { corner: 0, gloss: 1 }).dot(x + 1, y + 4, w - 2, 1, ramp(wood2)[1]);
 function shroom(m, x, y, size, cap, spots = "#fff4e2", stem = "#f0e2c8") {
   m.next().limb(x, y, size * 0.22, x, y - size * 0.6, size * 0.17, stem).next().ball(x, y - size * 0.6, size * 0.52, size * 0.5, cap, { floor: y - size * 0.52, gloss: 1 });
@@ -174,21 +174,29 @@ const furnitureBox = [[-15, -97, 31, 101], [-55, -49, 111, 52], [-20, -58, 41, 6
 // Where each hangs or stands. The last ones are in front of the others.
 const furnitureSpot = [[-58, 246], [3, couchY + 8], [1, 166], [-38, 175], [-2, 99], [-36, 122], [30, 134], [6, couchY - 37], [3, couchY - 13], [78, 150], [-36, 98], [54, 166], [-61, 121], [-58, 155], [76, couchY + 4], [-82, 176], [-78, couchY + 14], [51, 128]];
 const furnitureOrder = [12, 10, 5, 3, 2, 4, 6, 17, 11, 9, 15, 14, 1, 8, 7, 0, 13, 16];
-const piece = (i, x, y) => stamp("piece" + i, x, y, furnitureBox[i], furnitureModels[i]);
+const oldRoom = { id: "piece", list: () => save.items };
+// Whichever home is on screen: its pieces, where they hang and how they move.
+const nest = () => (atFlat() ? flatHome : oldRoom);
+const got = (i) => nest().list().includes(i);
+// Is there somewhere to sit, and does a lamp burn?
+const seated = () => (atFlat() ? got(0) : has(1));
+const lampLit = () => lampOn && (atFlat() ? got(15) : has(0));
+const lampX = () => (atFlat() ? 77 : -58);
+const piece = (i, x, y) => stamp(nest().id + i, x, y, nest().box[i], nest().models[i]);
 const piecePicture = (i) => picture("piece" + i, furnitureBox[i], furnitureModels[i]);
 // The walls, with everything she has so far, under one lamp.
 function room() {
   roomWalls();
-  furnitureOrder.forEach(hang);
+  nest().order.forEach(hang);
   roomLight();
 }
 // Plaster, carpet and rug take a moment to paint, so they're kept.
 const shell = { key: "", sheet: null, work: null, seed: 24 };
 // One small slice of it. True once it's all there.
 function shellStep() {
-  const key = [W, H, has(1)].join();
+  const key = [W, H, seated(), atFlat()].join();
   if (shell.key !== key) {
-    Object.assign(shell, { key, sheet: document.createElement("canvas"), work: paintShell(), seed: 24 });
+    Object.assign(shell, { key, sheet: document.createElement("canvas"), work: atFlat() ? paintFlat() : paintShell(), seed: 24 });
     shell.sheet.width = W;
     shell.sheet.height = H;
     shell.sheet.getContext("2d").translate(Math.floor(W / 2), 0);
@@ -278,6 +286,8 @@ function* rug(cx, cy) {
   }
 }
 // Shadows fall away from the lamp, so things near it throw them further aside.
+// Things that press into the carpet, and things that hang and throw a shadow
+const heavyThings = [1, 14, 16];
 const hungThings = [2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 15, 17];
 const shadowsOf = new WeakMap();
 function silhouette(img) {
@@ -296,48 +306,51 @@ function silhouette(img) {
   return copy;
 }
 function hangShadow(i) {
-  const [x, y] = furnitureSpot[i];
-  if ([1, 14, 16].includes(i)) {
+  const { spot, box, hung, heavy } = nest(),
+    [x, y] = spot[i];
+  if (heavy.includes(i)) {
     // Heavy things press into the carpet.
-    const w = Math.round(furnitureBox[i][2] * 0.48);
+    const w = Math.round(box[i][2] * 0.48);
     oval(x + 3, y + 1, w + 3, 4, "#2a1c1c38");
     oval(x + 1, y, w, 2, "#2a1c1c60");
   }
-  if (!hungThings.includes(i)) return;
+  if (!hung.includes(i)) return;
   const img = pieceImage(i);
   if (!img) return;
-  const dx = Math.max(-2, Math.min(4, (x + 58) / 26 + 1)),
+  const dx = Math.max(-2, Math.min(4, (x - lampX()) / 26 + 1)),
     dy = Math.max(1, Math.min(3, 2 + (y - 160) / 50));
   for (const [k, alpha] of [[1, 0.2], [1.7, 0.12]]) {
     c.globalAlpha = alpha;
-    c.drawImage(silhouette(img), Math.round(x + Math.floor(furnitureBox[i][0]) + dx * k), Math.round(y + Math.floor(furnitureBox[i][1]) + dy * k));
+    c.drawImage(silhouette(img), Math.round(x + Math.floor(box[i][0]) + dx * k), Math.round(y + Math.floor(box[i][1]) + dy * k));
   }
   c.globalAlpha = 1;
 }
 // Gets one more thing on the wall ready. False when they all are.
 function warmPiece() {
-  const i = furnitureOrder.find((k) => has(k) && !models.has("piece" + k));
+  const { order, hung, id } = nest(),
+    i = order.find((k) => got(k) && !models.has(id + k));
   if (i === undefined) return false;
   const img = pieceImage(i);
-  if (img && hungThings.includes(i)) silhouette(img);
+  if (img && hung.includes(i)) silhouette(img);
   return !!img;
 }
 function pieceImage(i) {
-  if (!models.has("piece" + i)) {
+  if (!models.has(nest().id + i)) {
     const before = c;
     c = nowhere;
     piece(i, 0, 0);
     c = before;
   }
-  return models.get("piece" + i);
+  return models.get(nest().id + i);
 }
 function hang(i) {
-  if (!has(i)) return;
+  if (!got(i)) return;
   hangShadow(i);
-  piece(i, ...furnitureSpot[i]);
+  piece(i, ...nest().spot[i]);
 }
 // Light: dim corners, and a warm pool wherever the lamp hangs.
 function roomLight() {
+  if (atFlat()) return flatLight();
   const L = Math.ceil(W / 2),
     glowing = has(0) && lampOn,
     dark2 = !lampOn,
@@ -374,16 +387,18 @@ const moveTime = 950;
 // How each one moves: pictures swing on their nail, tall things sway from the
 // foot, soft things squash, and heavy things only rattle.
 const moveKind = { 2: ["swing", 4], 3: ["swing", 4], 17: ["swing", 3], 4: ["sway", 2.4], 5: ["sway", 2], 6: ["sway", 2], 11: ["sway", 2.4], 7: ["squash", 0.16], 8: ["squash", 0.12], 9: ["sway", 3], 12: ["sway", 4], 13: ["sway", 3], 14: ["rattle", 1], 15: ["sway", 2], 16: ["rattle", 1] };
+Object.assign(oldRoom, { models: furnitureModels, box: furnitureBox, spot: furnitureSpot, order: furnitureOrder, hung: hungThings, heavy: heavyThings, kind: moveKind });
 function movePiece(i) {
-  if (!moveKind[i]) return;
-  const key = [i, save.items.join(), W, H].join("/");
+  const { order, id, list, kind } = nest();
+  if (!kind[i]) return;
+  const key = [id, i, list().join(), W, H, atFlat() && phase()].join("/");
   Object.assign(roomMove, { i, at: performance.now() });
   if (roomMove.key === key) return;
   roomMove.key = key;
-  const mine = furnitureOrder.indexOf(i),
+  const mine = order.indexOf(i),
     live = [c, shadeNow];
   shadeNow = "";
-  for (const [name, draw] of [["under", () => (roomWalls(), furnitureOrder.slice(0, mine).forEach(hang), hangShadow(i))], ["over", () => furnitureOrder.slice(mine + 1).forEach(hang)]]) {
+  for (const [name, draw] of [["under", () => (roomWalls(), order.slice(0, mine).forEach(hang), hangShadow(i))], ["over", () => order.slice(mine + 1).forEach(hang)]]) {
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -397,19 +412,19 @@ function movePiece(i) {
 function paintMove(now) {
   const k = (now - roomMove.at) / moveTime,
     i = roomMove.i;
-  if (k >= 1 || i < 0 || !has(i)) return;
+  if (k >= 1 || i < 0 || !got(i)) return;
   const left = -Math.floor(W / 2),
-    [x, y] = furnitureSpot[i],
-    [bx, by, w, h] = furnitureBox[i].map((v, n) => (n < 2 ? Math.floor(v) : Math.ceil(v))),
-    [kind, much] = moveKind[i],
+    [x, y] = nest().spot[i],
+    [bx, by, w, h] = nest().box[i].map((v, n) => (n < 2 ? Math.floor(v) : Math.ceil(v))),
+    [kind, much] = nest().kind[i],
     calmDown = (1 - k) ** 1.4,
     beat = Math.sin(k * Math.PI * (kind === "squash" ? 5 : 6)) * calmDown,
     X = Math.round(x) + bx,
     Y = Math.round(y) + by;
   shadeNow = "";
   c.drawImage(roomMove.under, left, 0);
-  if (!models.has("piece" + i)) piece(i, x, y);
-  const img = models.get("piece" + i);
+  if (!models.has(nest().id + i)) piece(i, x, y);
+  const img = models.get(nest().id + i);
   if (kind === "squash") {
     const tall = snap(h * (1 - beat * much)),
       wide = snap(w * (1 + beat * much * 0.18));
@@ -456,7 +471,8 @@ let kadeHome = false,
 function comeHome() {
   homecomings++;
   kadeSays = null;
-  kadeHome = !onShift() && (homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
+  // In their own place he is always there, unless he's covering at the stand.
+  kadeHome = !onShift() && (!!save.moved || homecomings === 1 || !!noteToday() || (homecomings > 2 && Math.random() < 0.5));
   // Late in the evening the lights are out already, once a night.
   const night = lateNow() && dayKey(new Date().getHours() < 6 ? -1 : 0);
   if (night && night !== sleptOn) {
@@ -465,18 +481,18 @@ function comeHome() {
     sleptOn = night;
   } else if (!night) setLights(true);
 }
-const seatY = (sit) => (has(1) ? (sit === 2 ? 231 : 235) : 260);
+const seatY = (sit) => (seated() ? (sit === 2 ? 231 : 235) : 260);
 const kekeSeat = () => (kadeHome ? -11 : 3);
 const kadeSeat = 17;
 const cosyLines = ["Best seat in the house.", "Movie or nap? Or both?", "Lulu took my spot again.", "Juice? I got you the good one.", "I’ll get the lights. In a minute.", "How was the stand today?", "Can we keep the avocado?", "You make the best coffee, you know."];
 let cosyNext = Math.floor(Math.random() * cosyLines.length);
 const pickOne = (list) => list[cosyNext++ % list.length];
 function sitter(id, look, pose, x, blink) {
-  const y = seatY(has(1) ? pose.sit : 2);
-  if (!has(1)) pose.sit = 2;
+  const y = seatY(seated() ? pose.sit : 2);
+  if (!seated()) pose.sit = 2;
   if (blink && pose.eyes === "open") pose.eyes = "shut";
   // Where the cushion gives under them
-  oval(x, has(1) ? 228 : y - 1, 12, has(1) ? 2 : 3, "#1c141c66");
+  oval(x, seated() ? 228 : y - 1, 12, seated() ? 2 : 3, "#1c141c66");
   litBy(x, () => stamp(id + pose.sit, x, y, [-28, -58, 56, 66], (m) => {
     pose.after = (n, p, by) => {
       if (pose.mug) n.next().slab(p.handR[0] - 7, p.handR[1] + by - 6, 7, 7, id[1] === "a" ? "#6f9fc0" : "#e8776a", { corner: 1, gloss: 1 }).dot(p.handR[0] - 6, p.handR[1] + by - 6, 5, 1, solid("#7a4531"));
@@ -489,13 +505,16 @@ function sitter(id, look, pose, x, blink) {
 let waveAt = -1e4;
 function paintRoom(s, dt) {
   const now = performance.now(),
-    lit = has(0) && lampOn,
+    flat = atFlat(),
+    has = (i) => !flat && save.items.includes(i),
+    lit = lampLit(),
     footer = floorLine;
-  shadeNow = lampOn ? "room" : "roomDark";
+  if (flat && !kadeHome && !onShift()) kadeHome = true;
+  shadeNow = homeShade();
   paintMove(now);
   paintFrame();
-  shadeNow = lampOn ? "room" : "roomDark";
-  if (!lampOn) ceilingStars(s);
+  shadeNow = homeShade();
+  if (!lampOn && !flat) ceilingStars(s);
   ceilingFan(dt, now);
   const full = shadeNow;
   shadeNow = "";
@@ -525,8 +544,8 @@ function paintRoom(s, dt) {
     c.restore();
   }
   if (lit) {
-    const [x, y] = furnitureSpot[0];
-    glow(x, y - 78, 30, "#ffe9a866");
+    const [x, y] = flat ? [77, 252] : furnitureSpot[0];
+    if (!flat) glow(x, y - 78, 30, "#ffe9a866");
     for (let i = 0; i < 5; i++) {
       const k = (s * 0.05 + i / 5) % 1;
       c.globalAlpha = Math.sin(k * Math.PI) * 0.7;
@@ -578,7 +597,8 @@ function paintRoom(s, dt) {
   if (running(roomDog(), dt)) dog(chase.x, chase.y, s, lulu.face, "walk", lulu.stride);
   else dog(...roomDog(), s, -1, act === "pet" || (lulu.hop > 0 && !dim) ? "sit" : "nap");
   // The big floor fan, on tall screens.
-  if (footer > 300) {
+  if (flat) flatLife(s);
+  else if (footer > 300) {
     const x = -62, y = Math.min(332, Math.round(footer) - 8);
     stamp("floorfan", x, y, [-26, -56, 53, 60], (m) => {
       m.ball(0, -2, 14, 3, "#33303d", { gloss: 1 }).next().limb(0, -3, 1.6, 0, -14, 1.6, "#33303d").next().ball(0, -32, 22, 21, "#2b2832").next().ball(0, -32, 19.6, 18.6, "#575260");
@@ -631,7 +651,7 @@ function ceilingFan(dt, now) {
     m.dot(-3, 19, 1, 5, solid("#c9b98a")).dot(4, 19, 1, 4, solid("#c9b98a"));
   });
 }
-const roomDog = () => (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
+const roomDog = () => atFlat() ? (seated() ? [44, couchY - 2] : [44, 262]) : (kadeHome && !has(8) ? [44, 262] : has(8) ? [38, 272] : has(1) ? [30, couchY - 1] : [32, 262]);
 // What a tap does. Every piece answers with a hop and its own sound.
 function tapRoom(x, y) {
   const now = performance.now(),
@@ -671,6 +691,7 @@ function tapRoom(x, y) {
     fanFast = now + 4000;
     return sfx.whoosh();
   }
+  if (atFlat()) return tapFlat(x, y);
   const hit = [...furnitureOrder].reverse().find((i) => {
     if (!has(i)) return false;
     const [px, py] = furnitureSpot[i],
