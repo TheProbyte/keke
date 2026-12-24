@@ -208,8 +208,9 @@ function queue(t) {
     const near = person === waiting[0],
       // Whoever moves takes steps, and whoever is held up stands still.
       steps = person.still < 0.12,
+      cheers = !steps && t - person.cheer < 690,
       mode = steps ? "walk" : near ? (person.orderUntil && !person.ordered ? "order" : "idle") : "look";
-    all.push([y + (near ? 0 : 3), () => guest(person.id, person.x, y + (near ? 0 : 3), patting(person) && !steps ? "pat" : mode, steps ? person.stride : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) })]);
+    all.push([y + (near ? 0 : 3), () => guest(person.id, person.x, y + (near ? 0 : 3), patting(person) && !steps ? "pat" : cheers ? "happy" : mode, steps ? person.stride : cheers ? Math.max(0, t - person.cheer) / 700 : guestClock, { seconds: guestClock, flowers: person.flowers, brolly: brollyStage(person) })]);
   });
   all.sort((a, b) => a[0] - b[0]);
   for (floorPass of ["mirror", "body"]) for (const [, draw] of all) draw();
@@ -224,31 +225,65 @@ function queue(t) {
       talkBubble(person.x, y - (person.brolly ? 78 : 62), person.saying.text);
     }
 }
+// A name tag at their feet: that it worked, and how close the next heart is.
+let cardTimer = 0;
+function helloCard(person, more) {
+  document.querySelector("#hi")?.remove();
+  clearTimeout(cardTimer);
+  const { id } = person,
+    known = regulars[id],
+    el = node("");
+  el.id = "hi";
+  el.innerHTML = "<b></b>";
+  el.firstChild.textContent = !known ? (id === "santa" ? "Hi, Santa!" : "Hi, critic!") : more ? "Hi, " + nameOf(id) + "!" : nameOf(id);
+  if (known) {
+    const n = save.visits[id],
+      have = heartsOf(id),
+      from = heartVisits[have - 1] || 0,
+      share = (v) => Math.max(0, Math.min(100, ((v - from) / (heartVisits[have] - from)) * 100)),
+      bar = node(heartVisits.map((_, i) => '<i class="' + (i < have ? "full" : i === have ? "part" : "") + '">♥</i>').join(""), "line"),
+      part = bar.querySelector(".part"),
+      left = heartVisits[have] - n;
+    el.append(bar, node(more ? "<u>✓</u> +" + more + (more > 1 ? " visits" : " visit") + (left > 0 ? " · next ♥ in " + left : "") : "Already said hi" + (left > 0 ? " · next ♥ in " + left : ""), "small"));
+    if (part) {
+      part.style.setProperty("--full", share(n) + "%");
+      if (more && !calm) part.animate([{ "--full": share(n - more) + "%", scale: 1 }, { scale: 1.5, offset: 0.6 }, { "--full": share(n) + "%", scale: 1 }], { duration: 600, delay: 200, easing: "ease-out", fill: "backwards" });
+    }
+  }
+  document.body.append(el);
+  const [x, y] = toClient(person.x, guestY() + 7),
+    half = el.offsetWidth / 2 + 8;
+  el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + "px";
+  // On a short screen it stops short of the buttons.
+  el.style.top = Math.min(y, document.querySelector("footer").getBoundingClientRect().top - el.offsetHeight + 24) + "px";
+  cardTimer = setTimeout(() => el.remove(), 2300);
+}
 // Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {
   const person = waiting.find((p) => Math.abs(p.x - x) < 13);
   if (!person || person.walking || y < guestY() - 56 || y > guestY() + 6) return;
   const now = performance.now();
+  // They light up every time, so you know it was them you tapped.
+  person.cheer = now;
+  ring(person.x, guestY() - 26, "#ffffff", 24);
   if (person.greeted) {
     // They always have something else to say.
-    if (!(person.saying?.until > now + 400) && speakUp(person, now)) sfx.pop();
+    if (!(person.saying?.until > now + 400)) speakUp(person, now);
+    sfx.pop();
+    helloCard(person, 0);
     return true;
   }
   person.greeted = true;
-  lastHello = performance.now();
-  // Hearts or words, never one on top of the other.
-  if (!speakUp(person, performance.now())) hearts(person.x, guestY() - 56, 3);
+  lastHello = now;
+  // Out to both sides, clear of whatever they're saying.
+  speakUp(person, now);
+  if (!calm) for (const k of [-1, 1, -1, 1, 1]) add("heart", person.x + k * 9, guestY() - 30, { vx: k * (16 + Math.random() * 16), vy: -16 - Math.random() * 16, life: 1 + Math.random() * 0.3, wait: Math.random() * 0.12 });
   sfx.pop();
+  buzz(12);
   count("hellos");
   if (giftOpen("date")) takeGift(person.x, guestY() - 40, todayPlan().title);
-  if (!regulars[person.id]) return pop(person.id === "santa" ? "Hi, Santa!" : "Hi, critic!", Math.min(W / 2 - 40, person.x), guestY() - 74, "#ffffff"), true;
-  for (let i = today() === "sunday" ? 2 : 1; i > 0; i--) befriend(person.id);
-  const n = save.visits[person.id],
-    next = heartVisits.find((v) => v > n);
-  // Say what it did: how close this friend is to the next heart.
-  const at = Math.max(-W / 2 + 40, Math.min(W / 2 - 40, person.x));
-  if (person.saying) return pop(next ? "♥ " + n + "/" + next : "Best friends", at + 22, guestY() - 30, "#ffb9c6"), true;
-  pop("Hi " + nameOf(person.id) + "!", at, guestY() - 74, "#ffffff");
-  pop(next ? "Next heart " + n + "/" + next : "Best friends", at, guestY() - 63, "#ffb9c6");
+  const more = today() === "sunday" ? 2 : 1;
+  if (regulars[person.id]) for (let i = more; i > 0; i--) befriend(person.id);
+  helloCard(person, more);
   return true;
 }

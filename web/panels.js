@@ -125,17 +125,22 @@ function buyStation(i, el, n = batch(i)) {
   count("bought", n);
   save.stats.best = Math.max(stat("best"), save.lv[i]);
   save.stats.kinds = Math.max(stat("kinds"), save.lv.filter(Boolean).length);
-  const [x, y] = spotOf(el);
-  sfx.buy(save.lv[i]);
-  buzz(8);
-  bump(el);
-  sparks(x, y, 5);
-  upgraded(i);
+  // While the green button is held, it takes care of the show itself.
+  const held = isBuying();
+  if (!held) {
+    const [x, y] = spotOf(el);
+    sfx.buy(save.lv[i]);
+    buzz(8);
+    bump(el);
+    sparks(x, y, 5);
+    upgraded(i);
+  }
   if (!before) {
     save.dp++;
     celebrate("New: " + stations[i][0]);
     if (panel === "Upgrade") openPanel("Upgrade");
-  } else if (milestoneCount(save.lv[i]) > marks) {
+  } else if (milestoneCount(save.lv[i]) > marks && (!held || performance.now() - lastCheer > 1300)) {
+    if (held) clearCheers();
     pop("Level " + save.lv[i] + "!", 0, 92, "#ffe45e", 2);
     pop(stations[i][1] + " pays ×" + (perk("mile") ? "2.2" : "2"), 0, 112, "#ffffff");
     confetti(0, 120, 12);
@@ -143,6 +148,7 @@ function buyStation(i, el, n = batch(i)) {
     sfx.fanfare();
     buzz([15, 30, 30]);
   }
+  if (held) return;
   nextUp = null;
   hudNow();
   updatePanel();
@@ -174,9 +180,14 @@ function buyUpgrade(item) {
   persist();
   hudNow();
 }
+// One cheer at a time: the last one makes room.
+const clearCheers = () => (bits = bits.filter((b) => b.kind !== "text" || b.y > 125));
 function celebrate(text) {
+  const often = isBuying() && performance.now() - lastCheer < 1300;
+  if (isBuying()) clearCheers();
   pop(text, 0, 92, "#ffe45e", text.length < 17 ? 2 : 1);
-  confetti(0, 130, 18);
+  confetti(0, 130, often ? 6 : 18);
+  if (often) return;
   lastCheer = performance.now();
   sfx.fanfare();
   buzz([15, 30, 15]);

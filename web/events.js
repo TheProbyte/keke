@@ -119,7 +119,7 @@ function finishOrder() {
 function introduce() {
   if (menu || home || panel || pouring || latte || !$("#wipe").hidden) return;
   if (tellNews()) return;
-  if (steady || performance.now() - lastIntro < 45000 || performance.now() - lastCheer < 2200) return;
+  if (steady || buying || performance.now() - lastIntro < 45000 || performance.now() - lastCheer < 2200) return;
   const next = features.find(([id, when]) => !unlocked(id) && when());
   if (!next) return;
   lastIntro = performance.now();

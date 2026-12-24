@@ -316,24 +316,19 @@ function buyInBakery(i, quiet) {
   const fresh_ = i !== "tool" && !save.bakery.lv[i],
     more = bakeryMult();
   if (!(i === "tool" ? buyTool() : buyBake(i))) return sfx.no(), false;
-  sfx.buy(i === "tool" ? 6 : i);
-  buzz(8);
-  if (atBakery()) for (let k = 0; k < 5; k++) add("spark", i === "tool" ? spread(50) : -72 + i * 20.6 + spread(8), 196 + spread(6), { vy: -26, life: 0.6, color: "#ffe9a0" });
+  const held = isBuying();
+  if (!held) sfx.buy(i === "tool" ? 6 : i), buzz(8);
+  if (atBakery() && !held) for (let k = 0; k < 5; k++) add("spark", i === "tool" ? spread(50) : -72 + i * 20.6 + spread(8), 196 + spread(6), { vy: -26, life: 0.6, color: "#ffe9a0" });
   if (fresh_ || i === "tool") celebrate(fresh_ ? bakes[i][0] + "! +2 ★" : bakeTools[save.bakery.tools - 1][0] + "!");
   else if (bakeryMult() > more) pop("All sales +5%", 0, 120, "#ffe45e");
   bakeAt = 0;
   bakeNext = null;
-  hudNow();
+  if (!held) hudNow();
   if (!quiet) persist();
   return !fresh_ && i !== "tool";
 }
 function bakeryDock(f) {
-  const next = repeatable(button('<div class="tile"></div><span><small>Next up</small><b></b><em></em></span><strong></strong>', () => {}, "next"), (held) => {
-    chooseBake();
-    if (bakeNext === null || (held && (bakeNext === "tool" || !save.bakery.lv[bakeNext]))) return false;
-    return buyInBakery(bakeNext, held);
-  });
-  next.id = "bake-next";
+  const next = greenButton("bake-next");
   const all = button(icon("bakery") + "<span>All bakes</span>", () => openPanel("Bakery"), "action rose");
   all.setAttribute("aria-label", "All bakes");
   const row = node("", "actions two");
@@ -355,14 +350,16 @@ function bakeryHud() {
     lv = bakeNext === "tool" ? 0 : save.bakery.lv[bakeNext],
     id = bakeNext + "/" + save.bakery.tools + "/" + lv;
   if (id !== bakeShown) {
+    const same = bakeShown.split("/")[0] === String(bakeNext) && lv > 1;
     bakeShown = id;
-    el.querySelector(".tile").innerHTML = bakePicture(bakeNext) + (lv ? "<em>lv " + (lv + 1) + "</em>" : "");
+    if (same) setText(el.querySelector(".tile em"), "lv " + (lv + 1));
+    else rollNext(el, bakePicture(bakeNext) + (lv ? "<em>lv " + (lv + 1) + "</em>" : ""));
     setText(el.querySelector("b"), nameOfBake(bakeNext));
     setText(el.querySelector("span em"), bakeGives(bakeNext).replace("Something new! ", "").replace("Everything bakes", "Baking").replace("Your taps bake", "Taps"));
     el.setAttribute("aria-label", "Next up: " + nameOfBake(bakeNext));
   }
   setText(el.querySelector("strong"), amountOf(cost));
-  el.disabled = save.bakery.n < cost;
+  el.disabled = save.bakery.n < cost && buying?.id !== "bake-next";
   fill(el, save.bakery.n, cost);
 }
 // Whether the tab next to the stand shows a dot

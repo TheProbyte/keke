@@ -286,6 +286,12 @@ const sfx = {
     pluck(step((n % 10) + 1), 0.32, 0.03);
     pluck(step((n % 10) + 3), 0.26, 0.11);
   },
+  // Holding the green button: quiet notes that climb, then a little chord to finish.
+  spree: (n) => every("spree", 100) && pluck(step(n % 10), 0.13),
+  spreeEnd() {
+    take("coin", 0.55);
+    [0, 2, 4].forEach((k, i) => pluck(step(k + 5), 0.17, i * 0.055));
+  },
   fanfare() {
     play("register", 0.36);
     play("coins", 0.25, { delay: 0.12 });

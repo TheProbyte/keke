@@ -284,8 +284,7 @@ function dock() {
     rush.setAttribute("aria-label", "Coffee Rush");
     f.append(rush);
   }
-  const next = repeatable(button('<div class="tile"></div><span><small>Next up</small><b></b><em></em></span><strong></strong>', () => {}, "next"), (held) => buyNext(held));
-  next.id = "next";
+  const next = greenButton("next");
   const row = node("", "actions" + (unlocked("pour") ? " two" : ""));
   row.append(next);
   if (unlocked("pour")) row.append(pourControl());
@@ -319,11 +318,9 @@ function chooseNext() {
   nextAt = performance.now();
   nextUp = bestBuy();
 }
-function buyNext(held) {
+function buyNext() {
   chooseNext();
-  if (!nextUp) return false;
-  // Holding keeps levelling, but never slides into a big purchase.
-  if (held && (nextUp.station === undefined || !owned(nextUp.station))) return false;
+  if (!nextUp) return;
   if (nextUp.station !== undefined) buyStation(nextUp.station, $("#next"), 1);
   else {
     const item = cartUpgrades().find((u) => u.id === nextUp.id);
@@ -343,7 +340,7 @@ function showNext() {
   const id = nextUp.id + (item ? item.name : owned(i));
   if (id !== nextShown) {
     nextShown = id;
-    el.querySelector(".tile").innerHTML = item ? upgradePicture(item.id) : machinePicture(i) + (owned(i) ? "<em></em>" : "");
+    rollNext(el, item ? upgradePicture(item.id) : machinePicture(i) + (owned(i) ? "<em></em>" : ""));
   }
   const name = item ? item.name : stations[i][0],
     lv = save.lv[i];
@@ -354,7 +351,7 @@ function showNext() {
   setText(el.querySelector("span em"), item ? item.desc.split(" · ").pop().replace(/^.* pays/, "Drink pays").replace(/all sales/i, "Sales").replace(/×\S+ → /, "") : !lv ? "Brews on its own" : nextMilestone(lv) === lv + 1 ? "Pays double" : "+" + cash(levelGain(i) * 60) + "/min");
   setText(el.querySelector("strong"), cash(nextUp.cost));
   el.setAttribute("aria-label", "Next up: " + name);
-  el.disabled = nextUp.cost > save.cash;
+  el.disabled = nextUp.cost > save.cash && buying?.id !== "next";
   fill(el, save.cash, nextUp.cost);
 }
 
@@ -589,6 +586,7 @@ function loop(t) {
   moveBits(dt);
   if (!menu) {
     keepBrewing(dt);
+    keepBuying(dt);
     updateGuests(t, dt);
     updateGolden(performance.now());
     runMoment(performance.now(), dt);

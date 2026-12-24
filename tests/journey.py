@@ -3,6 +3,8 @@ from game import game
 
 with game(360, 740) as g:
     js, tap, tab = g.js, g.tap, g.tab
+    # What a purchase does to sales, read at once: a guest may earn a heart a moment later.
+    bought = lambda name: g.button(name).evaluate("(b)=>{const was=perSecond();b.click();return perSecond()/was}")
     js("save.sky='day';features.forEach(([id])=>id==='travel'||unlockFeature(id))")
     g.play()
     js("nextArrival=Infinity;lastIntro=performance.now()+1e9;save.lv=[60,50,40,30,30,20,12,10,0,0]")
@@ -14,9 +16,8 @@ with game(360, 740) as g:
     for i in range(12):
         js("save.cash=1e15;tab='cart';openPanel('Upgrade')")
         assert not js("cartUpgrades().some(u=>u.id==='open')")
-        rate = js("perSecond()")
-        tap("Buy " + js("improvements[save.shop][0]"))
-        assert js("save.shop") == i + 1 and abs(js("perSecond()") / rate - 1.1) < 1e-6 or i == 11
+        gain = bought("Buy " + js("improvements[save.shop][0]"))
+        assert js("save.shop") == i + 1 and abs(gain - 1.1) < 1e-6 or i == 11
         now = js(cart)
         assert now != look, i
         look = now
@@ -63,9 +64,7 @@ with game(360, 740) as g:
     # Beans buy perks that apply at once.
     tap("Travel")
     tap("Bean upgrades")
-    rate = js("perSecond()")
-    tap("Buy House blend")
-    assert abs(js("perSecond()") / rate - 1.5) < 1e-6 and js("save.beans===11")
+    assert abs(bought("Buy House blend") - 1.5) < 1e-6 and js("save.beans===11")
     tap("Buy Blueprints")
     assert js("save.shop===3 && save.beans===8")
     tap("Close")
