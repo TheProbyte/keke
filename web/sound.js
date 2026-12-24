@@ -43,7 +43,7 @@ function startAudio() {
     airBus.connect(walls);
     unpackSounds();
   }
-  if (audio.state === "suspended") audio.resume();
+  if (audio.state === "suspended" && (save.sound || noSongs)) audio.resume();
   if (!band.timer) band.timer = setInterval(soundTick, 90);
   playRadio();
 }
@@ -131,6 +131,9 @@ function playSong(i) {
   playRadio();
 }
 function soundTick() {
+  // With every sound off, the sound engine sleeps. Music doesn't need it.
+  if (audio && !save.sound && !noSongs && audio.state === "running") audio.suspend();
+  if (audio && save.sound && audio.state === "suspended" && !document.hidden) audio.resume();
   playAir();
   if (noSongs) return playBand();
   playRadio();
@@ -376,14 +379,16 @@ function tapRate(hit = 0) {
 // running while she taps fast.
 const air = {};
 function playAir() {
-  if (roomSize) roomSize.gain.setTargetAtTime(menu ? 0.1 : home ? 0.2 : inside() ? 0.26 : 0.08, audio.currentTime, 0.5);
+  // Only when it changes: every nudge of a knob is work for the sound engine.
+  const size = menu ? 0.1 : home ? 0.2 : inside() ? 0.26 : 0.08;
+  if (roomSize && size !== air.size) roomSize.gain.setTargetAtTime((air.size = size), audio.currentTime, 0.5);
   nature();
   const wet = !menu && !home && !save.open && raining();
   for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", tapSounds[save.tapSound][0] === "drip" && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
     const want = canPlay() ? level : 0;
     if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true, low: name === "pour" ? 1500 : 0 });
     if (!air[name]) continue;
-    air[name].gain.gain.setTargetAtTime(want, audio.currentTime, name === "pour" ? 0.22 : 0.7);
+    if (Math.abs(want - (air[name].level ?? -1)) > (want ? 0.004 : 0)) air[name].gain.gain.setTargetAtTime((air[name].level = want), audio.currentTime, name === "pour" ? 0.22 : 0.7);
     if (want) air[name].quiet = 0;
     else if ((air[name].quiet = (air[name].quiet || 0) + 1) > 40) {
       air[name].source.stop();

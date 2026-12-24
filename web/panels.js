@@ -753,6 +753,11 @@ sheets.Settings = (list) => {
     save.sky = sky;
     paintLayers(true);
   });
+  section("Screen");
+  choice("Motion", [[false, "Saves battery"], [true, "Extra smooth"]], save.smooth, (on) => {
+    save.smooth = on;
+    window.KekeScreen?.fast(on);
+  });
   section("Your game");
   visit("How to play");
   visit("Statistics");

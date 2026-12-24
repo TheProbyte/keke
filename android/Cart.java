@@ -9,6 +9,7 @@ import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -27,22 +28,34 @@ public class Cart extends Activity {
             window.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(window);
         }
-        if (Build.VERSION.SDK_INT >= 23) fastest();
+        pace(false);
         open();
     }
 
-    // Many phones keep apps at 60 frames a second unless one asks for more.
+    // How often the screen refreshes: 60 times a second is smooth and spares the battery.
+    // The fastest a phone can do is there for whoever asks for it in Settings.
     @SuppressWarnings("deprecation")
-    private void fastest() {
+    private void pace(boolean fast) {
         Display screen = getWindowManager().getDefaultDisplay();
-        Display.Mode now = screen.getMode(), best = now;
-        for (Display.Mode mode : screen.getSupportedModes())
-            if (mode.getPhysicalWidth() == now.getPhysicalWidth()
-                    && mode.getPhysicalHeight() == now.getPhysicalHeight()
-                    && mode.getRefreshRate() > best.getRefreshRate()) best = mode;
+        Display.Mode now = screen.getMode(), best = null;
+        for (Display.Mode mode : screen.getSupportedModes()) {
+            if (mode.getPhysicalWidth() != now.getPhysicalWidth()
+                    || mode.getPhysicalHeight() != now.getPhysicalHeight()
+                    || mode.getRefreshRate() < 59f) continue;
+            if (best == null || (fast ? mode.getRefreshRate() > best.getRefreshRate()
+                    : mode.getRefreshRate() < best.getRefreshRate())) best = mode;
+        }
+        if (best == null) return;
         WindowManager.LayoutParams window = getWindow().getAttributes();
+        if (window.preferredDisplayModeId == best.getModeId()) return;
         window.preferredDisplayModeId = best.getModeId();
         getWindow().setAttributes(window);
+    }
+
+    private final class Screen {
+        @JavascriptInterface public void fast(boolean on) {
+            runOnUiThread(() -> pace(on));
+        }
     }
 
     private void open() {
@@ -97,6 +110,7 @@ public class Cart extends Activity {
         game.getSettings().setTextZoom(100);
         game.addJavascriptInterface(new Updates(this, game), "KekeUpdates");
         game.addJavascriptInterface(new Haptics(this), "KekeTouch");
+        game.addJavascriptInterface(new Screen(), "KekeScreen");
         setContentView(game);
         game.loadUrl("file:///android_asset/index.html");
     }

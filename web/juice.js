@@ -189,5 +189,5 @@ function paintFx(t) {
   paintHold();
   paintBits();
   c = ctx;
-  screen.drawImage(fxFrame, slide && !slide.flipped ? Math.round(slide.x * devicePixelRatio) : 0, 0, outputWidth, outputHeight);
+  screen.drawImage(fxFrame, slide && !slide.flipped ? Math.round(slide.x * dense) : 0, 0, outputWidth, outputHeight);
 }

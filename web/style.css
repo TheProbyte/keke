@@ -42,6 +42,18 @@ canvas {
   width: 100%;
   height: 100%;
 }
+#scene,
+#fx {
+  image-rendering: pixelated;
+  transform-origin: 0 0;
+}
+/* Nobody is looking at these: a sheet lies over them, or the phone lies on the table */
+.resting :is(#order, #rush, #coach, #brand, .play) {
+  animation-play-state: paused !important;
+}
+body:has(#shade:not([hidden])) :is(#order, #rush, #coach) {
+  animation-play-state: paused !important;
+}
 #scene {
   touch-action: none;
 }

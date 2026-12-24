@@ -2,26 +2,59 @@
 // sheets you can push away, buttons that answer at once, and drawing that is
 // finished before it's needed.
 
-// ---- Pace. Runs as fast as the screen does. When nobody has touched it for a
-// while, a very fast screen gets every second frame, which is plenty for watching
-// and kind to the battery.
-let lastTouch = -1e9,
-  screenPace = 16,
-  skipped = false,
+// ---- Pace. Drawing is what warms a phone, so it's only done as often as it shows:
+// every frame under a finger, half as many when somebody just watches, fewer still
+// behind a sheet or when the phone has been put down. A touch wakes it at once.
+let lastTouch = performance.now(),
+  screenPace = 16.7,
   slowFor = 0,
-  coarse = false;
-function restThisFrame(gap) {
-  if (gap > 3 && gap < 120) screenPace += (gap - screenPace) * 0.05;
-  // A phone that can't keep up draws at the art's own size instead.
-  slowFor = screenPace > 22 && !document.hidden ? slowFor + 1 : 0;
-  if (slowFor > 200 && !coarse) {
-    coarse = true;
-    resize();
-  }
-  const watching = screenPace < 9.5 && performance.now() - lastTouch > 5000 && !slide && !bits.length && !pouring && !latte && !fun && !steady;
-  return (skipped = watching && !skipped);
+  coarse = false,
+  // The timer of a short rest, and whether the last frame followed right on the one before
+  napping = 0,
+  inStep = false;
+const topPace = () => (save.smooth ? 240 : 60);
+function framesWanted(now = performance.now()) {
+  const still = now - lastTouch;
+  if (slide || grab || pouring || latte || fun || steady || buying || layers.fade < 1) return topPace();
+  // Behind a sheet there's little to see, except what a purchase sets off.
+  if (panel) return bits.length && still < 2500 ? topPace() : 20;
+  if (still < 4000) return topPace();
+  return still < 45000 ? (save.smooth ? 60 : 30) : 20;
 }
-for (const kind of ["pointerdown", "pointermove"]) addEventListener(kind, () => (lastTouch = performance.now()), { capture: true, passive: true });
+function frameAfter(fps) {
+  if (fps > 45) return void requestAnimationFrame(loop);
+  inStep = false;
+  // Between two frames nothing runs at all, so the phone can doze off.
+  napping = setTimeout(() => {
+    napping = 0;
+    requestAnimationFrame(loop);
+  }, 1000 / fps - screenPace * 0.6);
+}
+function wakeUp() {
+  lastTouch = performance.now();
+  if (document.body.classList.contains("resting")) document.body.classList.remove("resting");
+  if (!napping) return;
+  clearTimeout(napping);
+  napping = 0;
+  requestAnimationFrame(loop);
+}
+// True when a fast screen asks for a frame nobody would miss.
+function tooSoon(t, fps) {
+  const gap = t - lastTick;
+  lastTick = t;
+  if (inStep && gap > 3 && gap < 120) {
+    screenPace += (gap - screenPace) * 0.05;
+    // A phone that can't keep up draws at the art's own size instead.
+    slowFor = screenPace > 22 ? slowFor + 1 : 0;
+    if (slowFor > 200 && !coarse) {
+      coarse = true;
+      resize();
+    }
+  }
+  inStep = fps > 45;
+  return t - last < Math.max(3, 1000 / fps - screenPace * 0.6);
+}
+for (const kind of ["pointerdown", "pointermove", "keydown"]) addEventListener(kind, wakeUp, { capture: true, passive: true });
 
 // ---- Buttons go down the moment they're touched, without waiting for the browser
 // to decide whether it's a tap.
@@ -169,13 +202,13 @@ function paintPage(there, t, dt) {
 }
 function draw(t, dt) {
   if (slide) moveSlide(dt);
-  const screen = scene.getContext("2d");
+  const screen = scene.getContext("2d", { alpha: false });
   if (!slide) {
     paintPage(home, t, dt);
     screen.drawImage(frame, 0, 0, outputWidth, outputHeight);
   } else {
     const wide = pageWide(),
-      px = (x) => Math.round(x * devicePixelRatio);
+      px = (x) => Math.round(x * dense);
     for (const [there, x] of [[slide.from, slide.x], [slideTo(), slide.x - slide.way * wide]]) {
       if (Math.abs(x) >= wide) continue;
       paintPage(there, t, dt);

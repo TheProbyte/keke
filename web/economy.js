@@ -100,6 +100,8 @@ function fresh() {
     // How strong a tap feels: 0 off to 3 strong
     buzz: 2,
     tapSound: 1,
+    // Use the fastest the screen can do, at the cost of the battery
+    smooth: false,
     // Which set of tap sounds that number belongs to
     tapSet: 2,
     outdoors: true,
@@ -155,6 +157,7 @@ function revive(text) {
     tools: Math.min(bakeTools.length, Math.max(0, Math.floor(+oven.tools) || 0)), at: +oven.at || 0,
   };
   s.buzz = Math.min(3, Math.max(0, Math.floor(s.buzz)));
+  s.smooth = s.smooth === true;
   s.tapSound = Math.min(5, Math.max(0, Math.floor(s.tapSound)));
   s.kettle = Math.min(kettleNames.length - 1, Math.max(0, Math.floor(s.kettle)));
   s.grip = Math.min(holdSteps.length - 1, Math.max(0, Math.floor(s.grip)));

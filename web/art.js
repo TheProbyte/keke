@@ -5,7 +5,9 @@ const scene = document.querySelector("#scene"),
   frame = document.createElement("canvas"),
   ctx = frame.getContext("2d");
 ctx.live = true;
-let outputWidth, outputHeight;
+let outputWidth, outputHeight,
+  // Canvas pixels per CSS pixel
+  dense = 1;
 // Drawn pixels per game pixel. Baked pictures stay on whole ones; live things may
 // stop in between, which is what makes slow movement smooth.
 let fine = 1;

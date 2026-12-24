@@ -629,8 +629,10 @@ let fanTurn = 0,
 function ceilingFan(dt, now) {
   fanSpeed += ((now < fanFast ? 13 : 1.5) - fanSpeed) * Math.min(1, dt * 1.6);
   fanTurn += fanSpeed * dt;
+  // Five blades alike: a fifth of a turn looks like none, and is painted only once.
   const hub = 30,
-    blades = Array.from({ length: 5 }, (_, i) => fanTurn + (i * tau) / 5).sort((a, b) => Math.sin(a) - Math.sin(b));
+    step = Math.floor((((fanTurn / tau) * 5) % 1) * 48),
+    blades = Array.from({ length: 5 }, (_, i) => ((i + step / 48) * tau) / 5).sort((a, b) => Math.sin(a) - Math.sin(b));
   r(-1, 0, 3, hub - 4, "#4a4038");
   const blade = (a) => {
     const far = Math.sin(a);
@@ -642,9 +644,11 @@ function ceilingFan(dt, now) {
       if (d > 12) r(x, y, 2, 1, far < 0 ? "#816b56" : "#a88b70");
     }
   };
-  blades.filter((a) => Math.sin(a) <= 0).forEach(blade);
+  const back = blades.filter((a) => Math.sin(a) <= 0),
+    front = blades.filter((a) => Math.sin(a) > 0);
+  cached("fanback" + step, 0, 0, [-49, hub - 8, 100, 18], () => back.forEach(blade));
   stamp("fanhub", 0, hub, [-10, -8, 21, 16], (m) => m.slab(-6, -5, 13, 9, "#5a4d42", { corner: 2, gloss: 1, round: 0.9 }));
-  blades.filter((a) => Math.sin(a) > 0).forEach(blade);
+  cached("fanfront" + step, 0, 0, [-49, hub - 8, 100, 18], () => front.forEach(blade));
   // At speed the blades smear into a disc.
   if (fanSpeed > 6) for (let j = -5; j <= 5; j++) {
     const w = Math.round(46 * Math.sqrt(1 - (j / 5.6) ** 2));

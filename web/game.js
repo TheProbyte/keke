@@ -15,24 +15,37 @@ function persist() {
 function resize() {
   H = Math.min(410, Math.max(390, Math.floor((182 * innerHeight) / innerWidth)));
   W = Math.ceil((innerWidth * H) / innerHeight);
-  // Rasterise at device resolution without the browser's fractional CSS filtering.
-  for (const canvas of [scene, fx]) {
-    canvas.width = Math.round(innerWidth * devicePixelRatio);
-    canvas.height = Math.round(innerHeight * devicePixelRatio);
-    canvas.getContext("2d").imageSmoothingEnabled = false;
+  const wide = Math.round(innerWidth * devicePixelRatio),
+    tall = Math.round(innerHeight * devicePixelRatio),
+    zoom = Math.round(tall / H),
+    whole = zoom > 0 && wide / zoom >= 168 && tall / zoom >= 384 && tall / zoom <= 415;
+  if (whole) {
+    W = Math.ceil(wide / zoom);
+    H = Math.ceil(tall / zoom);
   }
-  const zoom = Math.round(scene.height / H);
-  outputWidth = scene.width;
-  outputHeight = scene.height;
-  if (zoom > 0 && scene.width / zoom >= 168 && scene.height / zoom >= 384 && scene.height / zoom <= 415) {
-    W = Math.ceil(scene.width / zoom);
-    H = Math.ceil(scene.height / zoom);
-    outputWidth = W * zoom;
-    outputHeight = H * zoom;
-  }
+  outputWidth = whole ? W * zoom : wide;
+  outputHeight = whole ? H * zoom : tall;
   unit = outputWidth / W / devicePixelRatio;
   // The art keeps its big pixels, but things that move may stop between them.
   fine = coarse ? 1 : zoom > 4 && zoom % 2 === 0 ? zoom / 2 : Math.max(1, Math.min(7, zoom));
+  // Every pixel is a whole number of the phone's own, so its graphics chip can do the
+  // enlarging while it puts the page together. Otherwise it's done here, at full size.
+  const light = whole && zoom % fine === 0;
+  for (const canvas of [scene, fx]) {
+    canvas.width = light ? W * fine : wide;
+    canvas.height = light ? H * fine : tall;
+    // By a transform: a width in CSS pixels gets rounded, and a row of pixels with it.
+    canvas.style.width = light ? canvas.width + "px" : "";
+    canvas.style.height = light ? canvas.height + "px" : "";
+    canvas.style.transform = light ? "scale(" + zoom / fine / devicePixelRatio + ")" : "";
+    canvas.getContext("2d", canvas === scene ? { alpha: false } : undefined).imageSmoothingEnabled = false;
+  }
+  dense = devicePixelRatio;
+  if (light) {
+    dense *= (W * fine) / outputWidth;
+    outputWidth = W * fine;
+    outputHeight = H * fine;
+  }
   for (const canvas of [frame, fxFrame]) {
     canvas.width = W * fine;
     canvas.height = H * fine;
@@ -445,9 +458,14 @@ function hudNow() {
   badge("#nav-travel", pendingBeans() >= Math.max(4, save.allBeans * 0.25) || perks.some(perkReady) || vanBack() ? "!" : 0);
   badge("#nav-home", (save.moved ? flatPieces.some(([, cost], i) => !save.flat.includes(i) && cost <= save.dp) : oldRoomDone() || furniture.some(([, cost], i) => !has(i) && cost <= save.dp)) ? "!" : 0);
 }
+let cashShownAt = 0;
 function rollCash(dt) {
   const gap = save.cash - shownCash;
   shownCash = Math.abs(gap) < Math.max(0.01, save.cash * 0.0005) ? save.cash : shownCash + gap * Math.min(1, dt * 9);
+  // Twenty times a second is as fast as anyone reads.
+  const now = performance.now();
+  if (now - cashShownAt < 48) return;
+  cashShownAt = now;
   setText($("#cash b"), cash(Math.floor(shownCash)));
 }
 
@@ -571,6 +589,7 @@ document.onvisibilitychange = () => {
 };
 // Called by the Android shell as well, in case visibility events go missing.
 function rouse() {
+  wakeUp();
   yielded = false;
   if (audio) startAudio();
   wake();
@@ -583,9 +602,9 @@ let last = 0,
   lastTick = 0,
   lastHud = 0;
 function loop(t) {
-  requestAnimationFrame(loop);
-  if (document.hidden || t - last < 3 || restThisFrame(t - lastTick)) return void (lastTick = t);
-  lastTick = t;
+  const fps = document.hidden ? 60 : framesWanted();
+  frameAfter(fps);
+  if (tooSoon(t, fps) || document.hidden) return;
   const began = performance.now(),
     dt = Math.min(0.1, (t - last) / 1000);
   last = t;
@@ -598,8 +617,11 @@ function loop(t) {
     runMoment(performance.now(), dt);
     rollCash(dt);
   }
-  if (t - lastHud > 100) {
+  const watching = performance.now() - lastTouch;
+  if (t - lastHud > (watching > 12000 ? 240 : 100)) {
     lastHud = t;
+    // The bobbing buttons hold still too, once nobody has touched anything for a while.
+    document.body.classList.toggle("resting", watching > 12000);
     // A frozen app that skipped its sleep call still counts as time away.
     if (Date.now() - save.time > 90000) wake();
     else earn();
@@ -613,7 +635,7 @@ function loop(t) {
     familyPhoto();
     hudNow();
     updatePanel();
-    if (performance.now() - lastSave > 4000) persist();
+    if (performance.now() - lastSave > (watching > 12000 ? 15000 : 5000)) persist();
   }
   draw(t, dt);
   workAhead(performance.now() - began);
@@ -626,4 +648,5 @@ $("#boost").insertAdjacentHTML("afterbegin", icon("bolt"));
 wake();
 page();
 peekForUpdate();
+if (save.smooth) window.KekeScreen?.fast(true);
 requestAnimationFrame(loop);

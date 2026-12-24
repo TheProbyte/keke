@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.28.2 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v2.28.3 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -77,7 +77,7 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `latte.js` | The cup you pour into: board, saucer, coffee, latte art and the jug |
 | `light.js` | Edge light, the hours of the day, wind, rain, puddles and reflections |
 | `hold.js` | The big green button: hold it and it keeps buying, faster and faster |
-| `smooth.js` | Swiping between pages, sheets you can push away, and drawing ahead of time |
+| `smooth.js` | Swiping between pages, sheets you can push away, drawing ahead of time, and how often to draw at all |
 | `talk.js` | What people say, special notes and Eric’s photo album |
 | `juice.js`, `sound.js`, `sounds.js` | Particles and numbers, effects and music, and the recordings they use |
 | `days.js` | Daily themes and seasons |
