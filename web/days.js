@@ -70,10 +70,7 @@ function greetDay() {
 function specialGuest() {
   const here = [...waiting, ...leaving].map((p) => p.id);
   // Kade has something to say today, whatever else is going on.
-  if (noteToday() && save.today.note !== dayKey() && !here.includes(3) && !isNamed(3)) {
-    save.today.note = dayKey();
-    return 3;
-  }
+  if (hasNote(3) && !here.includes(3)) return 3;
   if (giftOpen("critic") && !here.includes("critic")) return "critic";
   if (giftOpen("birthday") && !here.includes(todayPlan().who)) return todayPlan().who;
   return null;

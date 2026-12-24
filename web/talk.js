@@ -71,6 +71,16 @@ function paintStaffTalk(t) {
 // ---- A note for one day of the year. Kade brings it in person.
 const dayNotes = { "12-25": "Merry Christmas my love :) Hope you have the best day!" };
 const noteToday = () => dayNotes[monthDay(new Date())];
+// It counts as delivered once it has really been on screen, so it can't be missed.
+const hasNote = (id) => id === 3 && !!noteToday() && save.today.note !== dayKey() && !isNamed(3);
+function noteSeen(person, dt) {
+  if (panel || person.saying.text !== noteToday()) return;
+  person.shown = (person.shown || 0) + dt;
+  if (person.shown > 2.5 && save.today.note !== dayKey()) {
+    save.today.note = dayKey();
+    persist();
+  }
+}
 
 // ---- Eric's photos. A snapshot is remembered as who, where and when, and drawn
 // again whenever the album is opened.

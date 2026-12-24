@@ -83,12 +83,13 @@ function updateGuests(t, dt) {
     person.walking = person.x > stop;
     if (cafe && !person.ordered) {
       if (person.x === register && !person.orderUntil) {
-        person.orderUntil = t + (inRush() ? 300 : 1200);
-        if (Math.random() < (inRush() ? 0.4 : 0.85)) speakUp(person, t, 0);
+        person.orderUntil = t + (hasNote(person.id) ? 6000 : inRush() ? 300 : 1200);
+        if (hasNote(person.id) || Math.random() < (inRush() ? 0.4 : 0.85)) speakUp(person, t, 0);
       }
     } else if (!i && !person.walking && !person.readyAt) {
-      const chatty = Math.random() < (inRush() ? 0.4 : 0.85) && speakUp(person, t, 0);
-      person.readyAt = t + (inRush() ? 150 : chatty ? 1100 : 550);
+      const note = hasNote(person.id),
+        chatty = (note || Math.random() < (inRush() ? 0.4 : 0.85)) && speakUp(person, t, 0);
+      person.readyAt = t + (note ? 6000 : inRush() ? 150 : chatty ? 1100 : 550);
     }
   });
   const first = waiting[0];
@@ -163,7 +164,10 @@ function queue(t) {
   if (first && !first.walking && !(first.saying?.until > t) && (!inside() || !first.ordered))
     speech(Math.min(W / 2 - 20, first.x + (first.brolly ? 27 : 18)), y - 54, theirDrink(first.id, Object.keys(save.stock)[0] || "Black Coffee"), 1);
   for (const person of [...leaving, ...waiting])
-    if (person.saying?.until > t) talkBubble(person.x, y - (person.brolly ? 78 : 62), person.saying.text);
+    if (person.saying?.until > t) {
+      noteSeen(person, 1 / 60);
+      talkBubble(person.x, y - (person.brolly ? 78 : 62), person.saying.text);
+    }
 }
 // Tap someone in line to say hello. Once per visit, it counts as an extra one.
 function greet(x, y) {

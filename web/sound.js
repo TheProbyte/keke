@@ -89,7 +89,6 @@ function play(name, volume = 1, { rate = 1, delay = 0, at = audio.currentTime + 
   if (length) {
     gain.gain.setValueAtTime(volume, at + length);
     gain.gain.setTargetAtTime(0, at + length, 0.09);
-    source.stop(at + length + 0.6);
   }
   if (low) {
     const soft = audio.createBiquadFilter();
@@ -97,6 +96,7 @@ function play(name, volume = 1, { rate = 1, delay = 0, at = audio.currentTime + 
     source.connect(soft).connect(gain).connect(bus);
   } else source.connect(gain).connect(bus);
   source.start(at);
+  if (length) source.stop(at + length + 0.6);
   return { source, gain };
 }
 // One of several takes, never the same twice running, each a hair different.
@@ -126,27 +126,27 @@ function every(name, gap) {
   return (lastPlayed[name] = now), true;
 }
 const sfx = {
-  click: () => play("click", 0.5) || tone(440, 0.07, 0, "triangle", 0.07),
+  click: () => play("click", 1.2) || tone(440, 0.07, 0, "triangle", 0.07),
   open: () => play("open", 0.45) || sfx.click(),
   close: () => play("close", 0.4) || sfx.click(),
-  latch: () => play("click", 0.7, { rate: 0.8 }) || tone(300, 0.06),
-  pop: () => play("pop", 0.4, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
-  no: () => play("no", 0.5) || tone(196, 0.14, 0, "triangle", 0.09),
+  latch: () => play("click", 1.4, { rate: 0.8 }) || tone(300, 0.06),
+  pop: () => play("pop", 0.7, { rate: 0.92 + Math.random() * 0.2 }) || tone(520, 0.08),
+  no: () => play("no", 0.95) || tone(196, 0.14, 0, "triangle", 0.09),
   // A press you can feel, with a note on top that climbs as she keeps going.
   tap(combo) {
-    take("tap", 0.62) || tone(300, 0.05);
-    if (combo > 1) pluck(step(Math.min(14, Math.floor(combo / 3))), Math.min(0.26, 0.1 + combo * 0.006));
+    take("tap", 1) || tone(300, 0.05);
+    if (combo > 1) pluck(step(Math.min(14, Math.floor(combo / 3))), Math.min(0.34, 0.14 + combo * 0.007));
   },
   cup() {
     take("cup", 0.6);
     pluck(step(5), 0.24, 0.03);
     pluck(step(7), 0.24, 0.1);
   },
-  sale: () => every("sale", 420) && take("cup", 0.2, { rate: 1.12 }),
-  coin: (n = 0) => take("coin", 0.42, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
+  sale: () => every("sale", 420) && take("cup", 0.3, { rate: 1.12 }),
+  coin: (n = 0) => take("coin", 1, { rate: 1.02 ** Math.min(n, 14) }) || tone(1047, 0.1, 0, "sine", 0.03),
   buy(n = 0) {
     play("buy", 0.65);
-    take("coin", 0.3, { delay: 0.05 });
+    take("coin", 0.7, { delay: 0.05 });
     pluck(step((n % 10) + 1), 0.32, 0.03);
     pluck(step((n % 10) + 3), 0.26, 0.11);
   },
@@ -170,10 +170,10 @@ const sfx = {
     run([0, 1, 2, 3, 4, 5, 7, 10], 0.06, 0.32);
   },
   shiny() {
-    play("chime", 0.5, { rate: 1.12 });
+    play("chime", 0.34, { rate: 1.12 });
     run([7, 9, 12, 14], 0.09, 0.3);
   },
-  chime: () => play("chime", 0.5) || tone(900, 0.5),
+  chime: () => play("chime", 0.36) || tone(900, 0.5),
   whoosh: () => play("whoosh", 0.5) || tone(200, 0.2),
   shutter: () => play("shutter", 0.55) || tone(900, 0.05),
   register: () => play("register", 0.5),
@@ -182,7 +182,7 @@ const sfx = {
   sip: () => every("sip", 5000) && play("sip", 0.22),
   purr() {
     if (every("meow", 2600) && Math.random() < 0.6) play("meow", 0.4, { rate: 0.96 + Math.random() * 0.14 });
-    if (every("purr", 1400)) play("purr", 0.9, { length: 1.5 }) || tone(66, 0.4, 0, "sawtooth", 0.12);
+    if (every("purr", 1400)) play("purr", 0.6, { length: 1.5 }) || tone(66, 0.4, 0, "sawtooth", 0.12);
   },
   travel() {
     play("whoosh", 0.55);
@@ -199,7 +199,7 @@ function startPourSound() {
   const at = audio.currentTime,
     p = play("pour", 0.0001, { loop: true });
   if (!p) return;
-  p.gain.gain.setTargetAtTime(0.75, at, 0.05);
+  p.gain.gain.setTargetAtTime(0.36, at, 0.05);
   p.source.playbackRate.setValueAtTime(0.86, at);
   p.source.playbackRate.linearRampToValueAtTime(1.45, at + 2.2);
   pourSound = () => {
@@ -216,7 +216,7 @@ function stopPourSound() {
 const air = {};
 function playAir() {
   const wet = !menu && !home && !save.open && raining();
-  for (const [name, level] of [["rain", wet ? 0.3 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0]]) {
+  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0]]) {
     const want = canPlay() ? level : 0;
     if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true });
     if (!air[name]) continue;
@@ -246,7 +246,7 @@ function playBand() {
   if (!audio || audio.state !== "running") return;
   playAir();
   const on = save.music && !document.hidden;
-  musicBus.gain.setTargetAtTime(on ? 1 : 0, audio.currentTime, 0.4);
+  musicBus.gain.setTargetAtTime(on ? 0.5 : 0, audio.currentTime, 0.4);
   if (!on) {
     band.next = 0;
     return;

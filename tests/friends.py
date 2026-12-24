@@ -37,10 +37,15 @@ with game(init=CLOCK, plain_day=False) as g:
     assert js("today()==='music' && !guestPool(true).includes(0)")
 
     # Christmas: Kade comes by with a note, once, and the day's sheet keeps it.
-    js("go(12,25);openShop();save.today={day:dayKey(),done:0};window.first=nextGuest()")
-    assert js("first") == 3 and js("specialGuest()") != 3
+    js("go(12,25);openShop();save.today={day:dayKey(),done:0};window.first=[nextGuest(),specialGuest()]")
+    assert js("first") == [3, 3]
     js("window.kade={id:3};speakUp(kade,0,0)")
     assert js("kade.saying.text") == "Merry Christmas my love :) Hope you have the best day!"
+    # It counts once it has been on screen a while, and never behind a menu.
+    js("panel='x';for(let i=0;i<300;i++)noteSeen(kade,1/60);panel=''")
+    assert js("hasNote(3)")
+    js("for(let i=0;i<200;i++)noteSeen(kade,1/60)")
+    assert not js("hasNote(3)") and js("specialGuest()") != 3
     js("openPanel('Today')")
     assert "Merry Christmas my love :)" in tab.inner_text("article")
     js("closePanel();go(12,26)")
@@ -72,4 +77,12 @@ with game(init=CLOCK, plain_day=False) as g:
     js("tapRoom(...roomCat().map((v,i)=>v-i*8))")
     assert js("stat('pets')") == pets + 1
     js("for(let i=0;i<40;i++)paint(performance.now()+i*1000,.016)")
-    print("Lines, couples, the note, photos, the counter and her room passed")
+    # Every recording unpacks, every effect plays, and muting silences them.
+    js("home=false;page()")
+    tab.mouse.click(200, 500)
+    tab.wait_for_function("audio.state==='running' && Object.keys(sounds).length===Object.keys(clips).length")
+    js("save.sound=true;startAudio();Object.values(sfx).forEach(f=>f(3));startPourSound();stopPourSound()")
+    js("for(const id of songs.keys()){save.place=id;for(let i=0;i<160;i++)playStep(songs[id],i,audio.currentTime+1+i*.01,.1,i%3===0)}save.place=0")
+    js("save.sound=false;window.quiet=play;Object.keys(lastPlayed).forEach(k=>delete lastPlayed[k]);window.made=0;const real=audio.createBufferSource.bind(audio);audio.createBufferSource=()=>{made++;return real()};clearInterval(band.timer);Object.values(sfx).forEach(f=>f(3))")
+    assert js("made") == 0
+    print("Lines, couples, the note, photos, the counter, her room and sounds passed")
