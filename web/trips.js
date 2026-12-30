@@ -84,7 +84,29 @@ const findArt = [
   (m) => m.slab(-6, -10, 12, 4, "#d9a24e", { corner: 1, gloss: 1 }).next().slab(-8, -6, 16, 16, "#ffe9a0", { corner: 3, gloss: 1 }).next().ball(0, 2, 4.4, 4.4, "#ffc42e", { gloss: 1 }).dot(-1, -4, 1, 2, solid("#ffb01e")).dot(-1, 7, 1, 2, solid("#ffb01e")).dot(-6, 2, 1, 1, solid("#ffb01e")).dot(5, 2, 1, 1, solid("#ffb01e")),
   (m) => m.limb(-7, 5, 3, 0, -5, 5, "#6a5ad0", { gloss: 1 }).limb(1, -6, 4.4, 9, -2, 2, "#6a5ad0").next().slab(-11, 4, 20, 5, "#f0ecff", { corner: 2 }).next().ball(11, 0, 2.6, 2.6, "#fff6d8", { gloss: 1 }).dot(-3, -3, 1, 1, solid("#ffe45e")).dot(3, -6, 1, 1, solid("#ffe45e")).dot(-5, 1, 1, 1, solid("#ffe45e")),
   (m) => m.slab(-6, -8, 12, 15, "#fffaf0", { corner: 2, gloss: 1 }).next().slab(-7, -10, 14, 3, "#8a5a3c", { corner: 1 }).next().slab(-6, -3, 12, 6, "#c98f58", { round: 0.6 }).dot(-2, -2, 2, 2, solid("#ff6277")).dot(1, -2, 2, 2, solid("#ff6277")).dot(-1, 0, 3, 1, solid("#ff6277")).dot(0, 1, 1, 1, solid("#ff6277")).next().slab(-9, 7, 18, 3, "#f2bd3a", { corner: 1, gloss: 1 }),
-];const findPicture = (i, known = true) => picture("find" + i + known, [-15, -13, 30, 26], (m) => {
+  // Past Cloud Nine
+  (m) => m.limb(-3, -9, 3.6, -3, 2, 3.6, "#ff6fa0").limb(-3, 4, 3.8, 5, 6, 3.4, "#ff6fa0").dot(-7, -10, 8, 3, solid("#ffffff")).dot(-3, 9, 2, 1, solid("#ffffff")).dot(1, 9, 2, 1, solid("#ffffff")).dot(5, 9, 2, 1, solid("#ffffff")),
+  (m) => m.ball(0, 0, 8, 8, "#35c2b4", { gloss: 1 }).dot(-6, 1, 5, 2, solid("#ffc22e")).dot(-1, 3, 5, 2, solid("#ff6fa0")).dot(3, 0, 4, 2, solid("#ffc22e")),
+  (m) => m.slab(-8, -8, 17, 16, "#4aa8f0", { corner: 1, round: 0.3 }).dot(-8, -8, 17, 4, solid("#8fd0ff")).dot(-4, 0, 2, 2, solid("#2f80c4")).dot(3, 3, 2, 1, solid("#2f80c4")).dot(1, -2, 1, 1, solid("#2f80c4")),
+  (m) => m.limb(-7, 7, 2.4, 7, -7, 2.4, "#8dff7a", { gloss: 1 }).next().ball(8, -8, 2.6, 2.6, "#4a4468").dot(-8, 2, 1, 1, solid("#e4ffd8")).dot(-2, -5, 1, 1, solid("#e4ffd8")).dot(6, 2, 1, 1, solid("#e4ffd8")),
+  (m) => { for (let a = 0; a < 6.3; a += 0.4) m.limb(Math.cos(a) * 9, Math.sin(a) * 6, 1.8, Math.cos(a + 0.4) * 9, Math.sin(a + 0.4) * 6, 1.8, "#f2bd3a", { gloss: 1 }); m.next().slab(-4, 3, 9, 6, "#ffe08a", { corner: 1, gloss: 1 }).dot(-2, 5, 5, 1, solid("#b0781c")); },
+  (m) => m.ball(0, 2, 9, 6, "#c4583a", { gloss: 0.5, tilt: 0.2 }).next().ball(-3, 0, 3, 1.8, "#e08a62").dot(3, 4, 2, 1, solid("#8f3a28")).dot(5, 1, 1, 1, solid("#8f3a28")),
+  (m) => m.slab(-8, -8, 16, 17, "#cfd6e4", { corner: 1, gloss: 1 }).dot(-8, -6, 16, 1, solid("#8f9ab0")).dot(-8, 6, 16, 1, solid("#8f9ab0")).next().slab(-4, -2, 7, 6, "#a8683f", { corner: 1 }).dot(-4, -2, 7, 1, solid("#fff4e2")).dot(3, -1, 2, 1, solid("#a8683f")).dot(4, 0, 1, 2, solid("#a8683f")),
+  (m) => { m.ball(0, 0, 9, 9, "#5a5668").next().ball(0, 0, 6.4, 6.4, "#cfd6e4", { gloss: 1 }).next().ball(0, 0, 2, 2, "#5a5668"); for (let a = 0; a < 6.2; a += 0.785) m.dot(Math.round(Math.cos(a) * 9) - 1, Math.round(Math.sin(a) * 9) - 1, 2, 2, solid("#3a3648")); },
+  (m) => m.ball(-3, 9, 5, 2, "#c4583a").next().limb(-4, 8, 1, -4, -10, 1, "#f4ece4").next().slab(-3, -10, 13, 9, "#35a8a0", { corner: 0, round: 0.5 }).dot(1, -7, 4, 3, solid("#ffffff")).dot(5, -7, 1, 2, solid("#ffffff")),
+  (m) => m.limb(-5, 9, 1.4, 1, -3, 1.2, "#7fc85a").limb(1, -3, 1.2, 4, -5, 1.1, "#7fc85a").next().ball(5, -7, 4, 4, "#ffe06a", { gloss: 1 }).dot(-9, -3, 3, 1, solid("#c8f4a8")).dot(-8, -7, 2, 1, solid("#c8f4a8")),
+  (m) => { for (let i = 0; i < 14; i++) m.slab(-10 + i * 0.75, -7 + i, 20 - i * 1.5, 1, "#e4506a", { corner: 0, round: 0.2 }); m.dot(-8, -5, 17, 1, solid("#fff4f0")); for (const [x, y] of [[-4, -2], [2, -2], [-1, 1], [-3, -1], [4, -1]]) m.dot(x, y, 2, 1, solid("#fff4f0")); m.next().ball(-10, -6, 2, 1.6, "#e4506a").ball(10, -6, 2, 1.6, "#e4506a"); },
+  (m) => { for (let i = 0; i < 6; i++) m.slab(-4 - i, -7 + i, 9 + i * 2, 1, "#ff9fd0", { corner: 0, gloss: 1 }); for (let i = 0; i < 9; i++) m.slab(-9 + i, -1 + i, 19 - i * 2, 1, "#ff6fb4", { corner: 0 }); m.dot(-4, -6, 3, 3, glint).dot(-9, -1, 19, 1, solid("#ffe0f0")).dot(0, 1, 1, 6, solid("#ffc0e0")); },
+  (m) => { for (const [a, b, X, Y] of [[-5, 9, -7, 1], [-7, 1, -5, -6], [-5, -6, 0, -8], [0, -8, 5, -6], [5, -6, 7, 1], [7, 1, 5, 9]]) m.limb(a, b, 2.3, X, Y, 2.3, "#c9ced8", { gloss: 1 }); for (const [x, y] of [[-7, 4], [-6, -2], [0, -8], [6, -2], [7, 4]]) m.dot(x, y, 1, 1, solid("#5a5668")); },
+  (m) => { m.ball(0, 0, 11, 7.6, "#f2bd3a", { gloss: 1 }).next().ball(0, 0, 8, 5, "#d99a2c").next(); iconModels.star(m, "#fff0b0"); m.parts.slice(-5).forEach((p) => { for (const k of ["x", "y", "X", "Y", "a", "b"]) p[k] *= 0.45; }); },
+  (m) => { m.dot(0, -12, 1, 4, solid("#8a7a98")).next().ball(0, 0, 9, 9, "#d8b8ec", { gloss: 1 }); for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) { const x = -7 + i * 3 - (j % 2), y = -7 + j * 3; if (Math.hypot(x, y) < 8) m.dot(x, y, 2, 2, solid(["#ffffff", "#ffb0dc", "#c9e4fa", "#fff0b0"][(i * 3 + j * 5) % 4])); } },
+  (m) => m.ball(0, 5, 11, 4, "#8a5a7a").next().ball(-4, 1, 7, 5, "#c98ab0", { gloss: 0.6 }).next().ball(-8, -1, 4, 3, "#fff2f0").next().dot(7, 1, 4, 4, solid("#fff2f0")).dot(5, 3, 2, 1, dark).dot(9, 5, 1, 2, dark),
+  (m) => { m.ball(0, 0, 7, 6, "#ffc22e", { gloss: 1 }).next(); for (let i = 0; i < 6; i++) { const a = i * 1.047; m.ball(Math.cos(a) * 7, Math.sin(a) * 6, 2.4, 2.4, "#ff8a4a"); } m.dot(-3, -2, 1, 2, dark).dot(2, -2, 1, 2, dark).dot(-2, 2, 4, 1, dark); },
+  (m) => m.limb(-6, 3, 2.4, 6, -3, 2.4, "#fff4de", { gloss: 1 }).ball(-9, 2, 3, 2.8, "#fff4de").ball(-6, 6, 3, 2.8, "#fff4de").ball(9, -2, 3, 2.8, "#fff4de").ball(6, -6, 3, 2.8, "#fff4de"),
+  (m) => { m.limb(-3, 1, 2, -5, 10, 1.6, "#4a6fc0").limb(3, 1, 2, 5, 10, 1.6, "#e4506a").next(); for (let i = 0; i < 9; i++) m.ball(Math.cos(i * 0.7) * 6, -3 + Math.sin(i * 0.7) * 6, 2.6, 2.6, "#4a6fc0"); m.next().ball(0, -3, 5, 5, "#f2bd3a", { gloss: 1 }).dot(-1, -6, 2, 6, solid("#8a5a1c")); },
+  (m) => { m.ball(-6, 0, 5.4, 5.4, "#f2bd3a", { gloss: 1 }).next().ball(-6, 0, 2, 2, "#8a5a1c").next().limb(-1, 0, 1.6, 10, 0, 1.6, "#f2bd3a", { gloss: 1 }).dot(6, 1, 2, 4, solid("#d99a2c")).dot(9, 1, 2, 5, solid("#d99a2c")).next().ball(-9, -6, 1.8, 2.6, "#f2bd3a").ball(-3, -6, 1.8, 2.6, "#f2bd3a"); },
+];
+const findPicture = (i, known = true) => picture("find" + i + known, [-15, -13, 30, 26], (m) => {
   findArt[i](m);
   if (!known) for (const p of m.parts) p.color = p.kind === 3 ? 0 : "#c9a07c";
 });
@@ -179,7 +201,7 @@ function findsPage(list) {
   [...places, ...(save.road.open ? [["On the road"]] : [])].forEach(([name], t) => {
     const road = t === places.length, been = road || save.towns.includes(t);
     if (!road && !townUnlocked(t)) return;
-    const got = finds.map((_, i) => i).filter((i) => Math.min(places.length, Math.floor(i / 5)) === t),
+    const got = finds.map((_, i) => i).filter((i) => findTown(i) === (road ? -1 : t)),
       all = got.every((i) => save.finds[i]);
     list.append(node(been ? name + (all ? " · complete, all sales +10%" : "") : "???", "title"));
     if (!been) return;

@@ -1013,8 +1013,9 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
     slot += "c" + Math.round(swing);
   }
   pose.k = k;
-  // Everyone bounds along on the Moon.
-  if (save.place === 4 && !home && mode === "walk") lift = snap(Math.abs(Math.sin(k * Math.PI)) * 9);
+  // Everyone bounds along on the Moon, a little on Mars, and on trampolines most of all.
+  const floaty = { 4: 9, 6: momentOn() ? 15 : 10, 7: 5 }[save.place];
+  if (floaty && !home && !(save.place === 6 && inside()) && mode === "walk") lift = snap(Math.abs(Math.sin(k * Math.PI)) * floaty);
   const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose), undefined, feet);
   if (floorPass !== "body") sunShadow(0, 0, 20, 14), mirrored(body, lift);
   if (floorPass === "mirror") return c.restore();

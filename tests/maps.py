@@ -17,8 +17,8 @@ with game() as g:
     js("features.forEach(([id])=>unlockFeature(id));save.trips=1;save.climb=1;save.stats.kinds=4;openShop();page()")
 
     # ---- Every town dresses the machines differently, and they grow grander with their level.
-    looks = js("(()=>{const at=save.place,lv=save.lv.slice(),out=[];for(let p=0;p<6;p++){save.place=p;for(const l of [1,25,50,100,200]){save.lv=save.lv.map(()=>l);out.push(places.length&&stations.map((_,i)=>machinePicture(i)).join())}}save.place=at;save.lv=lv;return new Set(out).size})()")
-    assert looks == 30, looks
+    looks = js("(()=>{const at=save.place,lv=save.lv.slice(),out=[];for(let p=0;p<places.length;p++){save.place=p;for(const l of [1,25,50,100,200]){save.lv=save.lv.map(()=>l);out.push(places.length&&stations.map((_,i)=>machinePicture(i)).join())}}save.place=at;save.lv=lv;return new Set(out).size})()")
+    assert looks == 50, looks
 
     # ---- Know-how: its own page, bought by holding, later ones stay a secret.
     js("save.cash=1e30;tab='local';openPanel('Upgrade')")
@@ -38,7 +38,7 @@ with game() as g:
     assert js("cartUpgrades().filter(u=>u.id==='local0').length") == (1 if js("save.local[0]") < 10 else 0)
     js("closePanel();save.local={}")
     # No two towns teach the same thing, and it starts over with the next town.
-    assert js("new Set(locals.flat().map(l=>l[0])).size") == 60
+    assert js("new Set(locals.flat().map(l=>l[0])).size") == 100
 
     # ---- The moment: only once there is some know-how, then a while of better sales.
     js("townMoment.next=0")
@@ -99,7 +99,7 @@ with game() as g:
     assert js("save.dp") == stars + 1
     js("openPanel('Goals')")
     g.tap("Secrets")
-    assert js("document.querySelectorAll('article .locked').length") == js("secrets.length-roadSecrets.length") - 1
+    assert js("document.querySelectorAll('article .locked').length") == js("secrets.length-roadSecrets.length-Object.keys(farSecrets).length") - 1
     js("closePanel()")
 
     # ---- Moving on: know-how and the cart start over, the keepsakes come along.

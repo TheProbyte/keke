@@ -85,7 +85,7 @@ const comforts = [
   ["Neon cup", 102e15, "It glows in the window"],
 ];
 // After the plaza every town has its own stripes
-const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0", "#7fb4ee"];
+const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0", "#7fb4ee", "#ffb928", "#d9582f", "#ff84b4", "#3fae9e"];
 const canopy = [
   "#fffbee", "#ff927f", "#93cfb4", "#97a8ee", "#e695b9", "#ffce65",
 ];
@@ -98,11 +98,15 @@ const places = [
   ["Snowglow Village", "Warm mugs under the northern lights.", 125],
   ["Moon Base Mocha", "Low gravity. Very high foam.", 625],
   ["Cloud Nine", "Left at the moon, then straight up.", 3125],
+  ["Boing! Park", "Wall-to-wall trampolines. Socks required.", 15625],
+  ["Mars", "Red dust, blue sunsets, strong coffee.", 78125],
+  ["Rhinestone Ranch", "Pink barn, big hats, one very shiny ball.", 390625],
+  ["Lulu Land", "Small dogs everywhere. Guess who’s the mayor.", 1953125],
 ];
 
 // ---- What makes every town its own. The drink it loves pays three times as much.
-const townDrink = [-1, 4, 7, 3, 8, 6];
-const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon", "Cloud"];
+const townDrink = [-1, 4, 7, 3, 8, 6, 5, 9, 0, 2];
+const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon", "Cloud", "Boing", "Mars", "Ranch", "Lulu"];
 // What happens there every few minutes: name, what people shout
 const townEvents = [
   ["Market bells", "The bells! Everybody’s out!"],
@@ -111,6 +115,10 @@ const townEvents = [
   ["Northern lights", "Look up! Northern lights!"],
   ["Meteor shower", "Meteor shower!"],
   ["The sky whale", "Look! The whale!"],
+  ["Glow hour", "Glow hour! Everybody jump!"],
+  ["The supply rocket", "Rocket! Stand back!"],
+  ["Line dance", "Line dance! Grab a hat!"],
+  ["The zoomies", "ZOOMIES!"],
 ];
 // Local know-how: name, what it does, how much a level adds, tier. Ten levels each. A
 // tier stays a secret until enough of the ones before it is bought.
@@ -140,6 +148,22 @@ const locals = [
     ["Whale watching", "event", 0.03, 1], ["Balloon deliveries", "orders", 0.06, 1], ["Soft landings", "all", 0.03, 1],
     ["Wind-powered grinders", "cheap", 0.01, 2], ["Rainwater espresso", "all", 0.04, 2],
     ["Head in the clouds", "taps", 0.1, 3], ["Ninth heaven", "all", 0.05, 3]],
+  [["Double-bounce shots", "d5", 0.15, 0], ["Grippy socks", "taps", 0.06, 0], ["Spill-proof lids", "all", 0.03, 0],
+    ["Lights off, glow on", "event", 0.03, 1], ["Birthday tables", "orders", 0.06, 1], ["Foam pit rescue", "all", 0.03, 1],
+    ["Springs in bulk", "cheap", 0.01, 2], ["One more jump", "all", 0.04, 2],
+    ["Triple flip", "taps", 0.1, 3], ["Bounce house blend", "all", 0.05, 3]],
+  [["Lava roast", "d9", 0.15, 0], ["Dust covers", "all", 0.03, 0], ["Thick gloves", "taps", 0.06, 0],
+    ["Rover route", "orders", 0.06, 1], ["Landing lights", "event", 0.03, 1], ["Blue sunset seats", "all", 0.03, 1],
+    ["Ice from the pole", "cheap", 0.01, 2], ["Beans under glass", "all", 0.04, 2],
+    ["Extra 39 minutes a day", "taps", 0.1, 3], ["First cup on Mars", "all", 0.05, 3]],
+  [["Campfire coffee", "d0", 0.15, 0], ["Hat check", "all", 0.03, 0], ["Quick draw", "taps", 0.06, 0],
+    ["Dance floor", "event", 0.03, 1], ["Saddlebag deliveries", "orders", 0.06, 1], ["Bedazzled cups", "all", 0.03, 1],
+    ["Friends with a tractor", "cheap", 0.01, 2], ["Hay bale lounge", "all", 0.04, 2],
+    ["All that glitters", "all", 0.05, 3], ["One more song", "event", 0.04, 3]],
+  [["Paw-over bar", "d2", 0.15, 0], ["Water bowls", "all", 0.03, 0], ["Ear scratches", "taps", 0.06, 0],
+    ["Fetch and carry", "orders", 0.06, 1], ["Squeaky floor", "event", 0.03, 1], ["Sunny spots", "all", 0.03, 1],
+    ["Buried supplies", "cheap", 0.01, 2], ["Laps for everyone", "all", 0.04, 2],
+    ["The mayor approves", "all", 0.05, 3], ["Belly up", "taps", 0.1, 3]],
 ];
 const localCosts = [[600, 1800, 5e3], [1e6, 3e6, 9e6], [3e10, 1e11], [2e14, 6e14]],
   localGrowth = [2.8, 3.1, 3.1, 2.4];
@@ -196,6 +220,11 @@ const finds = [
   // One from every stop on the road
   ["Golden acorn", "taps", 0.05, 2], ["Movie ticket", "event", 0.1, 2], ["Heart-shaped pearl", "all", 0.03, 2], ["Waving cat", "golden", 0.18, 2],
   ["Gold record", "away", 0.08, 2], ["Jar of sunshine", "all", 0.03, 2], ["Moon’s spare nightcap", "away", 0.08, 2], ["Golden to-go cup", "all", 0.05, 3],
+  // The towns past Cloud Nine, five each again
+  ["Lost sock", "all", 0.02, 0], ["Super bouncy ball", "taps", 0.04, 0], ["Foam cube", "away", 0.06, 1], ["Glow stick", "event", 0.08, 2], ["Gold wristband", "taps", 0.12, 3],
+  ["Red pebble", "all", 0.02, 0], ["Freeze-dried latte", "orders", 0.08, 0], ["Rover wheel", "cheap", 0.01, 1], ["Tiny flag", "golden", 0.2, 2], ["Somebody’s antenna", "beans", 0.06, 3],
+  ["Bandana", "all", 0.02, 0], ["Loose rhinestone", "golden", 0.12, 0], ["Lucky horseshoe", "golden", 0.18, 1], ["Belt buckle", "orders", 0.16, 2], ["Mirror ball", "event", 0.15, 3],
+  ["Chewed slipper", "taps", 0.04, 0], ["Squeaky toy", "all", 0.02, 0], ["Good bone", "d2", 0.15, 1], ["Best in show", "away", 0.1, 2], ["Key to the city", "all", 0.08, 3],
 ];
 // How many can stand on the shelf, once this many different ones are found
 const shelfRoom = [0, 0, 4, 10, 18];
@@ -474,7 +503,7 @@ const goals = [
   ["Everybody knows you", "Meet 14 regulars", "met", 14, 3],
   ["Dream house", "Own every piece of furniture", "items", furniture.length, 5],
   ["Midas", "Catch 50 golden beans", "goldens", 50, 3],
-  ["World tour", "Visit all 5 towns", "towns", 5, 5],
+  ["World tour", "Visit 5 towns", "towns", 5, 5],
   ["Family", "Earn 80 hearts from regulars", "hearts", 80, 5],
   ["Quadrillionaire", "Earn $1Qa", "life", 1e15, 4],
   ["Two fifty", "Get any machine to level 250", "best", 250, 4],
@@ -509,13 +538,16 @@ const goals = [
   ["Every last balloon", "Get all 60 parties ready", "parties", 60, 12],
   ["Signature", "Win a medal with a drink", "drinkMedals", 1, 3],
   ["House special", "Win 15 drink medals", "drinkMedals", 15, 6],
-  ["Head in the clouds", "Visit all 6 towns", "towns", 6, 6],
+  ["Head in the clouds", "Visit 6 towns", "towns", 6, 6],
   ["First batch", "Sell 100M cups", "cups", 100e6, 6],
   ["On the road again", "Open 4 stops", "stops", 4, 8],
   ["Fully loaded", "Put all 12 things on the bus", "busParts", 12, 10],
   ["The long way home", "Reach Origin Street", "stops", 8, 12],
   ["Stamp collector", "Earn 80 stamps", "stamps", 80, 12],
   ["Off the map", "Open 15 stops", "stops", 15, 15],
+  ["Boing!", "Visit 7 towns", "towns", 7, 7],
+  ["Farther still", "Visit 8 towns", "towns", 8, 8],
+  ["Every town there is", "Visit all 10 towns", "towns", 10, 15],
 ];
 
 // Features arrive one at a time. id, when, icon, title, how it works

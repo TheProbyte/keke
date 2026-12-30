@@ -436,7 +436,7 @@ function everybody() {
 sheets["Everybody came"] = (list) => {
   if (!save.road.open) return void list.append(node("The bus is parked outside, full of gas.", "empty"));
   list.append(node('<img alt="Everyone together on Origin Street" src="' + everybody() + '">', "everybody"));
-  list.append(node("One little tent, six towns, eight stops, and every single one of them still remembers their first cup.", "story"));
+  list.append(node("One little tent, a whole lot of towns, eight stops, and every single one of them still remembers their first cup.", "story"));
   if (save.road.ended) return void list.append(button("Back", closePanel, "action"));
   list.append(node("From now on everything on the road sells <b>twice</b> as much. And the road goes on, for as long as you like.", "story"));
   list.append(button("Thank you, everybody", () => { save.road.ended = 1; roadNow = null; persist(); closePanel(); confetti(0, 130, 60, 150), hearts(0, 180, 14), sfx.fanfare(); }, "action"));

@@ -129,7 +129,7 @@ function polish(L, night) {
 }
 // ---- Every town leaves its mark on the shop: the wall behind the bar, something
 // hung in the window, the mural and the trees.
-const townWall = ["#7d9270", "#6f97a6", "#b98a92", "#8c5a52", "#5f5c8c", "#6f8fc4"];
+const townWall = ["#7d9270", "#6f97a6", "#b98a92", "#8c5a52", "#5f5c8c", "#6f8fc4", "#5a6fc0", "#a8553e", "#c96a94", "#5a9c8c"];
 function keepsake(x, y) {
   if (!save.place) return;
   stamp("keepsake" + save.place, x, y, [-8, -1, 17, 34], [
@@ -154,6 +154,7 @@ function keepsake(x, y) {
       m.dot(0, 0, 1, 8, solid("#e9ddc8")).next().ball(0, 10, 5, 3.4, "#ffffff").ball(-4, 11.4, 3.4, 2.6, "#ffffff").ball(4, 11.4, 3.4, 2.6, "#ffffff");
       for (const [x, y, tone] of [[-4, 19, "#ffd76a"], [0, 25, "#8fc8ff"], [4, 21, "#ffb3c6"]]) m.dot(x, 14, 1, y - 14, solid("#d9e4f4")).next().ball(x, y, 1.8, 1.8, tone, { gloss: 1 });
     },
+    ...farKeepsakes,
   ][save.place]);
 }
 function interior() {
@@ -162,7 +163,7 @@ function interior() {
     night = phase() === "night",
     gold = save.cafe >= 6,
     green = townWall[save.place],
-    tan = ["#d3b98f", "#dcdfd6", "#ecd2cb", "#c39c80", "#a5a2c6", "#e6e2ee"][save.place];
+    tan = ["#d3b98f", "#dcdfd6", "#ecd2cb", "#c39c80", "#a5a2c6", "#e6e2ee", "#f4e4b4", "#e8c8a8", "#f8dfe2", "#f4e8c8"][save.place];
   seed = 84;
   ceiling(L);
   // Two flat colours and one big window
@@ -199,7 +200,7 @@ function interior() {
   if (save.cafe >= 3) hanging(-83, 58, 22), hanging(82, 52, 7);
   if (save.decor < 3) for (const s of [-1, 1]) floorPlant(s * (L - 8), 214);
   // The bar: oak slats under one long pale stone
-  const oak = ["#c79a68", "#6f9fb6", "#dd9ca6", "#8f5a45", "#8a82c4", "#e6cfa4"][save.place];
+  const oak = ["#c79a68", "#6f9fb6", "#dd9ca6", "#8f5a45", "#8a82c4", "#e6cfa4", "#f0a648", "#a8604c", "#f0a4be", "#d8a866"][save.place];
   for (let i = 0; i < 6; i++) r(-88 + i * 2, 206 + i, 177 - i * 4, 1, "#23202a50");
   box(-86, barTop, 173, 35, oak, shade(oak, 0));
   for (let x = -85; x < 86; x += 4) {
@@ -282,7 +283,8 @@ function pottedTree(x, y) {
   oval(x, y, 11, 3, "#23202a60");
   // Blossom on the hill, fairy lights in the snow, and something that glows on the moon
   const at = save.place,
-    leaves = [["#4d8550", "#639d58", "#86b963"], ["#4f8a6a", "#6aa87c", "#93c795"], ["#d9708f", "#f294ae", "#ffc0cf"], ["#2f6b50", "#3f8060", "#5a9c78"], ["#4a7fa8", "#5fb0b8", "#8fe0cc"], ["#8ab8e8", "#b4d6f8", "#eaf4ff"]][at];
+    leaves = [["#4d8550", "#639d58", "#86b963"], ["#4f8a6a", "#6aa87c", "#93c795"], ["#d9708f", "#f294ae", "#ffc0cf"], ["#2f6b50", "#3f8060", "#5a9c78"], ["#4a7fa8", "#5fb0b8", "#8fe0cc"], ["#8ab8e8", "#b4d6f8", "#eaf4ff"],
+      ["#35a89c", "#4fc4a8", "#a0e4b8"], ["#7a8a4a", "#98a85a", "#c4c47a"], ["#d86aa4", "#f08cc0", "#ffc4e0"], ["#5a9a50", "#78b85c", "#a4d878"]][at];
   stamp("pottedtree" + at, x, y, [-22, -64, 45, 67], (m) => {
     m.limb(0, -12, 1.7, 0, -34, 1.3, "#8a6244");
     for (let i = 0; i < 17; i++) {
@@ -292,6 +294,10 @@ function pottedTree(x, y) {
     }
     if (at === 1) for (const [a, b] of [[-8, -40], [5, -47], [9, -33], [-3, -30]]) m.next().ball(a, b, 2.2, 2.2, "#ffd23f", { gloss: 1 });
     if (at === 3) for (let i = 0; i < 9; i++) m.dot(-11 + ((i * 7) % 23), -51 + ((i * 11) % 27), 2, 2, solid(["#ffd86a", "#ff8a7a", "#fff6e0"][i % 3]));
+    if (at === 6) for (const [i, [a, b]] of [[-9, -42], [6, -48], [9, -34], [-2, -29]].entries()) m.next().ball(a, b, 2.6, 2.6, boingTones[i], { gloss: 1 });
+    if (at === 7) for (const [a, b] of [[-8, -40], [6, -47], [9, -33], [-3, -30], [0, -40]]) m.next().ball(a, b, 1.9, 1.7, "#e4503f", { gloss: 1 });
+    if (at === 8) for (let i = 0; i < 10; i++) m.dot(-11 + ((i * 7) % 23), -51 + ((i * 11) % 27), 2, 2, solid(["#ffffff", "#fff0b0", "#e8d0ff"][i % 3]));
+    if (at === 9) for (const [a, b] of [[-8, -41], [6, -47], [7, -32]]) m.next().ball(a, b, 2.3, 2.3, "#d8f04a", { gloss: 1 }).dot(a - 1, b, 2, 1, solid("#ffffff"));
     m.next().slab(-8, -14, 17, 14, "#cbb08a", { corner: 2, round: 0.9 });
     for (let j = -11; j < -1; j += 3) for (let i = -7; i < 8; i += 2) m.dot(i + ((j / 3) & 1), j, 1, 1, solid("#a58860"));
     m.next().slab(-9, -15, 19, 3, "#e0c7a0", { corner: 1 });
@@ -413,7 +419,8 @@ function townMural() {
     ["#ff9f9f", "#ffd08a", "#fff2a0", "#aee6a8", "#a0d0ff"].forEach((tone, i) => { for (let a = 0.05; a < 3.1; a += 0.03) r(-4 + Math.cos(a) * (34 - i), y + 26 - Math.sin(a) * (24 - i), 2, 1, tone); });
     for (const [x, tone] of [[-52, "#ff8f7a"], [46, "#c5a8f0"]]) oval(x, y + 7, 5, 6, tone), oval(x, y + 7, 2, 6, "#fff2dc"), r(x - 1, y + 14, 3, 2, "#a8683f");
     hills([[17, 3, 0.2, 0, "#e4f0fc", "#ffffff"], [20, 2, 0.26, 2, "#ffffff"]]);
-  } else {
+  } else if (save.place > 5) farMurals[save.place - 6](y, hills);
+  else {
     r(-85, y, 171, 24, "#2c2858");
     for (let i = 0; i < 40; i++) r(-84 + ((i * 53) % 170), y + ((i * 7) % 17), 1, 1, ["#ffffff", "#ffe6a8", "#b9b4ff"][i % 3]);
     oval(-2, y + 8, 7, 7, "#f0a868");
@@ -457,6 +464,7 @@ function originFrame(s, t) {
     paintWhale(s, 112);
     c.restore();
   }
+  farWindow(s);
   if (owned(9)) machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
   barHand(46, s, barTop + 12 + shiftUp() * 46);
   kadeWorks(s, barTop + 12);

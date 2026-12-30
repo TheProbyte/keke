@@ -66,8 +66,10 @@ const busParts = [
   ["Golden hubcaps", "Hard to steer. Worth it", 7, 8e3],
 ];
 const busTimes = 1.3;
-// One tap is worth this many seconds of all sales on the road.
+// One tap is worth this many seconds of all sales on the road, on top of a dollar and a
+// little for every level there is, so it grows from the first cup on.
 const tapShare = 0.02;
+let tapLevel = 0.35;
 const busColors = [["Buttercup", "#f2b53c"], ["Sage", "#86a878"], ["Tomato", "#dd6250"], ["Seaside", "#5aa9b8"], ["Rose", "#e98fa4"], ["Lavender", "#9b86cf"], ["Peach", "#f4a06c"], ["Midnight", "#46538c"]];
 // What people are good at
 const knacks = { calm: "Calm", quick: "Quick", funny: "Funny", warm: "Warm", strong: "Hard-working" };
@@ -189,7 +191,8 @@ function roadRate() {
   return Math.min(roadMost, sum * roadMult());
 }
 const roadBoost = (now = Date.now()) => (save.boosts.road?.until > now ? save.boosts.road.mult : 1);
-const roadTap = () => Math.min(roadMost, Math.max(1, roadRate() * tapShare) * (book("thumbs") ? 2 : 1) * (save.road.stops.length ? twistOf(save.road.at, "taps") : 1) * roadBoost());
+const roadLevels = () => save.road.stops.reduce((n, s) => n + s.lv[0] + s.lv[1], 0);
+const roadTap = () => Math.min(roadMost, (1 + roadLevels() * tapLevel + roadRate() * tapShare) * (book("thumbs") ? 2 : 1) * (save.road.stops.length ? twistOf(save.road.at, "taps") : 1) * roadBoost());
 function gainRoad(n) {
   const r_ = save.road;
   n = Math.min(roadMost, Math.max(0, n) || 0);

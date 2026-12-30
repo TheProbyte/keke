@@ -260,13 +260,19 @@ const findLevel = (i) => Math.min(5, Math.floor((Math.sqrt(8 * (save.finds[i] ||
 const findSum = (kind) => save.shown.reduce((n, i) => n + (finds[i][1] === kind ? finds[i][2] * findLevel(i) : 0), 0);
 const localSum = (kind) => locals[save.place].reduce((n, u, i) => n + (u[1] === kind ? u[2] * (save.local[i] || 0) : 0), 0);
 const added = (kind) => (1 + localSum(kind)) * (1 + findSum(kind));
-const roadFinds = places.length * 5;
+// Which town a find comes from; the ones from the road sit in between and answer -1.
+const roadFinds = 30, roadFindMany = 8;
+const findTown = (i) => (i < roadFinds ? Math.floor(i / 5) : i < roadFinds + roadFindMany ? -1 : 6 + Math.floor((i - roadFinds - roadFindMany) / 5));
 // Finding all five of a town's things, medals and secrets count wherever you are.
 function findSets() {
   const f = save.finds;
   let n = 0;
-  for (let i = 0; i < roadFinds; i += 5) if (f[i] && f[i + 1] && f[i + 2] && f[i + 3] && f[i + 4]) n++;
-  return n + (finds.slice(roadFinds).every((_, i) => f[roadFinds + i]) ? 1 : 0);
+  for (let i = 0; i < finds.length; i += 5) {
+    if (i === roadFinds) i += roadFindMany;
+    if (f[i] && f[i + 1] && f[i + 2] && f[i + 3] && f[i + 4]) n++;
+  }
+  for (let i = roadFinds; i < roadFinds + roadFindMany; i++) if (!f[i]) return n;
+  return n + 1;
 }
 function medalCount() {
   let n = 0;
@@ -616,7 +622,7 @@ function strength() {
   }
   return strengthWith(have);
 }
-const climbFor = () => Math.max(1, (strength() ** climbShare / headStart) * 1.1 ** Math.min(12, save.trips));
+const climbFor = () => Math.max(1, (strength() ** climbShare / headStart) * 1.1 ** Math.min(save.place > 5 ? 6 : 12, save.trips));
 // The dearest shop pieces climb less steeply after the first town, so the end of one
 // isn't a long wait for a single lamp.
 const shopPrice = (n) => (save.climb && n > 20e12 ? 20e12 * (n / 20e12) ** 0.61 : n) * townScale();
@@ -645,7 +651,8 @@ function beanTarget(n) {
   }
   return hi;
 }
-const townUnlocked = (i) => save.towns.includes(i) || i <= save.trips + 1;
+// The ones past Cloud Nine open one after the other, however often you've moved.
+const townUnlocked = (i) => save.towns.includes(i) || (i > 5 ? save.towns.includes(i - 1) : i <= save.trips + 1);
 // Nobody leaves a town before its shop is finished. What is still missing, for the
 // list in Travel. Towns from before that rule can be left at any time.
 const homework = () => [
@@ -731,7 +738,7 @@ function pickFind(roll = Math.random) {
     luck = roll() * 100;
   let rare = 0;
   for (let sum = 0; rare < 3 && luck >= (sum += rarities[rare][1]); ) rare++;
-  const some = finds.map((_, i) => i).filter((i) => Math.floor(i / 5) === town && finds[i][3] === rare);
+  const some = finds.map((_, i) => i).filter((i) => findTown(i) === town && finds[i][3] === rare);
   return some[Math.floor(roll() * some.length)];
 }
 function unloadVan(roll = Math.random) {

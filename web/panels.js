@@ -496,7 +496,7 @@ sheets.Travel = (list) => {
   places.forEach(([name, desc, bonus], i) => {
     const here = save.place === i,
       open = townUnlocked(i);
-    const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + (here ? townBonus(i) : bonus)  + "</small>" + (open ? (townDrink[i] < 0 ? "" : "<small>Loves " + stations[townDrink[i]][1] + ": ×3</small>") + medalRow(i) : "") + "</div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
+    const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + short(here ? townBonus(i) : bonus) + "</small>" + (open ? (townDrink[i] < 0 ? "" : "<small>Loves " + stations[townDrink[i]][1] + ": ×3</small>") + medalRow(i) : "") + "</div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
     if (here && !won) card.append(node("You are here", "tag"));
     else if (open) {
       const b = button(here ? "Start fresh here" : shopReady() ? "Move here" : "Finish this shop first", () => askTravel(i));
@@ -528,7 +528,7 @@ function queuePostcard(i, el) {
       c = before;
       crop.width = W;
       crop.height = 100;
-      crop.getContext("2d").drawImage(view, 0, -[34, 66, 58, 74, 62, 84][i]);
+      crop.getContext("2d").drawImage(view, 0, -([34, 66, 58, 74, 62, 84][i] ?? 96));
       postcards[i] = crop.toDataURL();
     }
     show();

@@ -25,6 +25,10 @@ const secrets = [
   ["friends", "Full house", "Three good friends, one line", () => waiting.filter((p) => typeof p.id === "number" && heartsOf(p.id) >= 3).length >= 3],
   ["rare", "One in a million", "The van sometimes gets lucky", () => finds.some((f, i) => f[3] === 3 && save.finds[i])],
   ["whale", "Bigger than the stand", "High up, something very large goes by", () => save.place === 5 && momentOn() && !home],
+  ["glow", "Lights out", "Hurry, while everything glows", () => save.place === 6 && momentOn() && inRush()],
+  ["blue", "The wrong color", "Stay for the evening, very far from home", () => save.place === 7 && phase() === "dusk" && !home],
+  ["disco", "It still spins", "Something shiny hangs over the ranch", () => stat("discos") >= 5],
+  ["mayor", "Madam Mayor", "Pay your respects to the golden one", () => stat("mayor") >= 3],
   ["steve", "Out of the workshop", "Somebody rarely has time for coffee", () => save.visits[45] >= 1],
   ["party", "Two at once", "A rush at a party", () => save.boosts.party?.until > Date.now() && inRush()],
   ["fireflies", "Old friends", "Someone lives in the red one", () => stat("folk_moss") >= 5],
@@ -68,8 +72,10 @@ function goalTabs() {
 }
 // Nobody hears about the road before the bus is there.
 const roadSecrets = ["fireflies", "double", "dave", "paw", "encore", "bees", "moonnap", "firstagain", "parcel", "crowned"];
+// Nor about a town before anybody has been there.
+const farSecrets = { glow: 6, blue: 7, disco: 8, mayor: 9 };
 function secretPage(list) {
-  const shown = secrets.filter(([id]) => save.road.open || !roadSecrets.includes(id) || save.secrets.includes(id));
+  const shown = secrets.filter(([id]) => save.secrets.includes(id) || (id in farSecrets ? save.towns.includes(farSecrets[id]) : save.road.open || !roadSecrets.includes(id)));
   list.append(node("Found <b>" + save.secrets.length + "</b> of " + shown.length + ". Each adds 1% to all sales.", "empty"));
   shown.sort((a, b) => save.secrets.includes(b[0]) - save.secrets.includes(a[0])).forEach(([id, name, hint]) => {
     const got = save.secrets.includes(id);

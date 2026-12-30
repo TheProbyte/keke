@@ -170,10 +170,11 @@ function touchStreet(x, y, say) {
     else for (const k of [0, 1]) add("bird", x + k * 9, y + k * 5, { vx: (x < 0 ? 1 : -1) * (34 + k * 5), vy: -12, life: 1.6 });
     return say(phase() === "night" ? "glow" : "wings");
   }
+  if (touchFar(x, y, say)) return true;
   if (Math.abs(x) > 74 && y < 184) return flutter(save.place === 2 ? "petal" : "leaf", save.place === 2 ? ["#ffb3c0", "#ffd8de"] : leafMix, x, y), say("rustle");
   if (y > 212) {
     const snowy = save.place === 3 || winter;
-    dust(x, y, snowy ? "#ffffff" : "#e9dfcf");
+    dust(x, y, snowy ? "#ffffff" : { 6: "#c8d0f4", 7: "#f0b088", 8: "#ffe4f0" }[save.place] || "#e9dfcf");
     return say(snowy ? "crunch" : "pat");
   }
 }

@@ -193,7 +193,7 @@ function paint(t, dt) {
   if (!inShop) {
     daylight();
     weather(s);
-    if (phase() === "night" && save.place !== 3) fireflies(s);
+    if (phase() === "night" && save.place !== 3 && save.place !== 7) fireflies(s);
   }
   if (!menu) paintParty(s);
   if (inRush() && !menu) paintRush();

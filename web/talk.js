@@ -185,7 +185,7 @@ function photoPicture(photo) {
   crop.width = 96;
   crop.height = 84;
   c = crop.getContext("2d");
-  c.drawImage(view, Math.floor(W / 2) - 48, [92, 104, 96, 110, 100][photo.place], 96, 84, 0, 0, 96, 84);
+  c.drawImage(view, Math.floor(W / 2) - 48, ([92, 104, 96, 110, 100][photo.place] ?? 104), 96, 84, 0, 0, 96, 84);
   if (photo.open) {
     r(0, 0, 96, 84, "#c98468");
     for (let y = 0; y < 60; y += 5) for (let x = (y % 2) * 5 - 5; x < 96; x += 10) r(x, y, 9, 4, (x * 7 + y) % 3 ? "#cf8c70" : "#bf7a5e");

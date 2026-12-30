@@ -1,4 +1,4 @@
-// Six towns. Each has a painted backdrop and a little life of its own.
+// The first six towns; the rest are in farther.js. Each has a painted backdrop and a little life of its own.
 // paintTown() fills the back layer; paintStand() draws your cart over it.
 const cycle = [["day", 130], ["dusk", 55], ["night", 95]];
 // The first stretch is always a clear day, so there's nothing to squint at.
@@ -209,7 +209,8 @@ function paintTown() {
   if (seasonal()) settledGround();
   findGlass();
   if (save.place !== 4) {
-    if (dusk) r(-W, 0, W * 2, H, "#ff7a3c26");
+    // Evenings on Mars are blue.
+    if (dusk) r(-W, 0, W * 2, H, save.place === 7 ? "#4a7ac83a" : "#ff7a3c26");
     if (night) nightfall(c);
   }
   for (const light of lights) light();
@@ -808,6 +809,7 @@ function townLife(s) {
     now = phase(),
     night = now === "night";
   windows();
+  if (save.place > 5) return farLife[save.place - 6](s, now);
   if (save.place === 0) {
     if (!night && !raining()) {
       // One butterfly, and now and then a pigeon crossing the rooftops.
@@ -898,6 +900,7 @@ function weather(s) {
   const L = W / 2;
   snowfall(s);
   drifting(s);
+  if (save.place > 5) townDust(s);
   if (save.place === 3)
     for (let i = 0; i < 46; i++) {
       const size = i % 4 ? 1 : 2,

@@ -77,6 +77,8 @@ with game() as g:
     assert js("roadSays.until>performance.now() && locals3[roadLocal()].says.includes(roadSays.text) && stat('folk_moss')===1")
 
     # ---- What happens at a stop, and what drifts by
+    # A tap is worth more with every single level, also at the very first stop.
+    assert js("(()=>{const s=save.road.stops,was=s.map(x=>x.lv);s.forEach(x=>x.lv=[1,0]);const a=roadTap();s[0].lv=[2,0];const b=roadTap();s[0].lv=[20,10];const c=roadTap();s.forEach((x,i)=>x.lv=was[i]);return b>=a+.3&&c>a*5&&cash(a)!==cash(b)})()")
     js("window.tap0=roadTap();startRoadEvent()")
     assert js("roadPartyOn() && Math.abs(roadTap()/tap0-2)<.01"), "sales double"
     js("save.boosts={};nextDrifter=0")

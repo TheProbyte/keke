@@ -11,6 +11,10 @@ const townFinish = [
   { paint: "#b8323e", metal: "#d3e2e6", dark: "#30483c", rail: "#7d5a3c" },
   { paint: "#8a72e6", metal: "#eef1fb", dark: "#2d2b52", rail: "#5fd8e8" },
   { paint: "#6fa8ee", metal: "#fbf3e4", dark: "#54648f", rail: "#f0c65a" },
+  { paint: "#f2a81e", metal: "#d4ecf8", dark: "#4b3f8c", rail: "#ff6f9c" },
+  { paint: "#cf5230", metal: "#ecdccc", dark: "#4c2c30", rail: "#eda050" },
+  { paint: "#ee5f9f", metal: "#f8dcec", dark: "#74386a", rail: "#e0b8f0" },
+  { paint: "#38a494", metal: "#f4e6c8", dark: "#5c4434", rail: "#f2b53c" },
 ];
 // Coffee, tea and glass look the same everywhere
 const neverPainted = new Set(["#7a4531", "#4f2f2c", "#6f3f2e", "#85523a", "#a06c49", "#9a5a35", "#4d2a22", "#b0483f", "#c9584a", "#a8d86a", "#5f9a58", "#6b3d2c", "#7a4a3c", "#e2bf82"]);
@@ -42,6 +46,7 @@ function dressMachine(m, i, place = save.place, tier = machineTier(i)) {
   else if (place === 3) m.ball(x, y, 5, 1.9, "#f6fbff").ball(x - 3, y + 0.8, 2.4, 1.6, "#f6fbff").ball(x + 3.4, y + 1, 2, 1.5, "#f6fbff");
   else if (place === 4) m.limb(x, y + 1, 0.7, x + 2, y - 5, 0.6, f.metal).next().ball(x + 2, y - 6, 1.7, 1.7, "#7ff3ff", { gloss: 1 });
   else if (place === 5) m.ball(x, y, 4.4, 2.6, "#ffffff").ball(x - 3.4, y + 1, 2.8, 2, "#ffffff").ball(x + 3.4, y + 1, 3, 2.2, "#ffffff").ball(x + 0.6, y - 1.8, 2.8, 2.2, "#ffffff");
+  else if (place > 5) farTops[place - 6](m, x, y);
   if (place === 2) m.dot(x - 0.5, y - 1.5, 1, 1, solid("#e9a52c"));
   if (!tier) return;
   const wide = footprint[i] / 2 + 1;
@@ -101,6 +106,7 @@ function runMoment(now, dt) {
     else if (save.place === 2) for (let k = 0; k < 3; k++) add("petal", spread(W / 2), 60 + Math.random() * 40, { vx: -14, vy: 22, life: 4, turn: Math.floor(Math.random() * 4), shape: "petal", color: petalMix[Math.floor(Math.random() * petalMix.length)] });
     else if (save.place === 3) add("fleck", x, 70 + Math.random() * 60, { vy: 6, life: 2.2, size: 1 + Math.floor(Math.random() * 2), color: ["#6effc0", "#5fd8ff", "#c98aff"][Math.floor(Math.random() * 3)] });
     else if (save.place === 5) add("spark", x, 70 + Math.random() * 70, { vy: 8, life: 1.8, color: ["#ffffff", "#bfe4ff", "#ffe9a0"][Math.floor(Math.random() * 3)] });
+    else if (save.place > 5) farMoment(x);
     else if (!inside()) add("shoot", x + 40, 14 + Math.random() * 60, { vx: 150, vy: 110, life: 0.8 });
     else add("fleck", x, 60 + Math.random() * 60, { vy: 10, life: 1.6, size: 2, color: "#fff6c8" });
     return;
@@ -175,7 +181,8 @@ function townTopper(s) {
       // A weather vane with a paper crane for a rooster
       m.limb(0, 1, 1, 0, -20, 0.9, metal).next().limb(-9, -9, 0.7, 9, -9, 0.7, metal).dot(-11, -11, 1, 4, solid(metal)).dot(10, -11, 1, 4, solid(metal));
       m.next().ball(0, -17, 5, 3.4, grand ? "#ffd86a" : "#ffffff").limb(3, -18, 2, 9, -22, 1, grand ? "#ffd86a" : "#ffffff").limb(-3, -17, 2.4, -10, -22, 0.8, grand ? "#f2bd3a" : "#dfe9f8").dot(9, -23, 2, 1, solid("#ff9a5a"));
-    } else m.limb(0, 1, 1.2, 0, -8, 1.2, metal).next().ball(0, -13, 9, 7, "#e6eaf6", { tilt: -0.5, gloss: 1 }).next().ball(1, -14, 6.4, 4.6, grand ? "#ffd86a" : "#b9b4e0", { tilt: -0.5 }).next().limb(1, -14, 0.7, 7, -20, 0.6, metal).ball(7, -21, 1.7, 1.7, "#7ff3ff", { gloss: 1 });
+    } else if (save.place > 5) farToppers[save.place - 6](m, grand, metal);
+    else m.limb(0, 1, 1.2, 0, -8, 1.2, metal).next().ball(0, -13, 9, 7, "#e6eaf6", { tilt: -0.5, gloss: 1 }).next().ball(1, -14, 6.4, 4.6, grand ? "#ffd86a" : "#b9b4e0", { tilt: -0.5 }).next().limb(1, -14, 0.7, 7, -20, 0.6, metal).ball(7, -21, 1.7, 1.7, "#7ff3ff", { gloss: 1 });
   });
 }
 

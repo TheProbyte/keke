@@ -115,12 +115,32 @@ with game() as g:
     assert rare[0] == 1 and rare[1] > 5 and rare[2] > 5, rare
 
     # ---- Cloud Nine: past the moon, with everything the others have.
-    assert js("places.length") == 6 and js("[towns,locals,townDrink,townShort,townEvents,townFinish,townCloth,townWall,songs].every(l=>l.length===6) && finds.length===38 && findArt.length===38")
+    assert js("places.length") == 10 and js("[towns,locals,townDrink,townShort,townEvents,townFinish,townCloth,townWall,songs].every(l=>l.length===places.length) && finds.length===58 && findArt.length===58 && farLife.length===4 && farTops.length===4 && farToppers.length===4 && farKeepsakes.length===4 && farMurals.length===4")
     js("save.trips=4;save.place=4;save.towns=[0,1,2,3,4];save.climb=1")
     assert js("townUnlocked(5)")
+    assert not js("townUnlocked(6)"), "one after the other"
     js("save.place=5;save.towns.push(5);save.local={0:10};page()")
     for sky in ("day", "dusk", "night"):
         for shop in (0, 1):
             js(f"save.sky='{sky}';save.open={shop};page();save.boosts.local={{until:Date.now()+12000,mult:1.3,span:25}}")
             tab.wait_for_timeout(200)
-    print("Parties, drinks, the note, new faces and Cloud Nine passed")
+
+    # ---- And the four after that, in every light, with their moment, stand and shop.
+    assert js("townUnlocked(6) && !townUnlocked(7)")
+    assert js("[0,29,30,37,38,42,43,57].map(findTown).join()") == "0,5,-1,-1,6,6,7,9", "what the road brought stays what it was"
+    for town in (6, 7, 8, 9):
+        assert js(f"save.towns.push({town});pickFind(()=>.3)") is not None
+        for sky in ("day", "dusk", "night"):
+            for shop in (0, 1):
+                js(f"save.place={town};save.sky='{sky}';save.open={shop};save.decor=save.open?10:0;save.lv=save.lv.map(()=>60);page();save.boosts.local={{until:Date.now()+{'23000' if shop else '12000'},mult:1.3,span:25}}")
+                tab.wait_for_timeout(170)
+    assert js("[6,7,8,9].every(t=>{save.place=t;return finds.map((_,i)=>i).filter(i=>findTown(i)===t).length===5})")
+    # Finding everything from everywhere counts eleven sets.
+    assert js("save.finds=Object.fromEntries(finds.map((_,i)=>[i,1]));findSets()") == 11
+    assert js("delete save.finds[33];findSets()") == 10 and js("delete save.finds[45];findSets()") == 9
+    # The mirror ball and the golden mayor answer.
+    js("save.open=0;save.boosts={};save.place=8;page();touchFar(discoAt[0],discoAt[1],()=>true);save.place=9;page();touchFar(W/2-19,270,()=>true)")
+    assert js("stat('discos')") == 1 and js("stat('mayor')") == 1
+    js("save.towns=[0,1];openPanel('Travel')")
+    tab.wait_for_timeout(200)
+    print("Parties, drinks, the note, new faces, Cloud Nine and the towns past it passed")

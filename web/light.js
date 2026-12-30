@@ -10,7 +10,7 @@ function edgeFor(x) {
   // Outdoors and in the shop the light hangs overhead, so it stays put as they walk by.
   if (home === "road") return phase() === "night" ? "warm-c" : phase() === "dusk" ? "gold-l" : "";
   if ((inside() || home) && !menu) return phase() === "night" ? "warm-c" : "";
-  if (save.place === 4) return "earth-l";
+  if (save.place === 4 || (save.place === 7 && phase() === "dusk")) return "earth-l";
   if (phase() === "night") return save.shop >= 4 ? "warm-c" : "moon-l";
   return phase() === "dusk" ? "gold-l" : "";
 }
