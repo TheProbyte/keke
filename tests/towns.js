@@ -16,7 +16,7 @@ const players = {
 function play(P) {
   let now = 1.8e12;
   const ctx = vm.createContext({ P, tick: (ms) => (now += ms), localStorage: { getItem: () => null, setItem() {} }, Date: Object.assign(function () {}, { now: () => now }) });
-  for (const f of ["data", "economy"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../web", f + ".js"), "utf8"), ctx);
+  for (const f of ["data", "road", "economy"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../web", f + ".js"), "utf8"), ctx);
   return vm.runInContext("(" + function () {
     const towns = [], priced = furniture.map((f, i) => [f[1], i]).sort((a, b) => a[0] - b[0]);
     let seed = 7;

@@ -27,6 +27,16 @@ const secrets = [
   ["whale", "Bigger than the stand", "High up, something very large goes by", () => save.place === 5 && momentOn() && !home],
   ["steve", "Out of the workshop", "Somebody rarely has time for coffee", () => save.visits[45] >= 1],
   ["party", "Two at once", "A rush at a party", () => save.boosts.party?.until > Date.now() && inRush()],
+  ["fireflies", "Old friends", "Someone lives in the red one", () => stat("folk_moss") >= 5],
+  ["double", "Double feature", "See how the movie ends, twice", () => stat("event_1") >= 2],
+  ["dave", "Hi, Dave", "He’s shy. He only comes for a parade", () => atRoad() && roadLook() === 2 && roadPartyOn()],
+  ["paw", "It waved back", "The market has a cat. It isn’t alive", () => stat("luckycats") >= 7],
+  ["encore", "Encore", "Play one more, in the valley", () => stat("event_4") >= 3],
+  ["bees", "The bees voted", "Keep talking to whoever keeps the hives", () => stat("folk_bea") >= 8],
+  ["moonnap", "Shhh", "Somebody big is trying to sleep", () => stat("moons") >= 3],
+  ["firstagain", "Where we came in", "Stand on Origin Street with somebody who was there early on", () => atRoad() && roadLook() === 7 && roadStop().boss >= 0 && heartsOf(roadStop().boss) >= 5],
+  ["parcel", "Return to sender", "Things drift by, out there", () => stat("parcels") >= 10],
+  ["crowned", "Fully loaded", "Not one free spot on her", () => save.road.bus >= busParts.length],
   ["moments", "Local", "Be there when it happens, often", () => stat("moments") >= 20],
 ];
 const secretStart = { pets: stat("pets"), next: 0, held: 0 };
@@ -56,9 +66,12 @@ function goalTabs() {
   }, goalsTab === id ? "on" : ""));
   $("#tools").append(tabs);
 }
+// Nobody hears about the road before the bus is there.
+const roadSecrets = ["fireflies", "double", "dave", "paw", "encore", "bees", "moonnap", "firstagain", "parcel", "crowned"];
 function secretPage(list) {
-  list.append(node("Found <b>" + save.secrets.length + "</b> of " + secrets.length + ". Each adds 1% to all sales.", "empty"));
-  [...secrets].sort((a, b) => save.secrets.includes(b[0]) - save.secrets.includes(a[0])).forEach(([id, name, hint]) => {
+  const shown = secrets.filter(([id]) => save.road.open || !roadSecrets.includes(id) || save.secrets.includes(id));
+  list.append(node("Found <b>" + save.secrets.length + "</b> of " + shown.length + ". Each adds 1% to all sales.", "empty"));
+  shown.sort((a, b) => save.secrets.includes(b[0]) - save.secrets.includes(a[0])).forEach(([id, name, hint]) => {
     const got = save.secrets.includes(id);
     list.append(node(icon(got ? "star" : "lock") + "<div><b>" + (got ? name : "???") + "</b><small>" + hint + "</small></div>", "row" + (got ? "" : " locked")));
   });

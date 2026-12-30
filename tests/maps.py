@@ -99,7 +99,7 @@ with game() as g:
     assert js("save.dp") == stars + 1
     js("openPanel('Goals')")
     g.tap("Secrets")
-    assert js("document.querySelectorAll('article .locked').length") == js("secrets.length") - 1
+    assert js("document.querySelectorAll('article .locked').length") == js("secrets.length-roadSecrets.length") - 1
     js("closePanel()")
 
     # ---- Moving on: know-how and the cart start over, the keepsakes come along.

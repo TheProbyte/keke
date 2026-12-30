@@ -3,7 +3,7 @@
 const key = "origin.v3",
   oldKeys = ["origin.v2", "origin.v1"];
 // Raise this when an update is big enough to tell everybody about it once.
-const newsNow = 1;
+const newsNow = 2;
 function fresh() {
   return {
     v: 3,
@@ -45,6 +45,8 @@ function fresh() {
     secrets: [],
     // Next door: treats in hand and ever made, levels, tools, and when it last counted
     bakery: { n: 0, all: 0, lv: bakes.map(() => 0), tools: 0, at: 0 },
+    // The bus and every stop on its way. See road.js.
+    road: freshRoad(),
     perks: {},
     stock: {},
     jar: 0,
@@ -156,6 +158,7 @@ function revive(text) {
     lv: base.bakery.lv.map((_, i) => Math.min(bakeMost, Math.max(0, Math.floor(+oven.lv?.[i]) || 0))),
     tools: Math.min(bakeTools.length, Math.max(0, Math.floor(+oven.tools) || 0)), at: +oven.at || 0,
   };
+  s.road = mendRoad(data.road);
   s.buzz = Math.min(3, Math.max(0, Math.floor(s.buzz)));
   s.smooth = s.smooth === true;
   s.tapSound = Math.min(5, Math.max(0, Math.floor(s.tapSound)));
@@ -225,6 +228,8 @@ let save = load();
 // What kind of day it is. days.js fills this in; headless tests see none.
 let today = () => "";
 const inside = () => !!save.open;
+// The bus is parked outside, whatever the shop in town looks like.
+const indoors = () => inside() && home !== "road";
 const perk = (id) => save.perks[id] || 0;
 const owned = (i) => save.lv[i] > 0;
 const milestoneCount = (lv) => milestones.filter((n) => lv >= n).length;
@@ -255,12 +260,13 @@ const findLevel = (i) => Math.min(5, Math.floor((Math.sqrt(8 * (save.finds[i] ||
 const findSum = (kind) => save.shown.reduce((n, i) => n + (finds[i][1] === kind ? finds[i][2] * findLevel(i) : 0), 0);
 const localSum = (kind) => locals[save.place].reduce((n, u, i) => n + (u[1] === kind ? u[2] * (save.local[i] || 0) : 0), 0);
 const added = (kind) => (1 + localSum(kind)) * (1 + findSum(kind));
+const roadFinds = places.length * 5;
 // Finding all five of a town's things, medals and secrets count wherever you are.
 function findSets() {
   const f = save.finds;
   let n = 0;
-  for (let i = 0; i < finds.length; i += 5) if (f[i] && f[i + 1] && f[i + 2] && f[i + 3] && f[i + 4]) n++;
-  return n;
+  for (let i = 0; i < roadFinds; i += 5) if (f[i] && f[i + 1] && f[i + 2] && f[i + 3] && f[i + 4]) n++;
+  return n + (finds.slice(roadFinds).every((_, i) => f[roadFinds + i]) ? 1 : 0);
 }
 function medalCount() {
   let n = 0;
@@ -282,7 +288,7 @@ function lifeMult(have = save.perks) {
   return (
     1.5 ** (have.blend || 0) * (have.tips ? 1.25 : 1) * 1.25 ** (have.fame || 0) * (1 + save.allBeans * 0.1) * townBonus(save.place) *
     (1 + allHearts() * heartShare(have)) * (1 + (save.items.length + save.flat.length) * homeShare(have)) *
-    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes() * bakeryMult() * partyMult()
+    (1 + save.claimed.length * goalShare(have)) * (1 + save.homey * 0.05) * keepsakes() * bakeryMult() * partyMult() * roadHelps()
   );
 }
 
@@ -696,6 +702,9 @@ function measure(name) {
     case "towns": return save.towns.length;
     case "beans": return save.allBeans;
     case "perks": return perkLevels();
+    case "stops": return save.road.open;
+    case "busParts": return save.road.bus;
+    case "stamps": return stampsMade();
     case "parties": return partyCount();
     case "drinkMedals": return unlocked("drinks") ? drinkMedalCount() : 0;
     default: return stat(name);
@@ -716,6 +725,8 @@ function sendVan(k, who) {
 }
 // One thing the van found: mostly from this town, sometimes from one you've been to
 function pickFind(roll = Math.random) {
+  // Now and then it comes back by way of the road.
+  if (save.road.open && roll() < 0.2) return roadFinds + Math.floor(roll() * Math.min(8, save.road.open));
   const town = roll() < 0.7 || save.towns.length < 2 ? save.place : save.towns[Math.floor(roll() * save.towns.length)],
     luck = roll() * 100;
   let rare = 0;
@@ -834,6 +845,8 @@ function unlockFeature(id) {
 }
 
 const units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qd"];
+// After those come pairs of letters: aa, ab, ac…
+for (let i = 0; units.length < 103; i++) units.push(String.fromCharCode(97 + Math.floor(i / 26)) + String.fromCharCode(97 + (i % 26)));
 function short(n) {
   if (n < 10) return String(Math.floor(n * 10 + 1e-6) / 10);
   if (n < 1e5) return String(Math.floor(n + 0.0001)).replace(/\B(?=(\d{3})+$)/g, ",");

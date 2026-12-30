@@ -6,7 +6,7 @@ const fs = require("fs"), vm = require("vm"), path = require("path");
 const hours = +(process.argv[2] ?? 12);
 let now = 1.8e12;
 const ctx = vm.createContext({ console, localStorage: { getItem: () => null, setItem() {} }, Date: Object.assign(function () {}, { now: () => now }) });
-for (const f of ["data", "economy"])
+for (const f of ["data", "road", "economy"])
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../web", f + ".js"), "utf8"), ctx);
 if (process.env.TUNE) vm.runInContext(process.env.TUNE, ctx);
 ctx.tick = (ms) => (now += ms);

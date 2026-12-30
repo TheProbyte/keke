@@ -56,10 +56,10 @@ function resize() {
   }
   logo();
   measureFloor();
-  for (const there of [false, true, "bakery"]) if (there !== home) pages[there].seen = "";
+  for (const there of [false, true, "bakery", "road"]) if (there !== home) pages[there].seen = "";
   paintLayers(false);
 }
-const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home === true && roomKey(), atBakery() && bakeKey()].join();
+const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home === true && roomKey(), atBakery() && bakeKey(), atRoad() && roadKey()].join();
 function paintLayers(fade) {
   layers.oldBack = fade ? layers.back : null;
   layers.oldFront = fade ? layers.front : null;
@@ -73,7 +73,7 @@ function paintLayers(fade) {
     c = canvas.getContext("2d");
     c.translate(Math.floor(W / 2), 0);
     if (home) {
-      if (name === "back") atBakery() ? bakeryRoom() : room();
+      if (name === "back") atRoad() ? roadRoom(canvas) : atBakery() ? bakeryRoom() : room();
     } else if (inside() && !menu) {
       if (name === "back") interior();
       else shopFront(canvas);
@@ -126,7 +126,7 @@ function stampLayer(name, old, top = 0) {
   lay(layers[name]);
   c.globalAlpha = 1;
 }
-const lightNow = () => (atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place !== 4 && phase() !== "day" ? phase() : "");
+const lightNow = () => (atRoad() ? ({ dusk: "dusk", night: "lantern" }[phase()] || "") : atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place !== 4 && phase() !== "day" ? phase() : "");
 function paint(t, dt) {
   const s = t / 1000,
     inShop = inside() && !menu && !home;
@@ -141,9 +141,10 @@ function paint(t, dt) {
   airTime = calm ? 0 : s;
   wetNow = home || inShop ? 0 : wetness();
   stampLayer("back", "oldBack");
-  if (atBakery()) {
+  if (atBakery() || atRoad()) {
     shadeNow = lightNow();
-    paintBakery(s, dt);
+    if (atRoad()) paintRoad(s, dt);
+    else paintBakery(s, dt);
     shadeNow = "";
     showTalk();
     return;
@@ -244,13 +245,13 @@ function page(quick) {
   waveAt = arrivedAt = performance.now();
   closePanel();
   endFun();
-  document.body.className = menu ? "menu" : atBakery() ? "play bakery" : home ? "home" : "play";
+  document.body.className = menu ? "menu" : atRoad() ? "play road" : atBakery() ? "play bakery" : home ? "home" : "play";
   showVisit();
   const f = $("footer");
   f.replaceChildren();
   $("#brand").hidden = !menu;
   const gear = $("#gear");
-  gear.innerHTML = home ? icon(atBakery() ? "cup" : "Home") + "<span>Back</span>" : icon("gear");
+  gear.innerHTML = home ? icon(home !== true ? "cup" : "Home") + "<span>Back</span>" : icon("gear");
   gear.setAttribute("aria-label", home ? "Back to work" : "Settings");
   gear.onclick = () => {
     if (home) goHome(false);
@@ -268,7 +269,8 @@ function page(quick) {
     }, "action play");
     play.setAttribute("aria-label", "Play");
     f.append(play);
-  } else if (atBakery()) bakeryDock(f);
+  } else if (atRoad()) roadDock(f);
+  else if (atBakery()) bakeryDock(f);
   else if (home) {
     f.append(node("", "pair"));
     f.firstChild.append(
@@ -390,9 +392,12 @@ function hudNow() {
   $("header").className = save.allBeans ? "tight" : "";
   $("#dream").hidden = !home && !unlocked("goals") && !save.dp;
   bakeryTab.hidden = menu || !!home || !bakeryOpen();
+  roadTab_.hidden = menu || !!home || !roadOpen();
   if (atBakery()) bakeryHud();
+  if (atRoad()) roadHud();
   if (menu || home) return coach();
   bakeryTab.lastChild.hidden = !bakeryCalls();
+  roadTab_.lastChild.hidden = !roadOpen() || !roadTabCalls();
   if (dockKey() !== (dockSeen === "none" ? "" : dockSeen) && !pouring) dock();
   introduce();
   showNext();
@@ -502,7 +507,7 @@ scene.onpointerdown = (e) => {
   fingerDown(e);
   // At home a tap waits for the finger to lift, in case it turns into a swipe.
   if (home === true) return;
-  if (home) return tapBakery(...toScene(e.clientX, e.clientY));
+  if (home) return (atRoad() ? tapRoad : tapBakery)(...toScene(e.clientX, e.clientY));
   const [x, y] = toScene(e.clientX, e.clientY);
   if (tapBean(x, y)) return;
   // Hellos, pets and playing with things never cost you a tap.
@@ -576,9 +581,10 @@ function wake() {
   const seconds = (Date.now() - save.time) / 1000,
     cups = stat("cups");
   if (seconds < 20) return;
-  const money = earn(true);
+  const money = earn(true),
+    road = roadAlong();
   if (seconds > 90 && money > 0) {
-    away = { money: away.money + money, cups: away.cups + stat("cups") - cups, time: duration(seconds) };
+    away = { road: (away.road || 0) + road, money: away.money + money, cups: away.cups + stat("cups") - cups, time: duration(seconds) };
     if (!menu && !home) openPanel("Welcome back");
   }
   persist();
@@ -626,6 +632,8 @@ function loop(t) {
     if (Date.now() - save.time > 90000) wake();
     else earn();
     if (bakeryOpen()) bakeAlong();
+    roadAlong();
+    runRoad(performance.now());
     greetDay();
     runShifts();
     watchVan(performance.now());

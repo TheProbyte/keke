@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v2.28.3 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v3.0.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -25,10 +25,11 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Every day is different**: live music, market day, a visiting puppy, a food critic, a street fair and more, Santa stopping for coffee in December, with the seasons dressing the stand.
 - **Six towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village, Moon Base Mocha and, past the moon, Cloud Nine. The first one can be left once the shop is finished; Travel shows what’s still missing. Every town after it works the same way, priced for how strong you are when you arrive, so it’s always worth a few hours. Moving earns Golden Beans.
 - **Every town is its own thing.** The machines get new enamel and trim, the canopy and counter new colors, and one drink pays ×3 there. Each town has ten pieces of local know-how on their own page in Upgrade, which only show up a few at a time, and its own moment every few minutes: market bells, the ferry, a petal storm, lights in the sky, shooting stars.
-- **Machines grow grander** at level 25, 50, 100 and 200: cork, brass, marble, and gold with stars.
-- **The van** goes out with one of the regulars, even while the app is closed, and brings back finds. There are 25 of them, five for every town. More of the same make one better, and the best stand on the shelf and help the shop.
-- **Four medals** wait in every town, and 24 secrets nobody tells you about.
+- **Machines grow grander** at level 25, 50, 100 and 200: cork, brass, marble, and gold with stars. At 300 they turn to crystal, at 500 to starlight, at 1,000 to every color there is.
+- **The van** goes out with one of the regulars, even while the app is closed, and brings back finds. There are five for every town and one for every stop on the road. More of the same make one better, and the best stand on the shelf and help the shop.
+- **Four medals** wait in every town, and 37 secrets nobody tells you about.
 - **The bakery** opens next door once the shop has its bakery case. Swipe left to get there, right to go home. Brady, Mikayla and Gabby bake day and night, and you can tap and hold to help. Treats buy eight bakes with a hundred levels each and ten kitchen tools. Every ten levels add 5% to all sales, in every town, and the bakery stays when you move.
+- **The open road** starts once all ten machines are running in Cloud Nine. A letter comes with the keys to an old bus, which becomes a rolling café. Eight stops, from Toadstool Woods to Origin Street, each with two machines of its own, five things to put up, a local to talk to and something that happens only there. The bus has its own till, nothing on the road ever starts over, and every stop keeps earning and helps the towns too. Put a regular in charge of each: everybody is good at something, and every place likes somebody else. Twelve pieces go on the bus, stamps buy your way through a small map of upgrades, and after everybody has come together on Origin Street the road goes on without an end, every stop a new mix of scenery, colors, weather and a twist.
 - **Parties**: guests ask for coffee at their picnic, movie night or 5K. Say yes to one in Guests and get three things ready; there's no deadline, and cups count while you're away. Twelve hosts, five parties each, every one bigger. Each adds 3% to all sales for good.
 - **Signature drinks**: every cup ever sold of a drink makes it worth more in every town, up to level 100, with medals on the way. They start with the second town, on their own page in Upgrade.
 - **40 bean upgrades** on five shelves that open one after another: perks, a perfect recipe for every machine, things the team gets better at, extras, and three legends that never run out.
@@ -50,6 +51,10 @@ Origin sells at half speed while the app is closed. Progress is saved on the pho
 
 The key that signed versions 1.0–1.8 isn’t available, and Android refuses updates signed by a different key. Version 2 therefore installs as “Origin” next to the old app and leaves the old save alone. It can’t read the old app’s progress. `downloads/Keke-Origin.apk` and `update.json` stay at 1.8 for existing installs.
 
+## Fixing a save
+
+Settings, at the very bottom, has **Secret Dev Settings**: go to any town or stop from anywhere, set money, beans, stamps and levels, check and mend a broken save, clear whatever is stuck, or make things happen. Each change can be undone, the last twelve of them, even after closing the game. To fix somebody else’s game, copy their save code to your phone, mend it there and send it back.
+
 ## Development
 
 - Serve with `python3 -m http.server 4173 --directory web`.
@@ -68,6 +73,10 @@ The key that signed versions 1.0–1.8 isn’t available, and Android refuses up
 | `locals.js` | How each town dresses its machines, its know-how, its moment and its medals |
 | `trips.js`, `secrets.js` | The van, the finds and their shelf; the secrets |
 | `bakery.js` | The second counter next door |
+| `road.js` | The road: stops, prices, stamps, who’s in charge, the endless stops |
+| `roadgear.js`, `stops.js`, `bus.js` | Painting the sixteen road machines, the eight places, and the bus with everybody around it |
+| `roadside.js` | Playing on the road: taps, events, driving, its four pages and the get-together |
+| `dev.js` | Dev settings: go anywhere, set anything, mend a save, undo |
 | `parties.js` | Parties, signature drinks and the note after a big update (raise `newsNow` in `economy.js` to show it again) |
 | `luck.js` | Special beans, Lulu’s digging, friends who help out, and tapping along |
 | `cast.js`, `kids.js`, `crew.js`, `guests.js` | Keke, Lulu, the regulars, their little ones, the baristas and the queue |

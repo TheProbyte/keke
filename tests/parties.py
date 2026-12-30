@@ -2,7 +2,7 @@
 from game import game
 
 CALM = "save.sky='day';lastIntro=familyAt=nextShift=nextDig=nextGolden=1e12;save.santa=dayNumber();townMoment.next=1e12;save.today={day:dayKey(),done:1};today=()=>'';nextArrival=1e12"
-NOTE = "Version 2 is out!"
+NOTE = "Version 3 is out!"
 
 with game() as g:
     js, tab = g.js, g.tab
@@ -115,7 +115,7 @@ with game() as g:
     assert rare[0] == 1 and rare[1] > 5 and rare[2] > 5, rare
 
     # ---- Cloud Nine: past the moon, with everything the others have.
-    assert js("places.length") == 6 and js("[towns,locals,townDrink,townShort,townEvents,townFinish,townCloth,townWall,songs].every(l=>l.length===6) && finds.length===30 && findArt.length===30")
+    assert js("places.length") == 6 and js("[towns,locals,townDrink,townShort,townEvents,townFinish,townCloth,townWall,songs].every(l=>l.length===6) && finds.length===38 && findArt.length===38")
     js("save.trips=4;save.place=4;save.towns=[0,1,2,3,4];save.climb=1")
     assert js("townUnlocked(5)")
     js("save.place=5;save.towns.push(5);save.local={0:10};page()")

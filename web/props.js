@@ -160,7 +160,7 @@ function planter(x, y, wide = 15) {
 // day, long at sunset, and only a soft pool under your feet at night.
 function sunShadow(x, y, w, tall = 10) {
   const now = phase();
-  if (inside() || now === "night") return oval(x, y, Math.round(w * 0.55), 2, "#1c143044");
+  if (indoors() || now === "night") return oval(x, y, Math.round(w * 0.55), 2, "#1c143044");
   const long = Math.round(tall * (c.live ? shadowReach() : now === "dusk" ? 1.5 : 0.8));
   oval(x, y, Math.round(w * 0.55), 2, "#3a223038");
   for (let i = 0; i < long; i++) r(Math.round(x - w / 2 + i * 1.1), y + i, Math.max(2, Math.round(w * (1 - (i / long) * 0.45))), 1, "#3a2230" + ["2c", "26", "1c", "10"][Math.floor((i / long) * 4)]);

@@ -70,7 +70,8 @@ for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, () => 
 
 // ---- Pages. Home and the stand lie side by side, on either side of each other, until
 // the bakery opens: then home is to the left of the stand and the bakery to the right.
-// "home" says which page is up: false for the stand, true for home, or "bakery".
+// "home" says which page is up: false for the stand, true for home, "bakery" or "road".
+// The road is only reached by its button, which puts it where the bakery is ("to").
 // "from" is the one a slide began on, x how far it has moved, in CSS pixels.
 let slide = null,
   // Who's home is settled at the first peek, and kept if the finger goes back.
@@ -78,9 +79,9 @@ let slide = null,
 const spring = { pull: 210, damp: 28 };
 const pageWide = () => innerWidth;
 // The page a slide is heading for
-const slideTo = () => (slide.from ? false : bakeryOpen() && (slide.x || slide.goal) < 0 ? "bakery" : true);
+const slideTo = () => (slide.from ? false : slide.to && (slide.x || slide.goal) < 0 ? slide.to : bakeryOpen() && (slide.x || slide.goal) < 0 ? "bakery" : true);
 function beginSlide() {
-  slide = { from: home, x: 0, v: 0, way: 1, held: false, goal: 0, flipped: false, at: 0, trail: [] };
+  slide = { from: home, to: null, x: 0, v: 0, way: 1, held: false, goal: 0, flipped: false, at: 0, trail: [] };
   if (home) peeked = false;
   // Lulu is not there yet when the page comes into view.
   Object.assign(chase, { on: true, view: slideTo(), x: 999, wait: 1e9 });
@@ -103,10 +104,11 @@ function release() {
   }
 }
 // The button does the same as a swipe.
-function goHome(there, way = (there || home) === "bakery" || !bakeryOpen() ? (there ? 1 : -1) : there ? -1 : 1) {
+function goHome(there, way = typeof (there || home) === "string" || !bakeryOpen() ? (there ? 1 : -1) : there ? -1 : 1) {
   if (slide || home === there) return;
   if (calm || document.hidden) return arrive(there);
   beginSlide();
+  if (there === "road") slide.to = there;
   slide.goal = -way * pageWide();
   slide.v = -way * 900;
   luluFollows(there, way);
@@ -189,7 +191,7 @@ function dragSlide(x) {
 // ---- Painting one page or two
 // What is painted once and kept: one set for home, one for the stand.
 let layers = { back: document.createElement("canvas"), front: document.createElement("canvas"), oldBack: null, oldFront: null, fade: 0, seen: "" };
-const pages = { true: layers, false: { ...layers, seen: "" }, bakery: { ...layers, seen: "" } };
+const pages = { true: layers, false: { ...layers, seen: "" }, bakery: { ...layers, seen: "" }, road: { ...layers, seen: "" } };
 function paintPage(there, t, dt) {
   const was = home;
   home = there;
@@ -245,7 +247,7 @@ function workAhead(spent) {
   if (!unlocked("home") || panel || performance.now() - lastTouch < 1200) return;
   if (!home && (!shellStep() || warmPiece())) return;
   const here = home;
-  for (const there of here ? [false] : bakeryOpen() ? [true, "bakery"] : [true]) {
+  for (const there of here ? [false] : [true, ...(bakeryOpen() ? ["bakery"] : []), ...(save.road.open && roadOpen() ? ["road"] : [])]) {
     home = there;
     layers = pages[there];
     const due = layers.seen !== layerKey();

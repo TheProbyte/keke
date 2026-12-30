@@ -2,7 +2,8 @@
 // every few minutes, and the medals to be won. The numbers are in data.js and economy.js.
 
 // ---- Machines. Every town has its own enamel, metal and trim, and a machine that has
-// come far stands on something better: cork, brass, marble, and gold with a star.
+// come far stands on something better: cork, brass, marble, and gold with a star. At level
+// 300 it turns to crystal, at 500 to starlight, and at 1,000 to every color there is.
 const townFinish = [
   null,
   { paint: "#3f86a8", metal: "#dfe8ea", dark: "#24435c", rail: "#c99a4e" },
@@ -14,7 +15,8 @@ const townFinish = [
 // Coffee, tea and glass look the same everywhere
 const neverPainted = new Set(["#7a4531", "#4f2f2c", "#6f3f2e", "#85523a", "#a06c49", "#9a5a35", "#4d2a22", "#b0483f", "#c9584a", "#a8d86a", "#5f9a58", "#6b3d2c", "#7a4a3c", "#e2bf82"]);
 const machineTops = { 0: [5, -29], 1: [0, -32], 2: [0, -25], 3: [1, -33], 4: [0, -45], 5: [6, -35], 6: [17, -35], 7: [8, -18], 8: [-1, -36], 9: [-4, -41] };
-const machineTier = (i) => [25, 50, 100, 200].filter((n) => save.lv[i] >= n).length;
+const lookLevels = [25, 50, 100, 200, 300, 500, 1000];
+const machineTier = (i) => lookLevels.filter((n) => save.lv[i] >= n).length;
 const finishKey = (i) => (typeof i === "number" ? save.place + "." + machineTier(i) : "");
 const repaint = (color, to, from) => {
   const [h, sat, l] = toHsl(to),
@@ -23,7 +25,7 @@ const repaint = (color, to, from) => {
 };
 function dressMachine(m, i, place = save.place, tier = machineTier(i)) {
   const f = townFinish[place];
-  if (f) for (const p of m.parts) {
+  if (f && tier < 5) for (const p of m.parts) {
     if (p.kind === 3 || typeof p.color !== "string" || neverPainted.has(p.color)) continue;
     const [h, sat, l] = toHsl(p.color);
     // Cream cups and clear glass stay
@@ -32,6 +34,7 @@ function dressMachine(m, i, place = save.place, tier = machineTier(i)) {
     else if (sat < 0.24) p.color = l < 0.42 ? repaint(p.color, f.dark, 0.24) : repaint(p.color, f.metal, 0.77);
     else if (h < 50 || h > 330) p.color = repaint(p.color, f.paint, l < 0.42 ? 0.36 : 0.56);
   }
+  if (tier > 4) grandFinish(m, tier);
   const [x, y] = machineTops[i];
   m.next();
   if (place === 1) for (let k = 0; k < 5; k++) m.limb(x, y - 1, 1.3, x + Math.cos(k * 1.257 - 1.57) * 3.4, y - 1 + Math.sin(k * 1.257 - 1.57) * 3.2, 0.7, "#ff9a7a");
@@ -42,9 +45,34 @@ function dressMachine(m, i, place = save.place, tier = machineTier(i)) {
   if (place === 2) m.dot(x - 0.5, y - 1.5, 1, 1, solid("#e9a52c"));
   if (!tier) return;
   const wide = footprint[i] / 2 + 1;
-  m.next().slab(-wide, 0, wide * 2, 3, ["", "#b98a5a", "#d9a24e", "#f1ece2", "#f2bd3a"][tier], { corner: 1, gloss: tier > 1 ? 1 : 0, round: 0.3 });
+  m.next().slab(-wide, 0, wide * 2, 3, ["", "#b98a5a", "#d9a24e", "#f1ece2", "#f2bd3a", "#a8dcf0", "#40408c", "#ffb0c8"][tier], { corner: 1, gloss: tier > 1 ? 1 : 0, round: 0.3 });
   if (tier === 3) m.dot(-wide + 1, 2, wide * 2 - 2, 1, solid("#d9a24e"));
-  if (tier === 4) for (const k of [-1, 1]) m.next().ball(k * (wide - 2), 0, 2, 2, "#fff0a0", { gloss: 1 });
+  if (tier > 3) for (const k of [-1, 1]) m.next().ball(k * (wide - 2), 0, 2, 2, ["#fff0a0", "#e8fbff", "#ffe9a0", "#9ae8c0"][tier - 4], { gloss: 1 });
+  if (tier === 7) for (let k = 0; k < wide * 2 - 5; k++) m.dot(Math.round(-wide) + 3 + k, 1, 1, 1, solid(css(fromHsl((k * 360) / (wide * 2 - 5), 0.8, 0.66))));
+}
+
+// The whole machine in another material. Wood, coffee and cups stay what they are.
+function grandFinish(m, tier) {
+  const bodies = m.parts.filter((p) => p.kind !== 3 && typeof p.color === "string" && !neverPainted.has(p.color)),
+    middle = (p) => [p.kind === 1 ? (p.x + p.X) / 2 : p.x + (p.w || 0) / 2, p.kind === 1 ? (p.y + p.Y) / 2 : p.y + (p.h || 0) / 2],
+    done = [];
+  for (const p of bodies) {
+    const [h, sat, l] = toHsl(p.color), [px, py] = middle(p);
+    // Cream cups and clear glass stay
+    if (l > 0.89 || (h > 170 && h < 215 && l > 0.8 && sat > 0.3)) continue;
+    if (tier === 5) p.color = p.color === "#d9a24e" ? "#f4fbff" : css(fromHsl(sat < 0.24 ? 196 : 268, 0.62, Math.max(0.6, Math.min(0.88, 0.7 + (l - 0.5) * 0.35))));
+    else if (tier === 6) p.color = p.color === "#d9a24e" ? "#ffd76a" : css(fromHsl(sat < 0.24 ? 236 : 268, 0.5, Math.max(0.24, Math.min(0.56, 0.36 + (l - 0.5) * 0.3))));
+    else p.color = p.color === "#d9a24e" ? "#fff2c0" : css(fromHsl((((py + 46) * 7.5 + px * 3) % 360 + 360) % 360, 0.72, Math.max(0.56, Math.min(0.76, 0.66 + (l - 0.5) * 0.25))));
+    p.gloss = 1;
+    done.push(p);
+  }
+  // Facets catch the light, or a few stars show
+  m.next();
+  done.filter((p) => (p.w > 5 && p.h > 5) || (p.rx > 4 && p.ry > 4)).slice(0, 5).forEach((p, k) => {
+    const [px, py] = middle(p), wide = (p.w || p.rx * 2) / 2 - 2, tall = (p.h || p.ry * 2) / 2 - 2;
+    if (tier === 5) for (let j = 0; j < Math.min(5, tall); j++) m.dot(px - wide * 0.3 + 2 - j, py - tall * 0.5 + j, 2, 1, solid("#ffffff"), p.color);
+    else for (let j = 0; j < (tier === 6 ? 5 : 2); j++) m.dot(px + Math.sin(j * 2.4 + k) * wide * 0.8, py + Math.cos(j * 4.1 + k * 2) * tall * 0.8, 1, 1, solid(j % 2 ? "#ffffff" : "#ffe9a0"));
+  });
 }
 
 // ---- The moment. Bells, the ferry, petals, lights in the sky or meteors: everybody is

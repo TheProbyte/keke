@@ -69,7 +69,7 @@ function keepBrewing(dt) {
       hand.owed--;
       const [x, y] = toScene(hand.finger.x, hand.finger.y);
       // No tap sound and no buzz: this goes on for as long as she likes.
-      if (home) bakeOnce(x, y);
+      if (home) (atRoad() ? roadOnce : bakeOnce)(x, y);
       else if (brewOnce(x, y)) tapSplash(x, y, true);
     }
   }

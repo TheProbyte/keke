@@ -8,6 +8,7 @@ const edgeSide = { c: [0, 1], l: [1, 1], r: [-1, 1] },
 function edgeFor(x) {
   if (home === true) return lampLit() ? (atFlat() ? "warm-r" : "warm-l") : "";
   // Outdoors and in the shop the light hangs overhead, so it stays put as they walk by.
+  if (home === "road") return phase() === "night" ? "warm-c" : phase() === "dusk" ? "gold-l" : "";
   if ((inside() || home) && !menu) return phase() === "night" ? "warm-c" : "";
   if (save.place === 4) return "earth-l";
   if (phase() === "night") return save.shop >= 4 ? "warm-c" : "moon-l";

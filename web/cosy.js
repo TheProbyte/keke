@@ -71,7 +71,7 @@ function giveFlowers(person) {
 // in after it.
 const chase = { on: false, view: true, x: 0, y: 0, wait: 0 };
 function luluFollows(there, way) {
-  Object.assign(chase, { on: true, view: there, x: -way * (W / 2 + 16), y: there === true ? 268 : there ? 244 : 232, wait: 0.34 });
+  Object.assign(chase, { on: true, view: there, x: -way * (W / 2 + 16), y: there === true ? 268 : there === "road" ? 300 : there ? 244 : 232, wait: 0.34 });
   lulu.stride = 0;
   if (there !== true) Object.assign(lulu, { inBed: false, tired: false, mood: "sit" });
 }

@@ -76,8 +76,15 @@ const findArt = [
   (m) => m.limb(0, 9, 1.1, 0, -4, 1, "#8a93a4").limb(-9, 2, 0.8, 9, 2, 0.8, "#8a93a4").dot(-10, 0, 1, 5, solid("#e4705c")).dot(10, 0, 1, 5, solid("#e4705c")).next().ball(0, -6, 5, 3.4, "#f2bd3a", { gloss: 1 }).limb(3, -7, 1.8, 7, -10, 1, "#f2bd3a").limb(-3, -6, 2, -9, -9, 1, "#d99a2c").dot(6, -12, 2, 1, solid("#e4504a")),
   (m) => m.slab(-6, 0, 12, 10, "#a9d4f2", { corner: 2, gloss: 1 }).next().limb(6, 3, 1.2, 9, 5, 1.2, "#8fc0e4").limb(9, 5, 1.2, 6, 8, 1.2, "#8fc0e4").next().ball(0, -4, 6, 4.4, "#ffffff").ball(-5, -1.6, 4, 3, "#ffffff").ball(5, -1.6, 4, 3, "#ffffff").dot(-2, -3, 1, 1, dark).dot(2, -3, 1, 1, dark).dot(-1, -2, 3, 1, solid("#ffb3c6")),
   (m) => { ["#ff8f8f", "#ffc27a", "#fff08a", "#9be39a", "#8fc8ff"].forEach((tone, i) => { for (let a = 0; a < 3.15; a += 0.09) m.dot(Math.round(1 + Math.cos(a) * (10 - i)), Math.round(4 - Math.sin(a) * (10 - i)), 2, 1, solid(tone)); }); m.next().ball(-7, 5, 4.4, 3, "#3f3547", { gloss: 1 }).next().ball(-7, 3, 4, 1.6, "#f2bd3a", { gloss: 1 }).next().ball(8, 5, 3.6, 2.6, "#ffffff"); },
-];
-const findPicture = (i, known = true) => picture("find" + i + known, [-15, -13, 30, 26], (m) => {
+  (m) => m.ball(0, 2, 6.4, 7.6, "#f2bd3a", { gloss: 1 }).next().ball(0, -4, 7.6, 4, "#b0793f").dot(-5, -4, 2, 1, solid("#7a4f28")).dot(-1, -5, 2, 1, solid("#7a4f28")).dot(3, -4, 2, 1, solid("#7a4f28")).next().limb(0, -7, 1, 2, -11, 0.9, "#7a4f28"),
+  (m) => { m.slab(-12, -6, 24, 12, "#ffcf8a", { corner: 1 }).dot(-12, -1, 1, 3, 0).dot(11, -1, 1, 3, 0); for (let k = -5; k < 6; k += 2) m.dot(6, k, 1, 1, solid("#b9702f")); m.dot(-8, -3, 11, 1, solid("#d8483c")).dot(-8, 2, 8, 1, solid("#b9702f")).next().ball(-3, 0, 1.6, 1.4, "#d8483c"); },
+  (m) => m.ball(0, 5, 11, 5, "#e58fb0", { gloss: 1 }).next().ball(0, 4, 8.6, 3, "#ffe4ee").next().ball(-2.4, -3, 3.8, 3.8, "#fffaf4", { gloss: 1 }).ball(2.6, -3, 3.8, 3.8, "#fffaf4", { gloss: 1 }).limb(0, -1, 4.4, 0, 3, 1, "#fffaf4"),
+  (m) => m.ball(0, 5, 7, 6, "#fff6ea", { gloss: 1 }).next().ball(0, -3, 6, 5.4, "#fff6ea").limb(-4, -6, 1.8, -5, -10, 0.8, "#fff6ea").limb(4, -6, 1.8, 5, -10, 0.8, "#fff6ea").next().limb(7, 2, 1.8, 9, -7, 2.2, "#fff6ea").dot(-3, -4, 2, 1, dark).dot(2, -4, 2, 1, dark).dot(0, -2, 1, 1, solid("#ff8fa6")).dot(-5, 1, 11, 1, solid("#d8483c")).next().ball(0, 5, 2.2, 2.6, "#f2bd3a", { gloss: 1 }),
+  (m) => m.ball(0, 0, 10.4, 10.4, "#f2bd3a", { gloss: 1 }).next().ball(0, 0, 7, 7, "#e0a52c").next().ball(0, 0, 3.6, 3.6, "#e4705c").dot(0, 0, 1, 1, dark).dot(-6, -4, 2, 1, glint).dot(4, 5, 2, 1, glint),
+  (m) => m.slab(-6, -10, 12, 4, "#d9a24e", { corner: 1, gloss: 1 }).next().slab(-8, -6, 16, 16, "#ffe9a0", { corner: 3, gloss: 1 }).next().ball(0, 2, 4.4, 4.4, "#ffc42e", { gloss: 1 }).dot(-1, -4, 1, 2, solid("#ffb01e")).dot(-1, 7, 1, 2, solid("#ffb01e")).dot(-6, 2, 1, 1, solid("#ffb01e")).dot(5, 2, 1, 1, solid("#ffb01e")),
+  (m) => m.limb(-7, 5, 3, 0, -5, 5, "#6a5ad0", { gloss: 1 }).limb(1, -6, 4.4, 9, -2, 2, "#6a5ad0").next().slab(-11, 4, 20, 5, "#f0ecff", { corner: 2 }).next().ball(11, 0, 2.6, 2.6, "#fff6d8", { gloss: 1 }).dot(-3, -3, 1, 1, solid("#ffe45e")).dot(3, -6, 1, 1, solid("#ffe45e")).dot(-5, 1, 1, 1, solid("#ffe45e")),
+  (m) => m.slab(-6, -8, 12, 15, "#fffaf0", { corner: 2, gloss: 1 }).next().slab(-7, -10, 14, 3, "#8a5a3c", { corner: 1 }).next().slab(-6, -3, 12, 6, "#c98f58", { round: 0.6 }).dot(-2, -2, 2, 2, solid("#ff6277")).dot(1, -2, 2, 2, solid("#ff6277")).dot(-1, 0, 3, 1, solid("#ff6277")).dot(0, 1, 1, 1, solid("#ff6277")).next().slab(-9, 7, 18, 3, "#f2bd3a", { corner: 1, gloss: 1 }),
+];const findPicture = (i, known = true) => picture("find" + i + known, [-15, -13, 30, 26], (m) => {
   findArt[i](m);
   if (!known) for (const p of m.parts) p.color = p.kind === 3 ? 0 : "#c9a07c";
 });
@@ -169,12 +176,13 @@ function findsPage(list) {
   const room = shelfSize(),
     next = shelfRoom.find((n) => Object.keys(save.finds).length < n);
   list.append(node("What stands on the shelf helps the shop: <b>" + save.shown.length + "</b> of " + room + (next ? " spots. The next one opens at " + next + " finds." : " spots.") + " More of the same make a find better.", "empty"));
-  places.forEach(([name], t) => {
-    if (!townUnlocked(t)) return;
-    const got = finds.map((_, i) => i).filter((i) => Math.floor(i / 5) === t),
+  [...places, ...(save.road.open ? [["On the road"]] : [])].forEach(([name], t) => {
+    const road = t === places.length, been = road || save.towns.includes(t);
+    if (!road && !townUnlocked(t)) return;
+    const got = finds.map((_, i) => i).filter((i) => Math.min(places.length, Math.floor(i / 5)) === t),
       all = got.every((i) => save.finds[i]);
-    list.append(node(townUnlocked(t) && save.towns.includes(t) ? name + (all ? " · complete, all sales +10%" : "") : "???", "title"));
-    if (!save.towns.includes(t)) return;
+    list.append(node(been ? name + (all ? " · complete, all sales +10%" : "") : "???", "title"));
+    if (!been) return;
     const grid = node("", "finds");
     got.forEach((i) => {
       const have = save.finds[i] || 0,

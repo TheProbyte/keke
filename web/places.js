@@ -4,6 +4,7 @@ const cycle = [["day", 130], ["dusk", 55], ["night", 95]];
 // The first stretch is always a clear day, so there's nothing to squint at.
 const settled = () => save.trips > 0 || unlocked("order");
 function phase() {
+  if (home === "road" && roadSky[roadLook()]) return roadSky[roadLook()];
   if (save.sky !== "auto") return save.sky;
   if (!settled()) return "day";
   let t = (Date.now() / 1000) % cycle.reduce((n, p) => n + p[1], 0);

@@ -47,7 +47,7 @@ function repeatable(el, action) {
 function closePanel(from = 0, speed = 0) {
   if (newsHeld()) return;
   // However it's closed, they've seen it.
-  if (panel === "Version 2 is out!") save.news = newsNow;
+  if (panel === newsTitle) save.news = newsNow;
   const open = !!panel,
     paying = panel === "Welcome back";
   if (panel) sfx.close();
@@ -139,6 +139,10 @@ function buyStation(i, el, n = batch(i)) {
     save.dp++;
     celebrate("New: " + stations[i][0]);
     if (panel === "Upgrade") openPanel("Upgrade");
+  } else if (lookLevels.slice(4).some((n) => before < n && save.lv[i] >= n)) {
+    if (held) clearCheers();
+    celebrate(["Crystal!", "Starlight!", "Every color!"][machineTier(i) - 5]);
+    notice(stations[i][0] + ": level " + save.lv[i] + ", and it’s never looked like this");
   } else if (milestoneCount(save.lv[i]) > marks && (!held || performance.now() - lastCheer > 1300)) {
     if (held) clearCheers();
     pop("Level " + save.lv[i] + "!", 0, 92, "#ffe45e", 2);
@@ -362,7 +366,7 @@ sheets.Regular = (list) => {
 sheets.Goals = (list) => {
   goalTabs();
   if (goalsTab === "secrets") return secretPage(list);
-  const open = goals.map((g, i) => i).filter((i) => !save.claimed.includes(i));
+  const open = goals.map((g, i) => i).filter((i) => !save.claimed.includes(i) && (roadOpen() || !["stops", "busParts", "stamps"].includes(goals[i][2])));
   list.append(node("Each finished goal adds " + short(goalShare() * 100) + "% to all sales · <b>" + save.claimed.length + "</b> of " + goals.length, "empty"));
   if (treatReady()) {
     const row = node(icon("heart") + "<div><b>Daily treat</b><small>Come back tomorrow for a better one</small></div>", "row ready");
@@ -672,7 +676,7 @@ function goTravel(i) {
 }
 
 sheets["Welcome back"] = (list) => {
-  list.append(node("<small>While you were away, Origin sold</small>" + '<div class="big">' + icon("coin") + "<span></span></div><small>" + short(away.cups) + " cups in " + away.time + "</small>", "away"));
+  list.append(node("<small>While you were away, Origin sold</small>" + '<div class="big">' + icon("coin") + "<span></span></div><small>" + short(away.cups) + " cups in " + away.time + "</small>" + (away.road > 0 ? '<small class="also">' + icon("bus") + " The road made " + cash(away.road) + ", waiting in the bus</small>" : ""), "away"));
   const el = list.querySelector(".big span"),
     began = performance.now();
   const roll = () => {
@@ -772,31 +776,6 @@ sheets.Settings = (list) => {
   wipe.classList.add("danger");
   list.append(button("Secret Dev Settings", () => openPanel("Dev settings"), "secret"));
 };
-sheets["Dev settings"] = (list) => {
-  list.append(node("Shortcuts for testing. They change your real save.", "empty"));
-  const cheats = [
-    ["+1 hour of sales", () => gainCash(Math.max(1000, perSecond() * 3600))],
-    ["+10 Dream Points", () => (save.dp += 10)],
-    ["+5 Golden Beans", () => ((save.beans += 5), (save.allBeans += 5))],
-    ["+500 Golden Beans", () => ((save.beans += 500), (save.allBeans += 500))],
-    ["Fill the rush bar", () => (save.meter = 1)],
-    ["Unlock every feature", () => features.forEach(([id]) => unlocked(id) || unlockFeature(id))],
-    ["Send a golden bean", () => (unlocked("golden") || unlockFeature("golden"), (nextGolden = 0), closePanel())],
-    ["Send a special bean", () => (unlocked("golden") || unlockFeature("golden"), sendBean(performance.now(), ["rainbow", "shower", "shy"][stat("cheat") % 3]), count("cheat"), closePanel())],
-    ["The van is back", () => ((save.trip.until = 1), (vanSeen = false), closePanel())],
-    ["Town moment", () => (closePanel(), startMoment())],
-    ["Lulu digs", () => (unlocked("golden") || unlockFeature("golden"), (nextDig = 0), closePanel())],
-    ["Open the shop", () => ((save.shop = 12), (save.open = save.stats.opened = 1), paintLayers(false), openShop())],
-    ["Reach the next town", () => (save.run = Math.max(save.run, beanUnit() * 1.01, beanTarget(2)))],
-  ];
-  for (const [label, act] of cheats)
-    list.append(button(label, () => {
-      act();
-      persist();
-      hudNow();
-      if (panel) notice(label);
-    }));
-};
 sheets["How to play"] = (list) => {
   const steps = [
     ["cup", "Tap to brew", "Every tap earns a little. Five taps fill a cup, and a guest pays extra for it. A better kettle doubles your taps. Or keep a finger down: it brews by itself, slowly at first, and faster with every hold upgrade."],
@@ -843,6 +822,7 @@ sheets["Back up save"] = (list) => {
   list.append(button("Restore from code", () => {
     try {
       const data = revive(decodeURIComponent(escape(atob(area.value.trim()))));
+      devKeep("loaded a save code");
       restore(data);
       notice("Save restored");
     } catch (e) {

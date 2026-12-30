@@ -192,8 +192,17 @@ function watchDrinks() {
 const newsDue = () => save.news < newsNow;
 const newsHold = 4000;
 let newsFrom = -1e9;
-const newsHeld = () => panel === "Version 2 is out!" && performance.now() - newsFrom < newsHold;
+const newsTitle = "Version 3 is out!";
+const newsHeld = () => panel === newsTitle && performance.now() - newsFrom < newsHold;
 const newsLines = [
+  ["bus", "The last town isn’t the end anymore."],
+  ["Travel", "Places nobody’s put on a map."],
+  ["Upgrade", "Machines you’ve never seen, and the old ones keep getting prettier."],
+  ["Guests", "Everybody’s looking for something to do. They’d like to help."],
+  ["heart", "Nothing starts over. What you build out there stays."],
+];
+// For whoever slept through the one before
+const olderNews = [
   ["Guests", "Some new faces in line. You might know a few."],
   ["party", "People have started making plans, and you’re invited."],
   ["medal", "Your drinks are building a reputation."],
@@ -204,13 +213,13 @@ const newsLines = [
 function tellNews() {
   if (!newsDue()) return false;
   newsFrom = performance.now();
-  openPanel("Version 2 is out!");
+  openPanel(newsTitle);
   sfx.fanfare();
   return true;
 }
-sheets["Version 2 is out!"] = (list) => {
+sheets[newsTitle] = (list) => {
   list.append(node("Changes and additions", "empty"));
-  newsLines.forEach(([art, text], k) => {
+  [...newsLines, ...(save.news < 1 ? olderNews : [])].forEach(([art, text], k) => {
     const row = node(icon(art) + "<div><small>" + text + "</small></div>", "row news");
     row.style.animationDelay = 0.25 + k * 0.4 + "s";
     list.append(row);

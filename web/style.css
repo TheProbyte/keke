@@ -255,7 +255,8 @@ header.tight {
   height: 20px;
 }
 /* The bakery */
-#treats {
+#treats,
+#till {
   display: none;
 }
 .bakery #cash,
@@ -689,12 +690,12 @@ footer {
   border-radius: 18px;
 }
 /* Next up fills with green as you save */
-:is(#next, #bake-next) {
+:is(#next, #bake-next, #road-next) {
   justify-content: flex-start;
   touch-action: none;
   background: linear-gradient(90deg, #dff3b0 var(--fill, 0%), #f3e0bf var(--fill, 0%));
 }
-:is(#next, #bake-next):enabled {
+:is(#next, #bake-next, #road-next):enabled {
   background: var(--leaf);
   box-shadow:
     inset 0 -5px var(--leaf-dark),
@@ -702,28 +703,28 @@ footer {
     0 4px #523036;
 }
 /* Held down: it sinks in, warms up and shines, faster and faster */
-:is(#next, #bake-next) {
+:is(#next, #bake-next, #road-next) {
   position: relative;
   -webkit-touch-callout: none;
   transition: translate 0.09s;
 }
-:is(#next, #bake-next) > * {
+:is(#next, #bake-next, #road-next) > * {
   pointer-events: none;
 }
-:is(#next, #bake-next).held {
+:is(#next, #bake-next, #road-next).held {
   translate: 0 3px;
 }
-:is(#next, #bake-next).hot:enabled {
+:is(#next, #bake-next, #road-next).hot:enabled {
   box-shadow:
     inset 0 -3px var(--leaf-dark),
     inset 0 4px #eaffb0,
     0 1px #523036,
     0 0 calc(var(--heat, 0) * 20px) calc(var(--heat, 0) * 5px) #ffe27acc;
 }
-:is(#next, #bake-next).short:enabled {
+:is(#next, #bake-next, #road-next).short:enabled {
   background: linear-gradient(90deg, #cdeb93 var(--fill, 0%), #f3e0bf var(--fill, 0%));
 }
-:is(#next, #bake-next) > u {
+:is(#next, #bake-next, #road-next) > u {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -731,10 +732,10 @@ footer {
   opacity: 0;
   transition: opacity 0.2s;
 }
-:is(#next, #bake-next).hot:not(.short) > u {
+:is(#next, #bake-next, #road-next).hot:not(.short) > u {
   opacity: calc(0.35 + var(--heat, 0) * 0.5);
 }
-:is(#next, #bake-next) > u i {
+:is(#next, #bake-next, #road-next) > u i {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -854,49 +855,49 @@ body:has(#spree) :is(#coach, aside) {
 #shade:not([hidden]) ~ #hi {
   display: none;
 }
-:is(#next, #bake-next) > span {
+:is(#next, #bake-next, #road-next) > span {
   flex: 1;
   min-width: 0;
 }
-:is(#next, #bake-next) small {
+:is(#next, #bake-next, #road-next) small {
   font-size: 12px;
 }
-:is(#next, #bake-next):enabled small,
-:is(#next, #bake-next):enabled em {
+:is(#next, #bake-next, #road-next):enabled small,
+:is(#next, #bake-next, #road-next):enabled em {
   color: #2c5133;
 }
-:is(#next, #bake-next) b,
-:is(#next, #bake-next) em {
+:is(#next, #bake-next, #road-next) b,
+:is(#next, #bake-next, #road-next) em {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-:is(#next, #bake-next) b {
+:is(#next, #bake-next, #road-next) b {
   font-size: 17px;
 }
-:is(#next, #bake-next) em {
+:is(#next, #bake-next, #road-next) em {
   font: 700 12px/1.2 Round;
   color: #7d4a3c;
 }
-:is(#next, #bake-next) strong {
+:is(#next, #bake-next, #road-next) strong {
   font: 700 19px Round;
 }
-.two :is(#next, #bake-next) {
+.two :is(#next, #bake-next, #road-next) {
   gap: 7px;
   padding: 5px 9px 10px 6px;
 }
-.two :is(#next, #bake-next) small {
+.two :is(#next, #bake-next, #road-next) small {
   display: none;
 }
-.two :is(#next, #bake-next) b {
+.two :is(#next, #bake-next, #road-next) b {
   font-size: 15px;
   white-space: normal;
 }
-.two :is(#next, #bake-next) em {
+.two :is(#next, #bake-next, #road-next) em {
   font-size: 11.5px;
 }
-.two :is(#next, #bake-next) strong {
+.two :is(#next, #bake-next, #road-next) strong {
   font-size: 17px;
 }
 #pour {
@@ -1143,10 +1144,10 @@ article {
   height: 31px;
   margin-bottom: 11px;
 }
-:is(#next, #bake-next) .tile {
+:is(#next, #bake-next, #road-next) .tile {
   background: #fffaf0cc;
 }
-:is(#next, #bake-next) .tile em {
+:is(#next, #bake-next, #road-next) .tile em {
   font: 700 11px/14px Round;
   color: #fff;
 }
@@ -1779,7 +1780,7 @@ aside.show {
   }
 }
 @media (max-width: 355px) {
-  .two :is(#next, #bake-next) .tile {
+  .two :is(#next, #bake-next, #road-next) .tile {
     display: none;
   }
   #pour b {
@@ -2043,4 +2044,310 @@ aside,
 }
 .action.wait:disabled {
   opacity: 1;
+}
+
+/* The road */
+.road #cash,
+.road #dream,
+.road #beans,
+.road #side {
+  display: none;
+}
+.road #till {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 7px;
+}
+#till .icon {
+  grid-row: 1/4;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+}
+#till b {
+  font: 700 24px/1 Round;
+}
+#till small {
+  font-size: 12px;
+  line-height: 1.1;
+}
+#till i {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 1px 7px 2px;
+  border-radius: 9px;
+  background: #ffe2b8;
+  color: #8a4f1c;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.1;
+}
+#till.hot small {
+  color: #b9542a;
+  font-weight: 700;
+}
+.road .actions .action {
+  position: relative;
+  font-size: 15px;
+}
+#road-more > i {
+  position: absolute;
+  right: -3px;
+  top: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: #ff6257;
+}
+#road-more > i[hidden] {
+  display: none;
+}
+#open-road {
+  position: absolute;
+  right: calc(-1 * max(3vw, 50vw - 255px));
+  top: 92px;
+  pointer-events: auto;
+  width: 40px;
+  height: 42px;
+  padding: 0 0 0 3px;
+  border: 2px solid var(--edge);
+  border-right: 0;
+  border-radius: 13px 0 0 13px;
+  background: #fff6e6;
+}
+#open-road[hidden] {
+  display: none;
+}
+#open-road .icon {
+  width: 30px;
+  height: 30px;
+}
+#open-road i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: #ff6257;
+}
+.roadmap {
+  display: grid;
+  gap: 0;
+}
+.roadmap button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 34px 0 0;
+  padding: 6px 8px 8px 6px;
+  text-align: left;
+  border-width: 2px;
+  border-radius: 14px;
+  background: #fff6e6;
+}
+.roadmap button:nth-child(even) {
+  margin-right: 0;
+  margin-left: 34px;
+}
+/* The road itself, from one stop to the next */
+.roadmap > :not(:last-child) {
+  position: relative;
+  margin-bottom: 24px;
+}
+.roadmap > :not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -25px;
+  width: 0;
+  height: 23px;
+  border-left: 5px dotted #b98a5c;
+}
+.roadmap .on {
+  background: #ffe9a8;
+}
+.roadmap .pic {
+  flex: none;
+  width: 82px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 9px;
+  image-rendering: pixelated;
+}
+.roadmap button > .icon {
+  flex: none;
+  width: 82px;
+}
+.roadmap div {
+  flex: 1;
+  min-width: 0;
+}
+.roadmap b,
+.roadmap small {
+  display: block;
+}
+.roadmap small {
+  font-size: 13px;
+}
+.roadmap .portrait {
+  flex: none;
+  width: 40px;
+}
+.roadmap .nobody {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed #b98a5c;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 30px;
+  color: #b98a5c;
+}
+.roadmap .past {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 14px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+.swatches button {
+  height: 40px;
+  padding: 0;
+  border-width: 2px;
+  border-radius: 12px;
+}
+.swatches .on {
+  box-shadow: 0 0 0 3px #fff6e6, 0 0 0 5px var(--edge);
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.parts > div {
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 3px;
+  min-height: 78px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: #fff6e6;
+  text-align: center;
+}
+.parts .pic {
+  max-width: 100%;
+  height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.parts small {
+  font-size: 12px;
+  line-height: 1.1;
+}
+.stampmap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 8px;
+}
+.stampmap .way {
+  margin-bottom: -10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+.stampmap button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 74px;
+  padding: 4px 3px 7px;
+  border: 2px dashed #b98a5c;
+  border-radius: 12px;
+  background: #f6e2bf;
+  box-shadow: none;
+  color: #8a6a50;
+}
+.stampmap button:not(.last)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -16px;
+  height: 13px;
+  border-left: 4px dotted #b98a5c;
+}
+.stampmap .open,
+.stampmap .have {
+  border: 2px solid var(--edge);
+  background: #fff6e6;
+  color: inherit;
+}
+.stampmap .have {
+  background: #cfe8b8;
+}
+.stampmap .on {
+  outline: 3px solid #ff9a5a;
+  outline-offset: 1px;
+}
+.stampmap .icon {
+  width: 24px;
+  height: 24px;
+}
+.stampmap b {
+  font-size: 13px;
+  line-height: 1.1;
+}
+.stampmap small {
+  font-size: 12px;
+}
+.stampmap .last {
+  grid-column: 1/4;
+  min-height: 60px;
+}
+.stampinfo {
+  position: sticky;
+  top: -8px;
+  z-index: 2;
+}
+.row .hearts {
+  margin-left: 5px;
+}
+.everybody img {
+  display: block;
+  width: 100%;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+.also .icon {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+/* Dev settings */
+.row.dev input {
+  width: 84px;
+  height: 40px;
+  padding: 0 8px;
+  border: 2px solid var(--edge);
+  border-radius: 11px;
+  background: #fffaf0;
+  color: inherit;
+  font: 700 16px/1 Round;
+  text-align: right;
+}
+.row.dev .buy {
+  min-width: 56px;
+}
+.buy.quiet:enabled {
+  background: #f1d3a4;
 }

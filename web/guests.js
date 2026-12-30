@@ -36,7 +36,7 @@ function nextGuest() {
   const other = couples[lastGuest];
   if (other !== undefined && lastGuest === waiting.at(-1)?.id && ![...waiting, ...leaving].some((p) => p.id === other)) return (lastGuest = other);
   const pool = guestPool(),
-    busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : [], driving(), browser()),
+    busy = [...waiting, ...leaving].map((p) => p.id).concat(onShift() ? 3 : [], driving(), browser(), atRoad() || slide?.to ? roadFolk() : []),
     away = (id) => id !== lastGuest && !busy.includes(id) && (id !== 42 || (cindyDue() && Math.random() < 0.2)) && (id !== 45 || steveDue()),
     free = pool.filter(away),
     unmet = free.filter((id) => !save.visits[id]);
@@ -195,7 +195,7 @@ function sale({ paid }, x) {
   if (panel || inRush()) return;
 }
 const cheering = (person) => performance.now() - person.cheer < 690;
-const guestY = () => (inside() ? 256 : 252);
+const guestY = () => (atRoad() ? 272 : inside() ? 256 : 252);
 // Those on their way out walk a little nearer to us.
 const farOf = (person) => (person.time === undefined ? 0 : Math.min(12, (person.from - person.x) * 0.2));
 function queue(t) {
@@ -283,7 +283,7 @@ function noticed(x, y, n = 5) {
 }
 function sayHello(person, talks = true) {
   const now = performance.now(),
-    here = !atBakery();
+    here = !home;
   // They stop for it, then go on their way.
   person.still = 1;
   // They light up every time, so you know it was them you tapped.

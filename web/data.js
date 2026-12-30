@@ -193,6 +193,9 @@ const finds = [
   ["Wool mitten", "all", 0.02, 0], ["Sleigh bell", "orders", 0.08, 0], ["Snow globe", "taps", 0.06, 1], ["Cuckoo clock", "away", 0.1, 2], ["Aurora in a jar", "event", 0.15, 3],
   ["Moon rock", "all", 0.02, 0], ["Space pen", "taps", 0.04, 0], ["Little rover", "cheap", 0.01, 1], ["Lost satellite", "golden", 0.2, 2], ["Bottled star", "beans", 0.06, 3],
   ["Long white feather", "taps", 0.04, 0], ["Runaway kite", "all", 0.02, 0], ["Weather vane", "event", 0.08, 1], ["Cloud in a cup", "d6", 0.2, 2], ["End of the rainbow", "all", 0.08, 3],
+  // One from every stop on the road
+  ["Golden acorn", "taps", 0.05, 2], ["Movie ticket", "event", 0.1, 2], ["Heart-shaped pearl", "all", 0.03, 2], ["Waving cat", "golden", 0.18, 2],
+  ["Gold record", "away", 0.08, 2], ["Jar of sunshine", "all", 0.03, 2], ["Moon’s spare nightcap", "away", 0.08, 2], ["Golden to-go cup", "all", 0.05, 3],
 ];
 // How many can stand on the shelf, once this many different ones are found
 const shelfRoom = [0, 0, 4, 10, 18];
@@ -508,6 +511,11 @@ const goals = [
   ["House special", "Win 15 drink medals", "drinkMedals", 15, 6],
   ["Head in the clouds", "Visit all 6 towns", "towns", 6, 6],
   ["First batch", "Sell 100M cups", "cups", 100e6, 6],
+  ["On the road again", "Open 4 stops", "stops", 4, 8],
+  ["Fully loaded", "Put all 12 things on the bus", "busParts", 12, 10],
+  ["The long way home", "Reach Origin Street", "stops", 8, 12],
+  ["Stamp collector", "Earn 80 stamps", "stamps", 80, 12],
+  ["Off the map", "Open 15 stops", "stops", 15, 15],
 ];
 
 // Features arrive one at a time. id, when, icon, title, how it works
@@ -526,4 +534,5 @@ const features = [
   ["drinks", () => save.trips > 0, "medal", "Signature drinks", "Your drinks have a name by now. Every cup you’ve ever sold of a drink makes it worth more, and that comes along to every town. See how far each one is in Upgrade, under the medal."],
   ["bakery", () => stat("opened") >= 1 && (save.cafe >= 1 || save.trips > 0), "bakery", "The bakery", "There’s a second counter next door! Swipe left to see it. Brady, Mikayla and Gabby bake there day and night, and everything they learn adds to all sales, in every town."],
   ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Finish the shop here first; Travel shows what’s left. Then move to a new town and earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
+  ["road", () => (save.place === 5 && save.lv.every((lv) => lv > 0)) || (save.place !== 5 && save.towns.includes(5)), "bus", "A letter for Keke", "“This old bus has been in my barn for years. She runs, mostly. Take her wherever there’s coffee missing.” The keys are taped to the back. Tap the bus on the right to drive. The road has a till of its own, and nothing on it ever starts over: every stop you open stays yours and keeps earning."],
 ];

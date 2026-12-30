@@ -1014,7 +1014,7 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
   }
   pose.k = k;
   // Everyone bounds along on the Moon.
-  if (save.place === 4 && mode === "walk") lift = snap(Math.abs(Math.sin(k * Math.PI)) * 9);
+  if (save.place === 4 && !home && mode === "walk") lift = snap(Math.abs(Math.sin(k * Math.PI)) * 9);
   const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose), undefined, feet);
   if (floorPass !== "body") sunShadow(0, 0, 20, 14), mirrored(body, lift);
   if (floorPass === "mirror") return c.restore();
@@ -1034,7 +1034,7 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
 // ---- Keke
 // At the stand she wears her waffle henley with the sleeves pushed up. In the shop
 // it's the green tee, hair tied low and a towel over her shoulder.
-const kekeLook = (wearing = save.apron, work = inside()) => {
+const kekeLook = (wearing = save.apron, work = indoors()) => {
   const [, , apron, trim] = aprons[wearing];
   return {
     hair: "#c25f32", hair2: "#f4cf86", skin: "#ffd9bd", pants: "#4a4458", shoes: "#c9573f", style: "keke", extra: "keke", build: 1, blush: "#ff9a90", apron, apronTrim: trim, bare: true,
@@ -1068,7 +1068,7 @@ function kettle(m, [hx, hy], tilt, way, color) {
   m.next().limb(...at(-5, -3), 1.2, ...at(-7.5, -1), 1.1, "#5a3d48").limb(...at(-7.5, -1), 1.1, ...at(-5, 4), 1.1, "#5a3d48");
 }
 // The dripper stands to her right at the cart and to her left in the shop.
-const pourWay = () => (inside() ? 1 : -1);
+const pourWay = () => (indoors() ? 1 : -1);
 // She keeps pouring between taps, so her arm never goes up and down with them.
 const tapPour = () => pouring || performance.now() - lastPress < 1500;
 // Which pose Keke is in right now. She reacts to you before anything else.
@@ -1135,7 +1135,7 @@ function barista(x, s, floor = 180) {
     blink = !from && s % 4.3 < 0.14,
     [kind, f] = next,
     air = kind === "idle" && !from ? Math.round(breeze(x) * 2) : 0;
-  litBy(0, () => stamp(["keke", save.apron, save.kettle, inside(), kind, f, blink, air, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
+  litBy(0, () => stamp(["keke", save.apron, save.kettle, indoors(), kind, f, blink, air, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
     kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween], air)));
 }
 // ---- Drinks
