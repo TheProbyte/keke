@@ -34,6 +34,9 @@ with game() as g:
     assert js("golden===null && stat('goldens')===was+1")
 
     # ---- Lulu digs, with help or without, outside and in the shop.
+    # She stays out of the rain, and in winter it never does.
+    js("season=()=>'winter'")
+    assert not js("raining()")
     js("closePanel();window.clockS=0;window.stroll=n=>{for(let i=0;i<n;i++)moveDog(1/30,clockS+=1/30)};waiting.length=leaving.length=0")
     for shop in (0, 1):
         js(f"save.open={shop};save.lv[8]=0;page();dig=null;nextDig=0;stroll(120)")

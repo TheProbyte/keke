@@ -67,6 +67,8 @@ with game() as g:
     rate = js("stopRate(0)")
     tab.locator("article .row button:enabled").first.click()
     assert js("save.road.stops[0].boss") == top and js("rightPlace(0,save.road.stops[0].boss)") and js("stopRate(0)") > rate * 1.9
+    # (somebody still standing in line in town can't take the van)
+    js("waiting.length=leaving.length=0")
     assert js("roadFolk().includes(save.road.stops[0].boss) && vanFolk().includes(save.road.stops[0].boss)")
     js("closePanel()")
 
@@ -148,7 +150,15 @@ with game() as g:
     assert len(names) == 7
 
     # ---- Dev settings: anywhere from anywhere, any amount, and all of it can be undone
-    js("window.was=JSON.stringify([save.place,save.lv,save.cash,save.road.open]);devPage='go';openPanel('Dev settings')")
+    js("devPage='go';openPanel('Dev settings')")
+    keys = lambda code: [tab.locator(".pinpad").get_by_role("button", name=n, exact=True).click() for n in code]
+    keys("246")
+    assert js("!!document.querySelector('.pinpad') && !document.querySelector('.tabs')"), "a wrong code opens nothing"
+    keys("135")
+    assert js("!document.querySelector('.pinpad') && !!document.querySelector('.tabs')")
+    js("closePanel();devOpenUntil=0;openPanel('Dev settings')")
+    assert js("!!document.querySelector('.pinpad')"), "and it closes again"
+    js("devOpenUntil=Infinity;window.was=JSON.stringify([save.place,save.lv,save.cash,save.road.open]);devPage='go';openPanel('Dev settings')")
     g.tap("Go to Snowglow Village")
     assert js("home===false && !panel && save.place===3 && save.towns.includes(3)") and js("JSON.stringify([0,save.lv,save.cash,save.road.open])===was")
     js("openPanel('Dev settings')")

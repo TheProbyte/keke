@@ -103,7 +103,32 @@ function devMend() {
 // ---- The sheet
 let devPage = "go";
 const devPages = [["go", "Go to"], ["set", "Money"], ["town", "Shop"], ["road", "Road"], ["fix", "Fix"]];
+// Three numbers first. It stays open while in use and for five minutes after.
+const devPin = "135";
+let devOpenUntil = 0;
+function pinPage(list) {
+  let typed = "";
+  const dots = node("<i></i>".repeat(devPin.length), "pindots"), pad = node("", "pinpad");
+  const show = () => dots.childNodes.forEach((dot, i) => dot.classList.toggle("on", i < typed.length));
+  for (const n of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"]) {
+    if (!n) { pad.append(node("")); continue; }
+    const b = button(n, () => {
+      typed = n === "⌫" ? typed.slice(0, -1) : typed + n;
+      show();
+      if (typed.length < devPin.length) return sfx.click();
+      if (typed === devPin) return (devOpenUntil = Date.now() + 3e5), sfx.shiny(), openPanel("Dev settings");
+      typed = "";
+      sfx.no();
+      setTimeout(show, 200);
+    });
+    b.setAttribute("aria-label", n === "⌫" ? "Delete" : n);
+    pad.append(b);
+  }
+  list.append(node("Enter the code", "empty"), dots, pad);
+}
 sheets["Dev settings"] = (list) => {
+  if (Date.now() > devOpenUntil) return pinPage(list);
+  devOpenUntil = Math.max(devOpenUntil, Date.now() + 3e5);
   const tabs = node("", "tabs");
   for (const [id, label] of devPages) tabs.append(button(label, () => ((devPage = id), sfx.click(), ($("article").scrollTop = 0), openPanel("Dev settings")), devPage === id ? "on" : ""));
   $("#tools").append(tabs);

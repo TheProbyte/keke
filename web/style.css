@@ -2351,3 +2351,31 @@ aside,
 .buy.quiet:enabled {
   background: #f1d3a4;
 }
+
+/* The code in front of the dev settings */
+.pindots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 6px 0 18px;
+}
+.pindots i {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #4a2b32;
+  border-radius: 50%;
+  background: #fffdf4;
+}
+.pindots i.on {
+  background: #8fd35f;
+}
+.pinpad {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  justify-content: center;
+  gap: 12px;
+}
+.pinpad button {
+  height: 60px;
+  font-size: 24px;
+}
