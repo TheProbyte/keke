@@ -3,7 +3,7 @@
 const key = "origin.v3",
   oldKeys = ["origin.v2", "origin.v1"];
 // Raise this when an update is big enough to tell everybody about it once.
-const newsNow = 2;
+const newsNow = 3;
 function fresh() {
   return {
     v: 3,
@@ -27,6 +27,8 @@ function fresh() {
     cafe: 0,
     // How many of the shop's comforts are in
     decor: 0,
+    // Pieces of the terrace; open is 2 once there is one
+    roof: 0,
     place: 0,
     towns: [0],
     trips: 0,
@@ -171,6 +173,8 @@ function revive(text) {
   s.staff = Math.min(staffCosts.length, s.staff);
   s.cafe = Math.min(fittings.length, s.cafe);
   s.decor = Math.min(comforts.length, Math.max(0, Math.floor(s.decor)));
+  s.open = Math.min(2, Math.max(0, Math.floor(s.open)));
+  s.roof = s.open === 2 ? Math.min(roofing.length, Math.max(0, Math.floor(s.roof) || 0)) : 0;
   const numbers = (map, ok = () => true) =>
     Object.fromEntries(Object.entries(map).filter(([k, n]) => Number.isFinite(n) && n >= 0 && ok(k)));
   s.stats = numbers(s.stats);
@@ -204,7 +208,7 @@ function revive(text) {
   delete s.dates;
   s.flowers = { day: Math.max(0, Math.floor(+s.flowers?.day) || 0), kind: Math.abs(Math.floor(+s.flowers?.kind) || 0) % 4 };
   s.photos = s.photos.filter((p) => p && p.at > 0 && Array.isArray(p.who) && places[p.place]).slice(-60)
-    .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: p.open ? 1 : 0, sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0, ...(p.lulu ? { lulu: 1 } : {}) }));
+    .map((p) => ({ at: +p.at, who: p.who.filter((id) => regulars[id]).slice(0, 2), place: +p.place, open: Math.min(2, Math.max(0, Math.floor(p.open) || 0)), sky: ["day", "dusk", "night"].includes(p.sky) ? p.sky : "day", text: Math.abs(Math.floor(p.text)) % 8 || 0, ...(p.lulu ? { lulu: 1 } : {}) }));
   if (!["auto", "day", "dusk", "night"].includes(s.sky)) s.sky = "auto";
   return s;
 }
@@ -228,6 +232,9 @@ let save = load();
 // What kind of day it is. days.js fills this in; headless tests see none.
 let today = () => "";
 const inside = () => !!save.open;
+// Up on the terrace: the same bar, but under the open sky
+const onRoof = () => save.open === 2;
+const underRoof = () => save.open === 1;
 // The bus is parked outside, whatever the shop in town looks like.
 const indoors = () => inside() && home !== "road";
 const perk = (id) => save.perks[id] || 0;
@@ -284,7 +291,7 @@ function shopMult(have = save.perks) {
   return (
     (1 + localSum("all")) *
     (1.1 + (have.hunter || 0) * 0.01) ** save.shop * (1 + save.staff * 0.5) * (1 + save.rank * 0.25) *
-    (save.open ? 2 : 1) * 1.4 ** save.cafe * 1.15 ** save.decor
+    (save.open ? 2 : 1) * 1.4 ** save.cafe * 1.15 ** save.decor * (onRoof() ? 1.5 : 1) * 1.25 ** save.roof
   );
 }
 const heartShare = (have = save.perks) => 0.02 + (have.friends || 0) * 0.005,
@@ -622,7 +629,10 @@ function strength() {
   }
   return strengthWith(have);
 }
-const climbFor = () => Math.max(1, (strength() ** climbShare / headStart) * 1.1 ** Math.min(save.place > 5 ? 6 : 12, save.trips));
+// A small lag adds up once numbers get this long, so from there prices keep step exactly.
+const longWay = 1e19;
+const climbOf = (s) => (s < longWay ? s ** climbShare : longWay ** climbShare * (s / longWay));
+const climbFor = () => Math.max(1, (climbOf(strength()) / headStart) * 1.1 ** Math.min(save.place > 9 ? 3 : save.place > 5 ? 6 : 12, save.trips));
 // The dearest shop pieces climb less steeply after the first town, so the end of one
 // isn't a long wait for a single lamp.
 const shopPrice = (n) => (save.climb && n > 20e12 ? 20e12 * (n / 20e12) ** 0.61 : n) * townScale();
@@ -661,6 +671,7 @@ const homework = () => [
   ["Baristas", Math.min(2, save.staff), 2],
   ["Shop fittings", save.cafe, fittings.length],
   ["Shop comforts", save.decor, comforts.length],
+  ["Rooftop terrace", onRoof() ? save.roof + 1 : 0, roofing.length + 1],
   ["Local know-how", Math.min(30, localLevels()), 30],
 ];
 const shopReady = () => oldTown() || homework().every(([, got, all]) => got >= all);
@@ -684,7 +695,7 @@ function travel(place) {
   save.climb = 1;
   save.climb = climbFor();
   const base = fresh();
-  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "stock", "jar", "boosts", "meter", "kettle", "brew", "local"])
+  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "roof", "stock", "jar", "boosts", "meter", "kettle", "brew", "local"])
     save[k] = base[k];
   save.shop = Math.min(12, perk("blue") * 3);
   save.lv = base.lv.map((n, i) => (i <= perk("seed") * 1.5 && perk("seed") ? 5 * perk("seed") + 5 + perk("brady") * 5 : i ? 0 : 1));
@@ -812,6 +823,15 @@ function cartUpgrades() {
     put("cafe", fittings[save.cafe][0], "Shop fitting " + (save.cafe + 1) + " of " + fittings.length + " · all sales ×1.4", shopPrice(fittings[save.cafe][1]), () => save.cafe++, () => perSecond() * 0.4);
   if (save.open && comforts[save.decor])
     put("decor", comforts[save.decor][0], comforts[save.decor][2] + " · all sales +15%", shopPrice(comforts[save.decor][1]), () => save.decor++, () => perSecond() * 0.15);
+  if (underRoof() && save.cafe >= fittings.length && save.decor >= comforts.length)
+    put("terrace", "Build the rooftop terrace", "Up the ladder, out into the open! All sales ×1.5", shopPrice(roofCost), () => {
+      save.open = 2;
+      count("roofs");
+    }, () => perSecond() * 0.5);
+  if (onRoof() && roofing[save.roof])
+    put("roof", roofing[save.roof][0], roofing[save.roof][2] + " · all sales +25%", shopPrice(roofing[save.roof][1]), () => {
+      if (++save.roof === roofing.length) count("roofsDone");
+    }, () => perSecond() * 0.25);
   return list.sort((a, b) => a.cost - b.cost);
 }
 // How fast people tap once they settle in, for judging what is worth buying.

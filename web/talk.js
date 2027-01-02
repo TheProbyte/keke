@@ -186,13 +186,14 @@ function photoPicture(photo) {
   crop.height = 84;
   c = crop.getContext("2d");
   c.drawImage(view, Math.floor(W / 2) - 48, ([92, 104, 96, 110, 100][photo.place] ?? 104), 96, 84, 0, 0, 96, 84);
-  if (photo.open) {
+  const walls = photo.open && photo.open !== 2;
+  if (walls) {
     r(0, 0, 96, 84, "#c98468");
     for (let y = 0; y < 60; y += 5) for (let x = (y % 2) * 5 - 5; x < 96; x += 10) r(x, y, 9, 4, (x * 7 + y) % 3 ? "#cf8c70" : "#bf7a5e");
     lettering("ORIGIN", 48, 8, "#ffe6a8", "#3b3644");
   }
   r(0, 72, 96, 12, photo.open ? "#c98350" : "#d9cdbd");
-  shadeNow = photo.sky === "night" && !photo.open ? "night" : "";
+  shadeNow = photo.sky === "night" && !walls ? "night" : "";
   const row = [...photo.who.slice(0, 1), "keke", ...photo.who.slice(1)],
     gap = row.length > 2 ? 30 : 34;
   row.forEach((who, i) => {

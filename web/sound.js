@@ -380,11 +380,11 @@ function tapRate(hit = 0) {
 const air = {};
 function playAir() {
   // Only when it changes: every nudge of a knob is work for the sound engine.
-  const size = menu ? 0.1 : home ? 0.2 : inside() ? 0.26 : 0.08;
+  const size = menu ? 0.1 : home ? 0.2 : underRoof() ? 0.26 : 0.08;
   if (roomSize && size !== air.size) roomSize.gain.setTargetAtTime((air.size = size), audio.currentTime, 0.5);
   nature();
   const wet = !menu && !home && !save.open && raining();
-  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && save.open ? 0.16 : 0], ["pour", tapSounds[save.tapSound][0] === "drip" && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
+  for (const [name, level] of [["rain", wet ? 0.2 : 0], ["cafe", !menu && !home && underRoof() ? 0.16 : 0], ["pour", tapSounds[save.tapSound][0] === "drip" && !pouring ? Math.max(0, Math.min(0.13, (tapRate() - 2.5) * 0.03)) : 0]]) {
     const want = canPlay() ? level : 0;
     if (want && !air[name]) air[name] = play(name, 0.0001, { loop: true, low: name === "pour" ? 1500 : 0 });
     if (!air[name]) continue;
@@ -405,7 +405,7 @@ function nature() {
   if (!natureAt) natureAt = now + 4000;
   if (now < natureAt) return;
   const at = audio.currentTime + 0.05,
-    far = menu || !inside() ? 1 : 0.35,
+    far = menu || !underRoof() ? 1 : 0.35,
     place = audio.createStereoPanner?.() || audio.createGain(),
     out = audio.createGain(),
     wait = (from, to) => (natureAt = now + 1000 * (from + Math.random() * (to - from)));
@@ -428,8 +428,8 @@ function nature() {
     wash.start(at, Math.random() * 0.5);
     wash.stop(at + length + 0.05);
   };
-  if (save.place === 4) {
-    // The Moon: a slow glassy chord
+  if (airless()) {
+    // The Moon, and further out: a slow glassy chord
     [0, 2, 4].forEach((n, i) => voice(out, hz(step(n + 5)), at + i * 0.5, 4, 0.01, "sine", 1.2));
     return void wait(16, 30);
   }
@@ -438,6 +438,9 @@ function nature() {
   if (save.place === 5 && Math.random() < 0.7) return swell(7, 0.026, 260, 1300), void wait(11, 22);
   if (save.place === 3) return swell(5.5, 0.028, 300, 1100), void wait(12, 24);
   // Thin wind and nothing else
+  // Waves in Carmel, a low steady roar on the Sun
+  if (save.place === 12 && Math.random() < 0.75) return swell(7, 0.045, 200, 850), void wait(9, 17);
+  if (save.place === 16) return swell(8, 0.03, 90, 340), void wait(10, 20);
   if (save.place === 7) return swell(7, 0.024, 180, 760), void wait(13, 26);
   if (raining()) return void wait(8, 12);
   if (phase() === "night") {
@@ -496,7 +499,7 @@ function playBand() {
   }
   if (band.next < audio.currentTime) band.next = audio.currentTime + 0.08;
   while (band.next < audio.currentTime + 0.28) {
-    const song = songs[save.place] || songs[0],
+    const song = songs[save.place] || farTown()?.song || songs[0],
       hot = !menu && save.boosts.rush?.until > Date.now(),
       beat = 60 / song.bpm / 4;
     playStep(song, band.tick, band.next + (band.tick % 2 ? beat * 0.22 : 0), beat, hot);

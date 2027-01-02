@@ -18,7 +18,7 @@ with game() as g:
 
     # ---- Every town dresses the machines differently, and they grow grander with their level.
     looks = js("(()=>{const at=save.place,lv=save.lv.slice(),out=[];for(let p=0;p<places.length;p++){save.place=p;for(const l of [1,25,50,100,200]){save.lv=save.lv.map(()=>l);out.push(places.length&&stations.map((_,i)=>machinePicture(i)).join())}}save.place=at;save.lv=lv;return new Set(out).size})()")
-    assert looks == 50, looks
+    assert looks == js("places.length") * 5 and looks == 90, looks
 
     # ---- Know-how: its own page, bought by holding, later ones stay a secret.
     js("save.cash=1e30;tab='local';openPanel('Upgrade')")
@@ -38,7 +38,7 @@ with game() as g:
     assert js("cartUpgrades().filter(u=>u.id==='local0').length") == (1 if js("save.local[0]") < 10 else 0)
     js("closePanel();save.local={}")
     # No two towns teach the same thing, and it starts over with the next town.
-    assert js("new Set(locals.flat().map(l=>l[0])).size") == 100
+    assert js("new Set(locals.flat().map(l=>l[0])).size") == 180
 
     # ---- The moment: only once there is some know-how, then a while of better sales.
     js("townMoment.next=0")
@@ -47,9 +47,9 @@ with game() as g:
     js("save.local={0:8}")
     g.until("momentOn()")
     assert js("eventMult()") >= 1.3
-    for place in range(6):
+    for place in range(18):
         js(f"save.place={place};page();save.boosts.local.until=Date.now()+20000")
-        tab.wait_for_timeout(260)
+        tab.wait_for_timeout(160)
     js("save.place=0;page();save.boosts.local.until=0;townMoment.next=1e12")
 
     # ---- Medals come once each and stay.
@@ -88,8 +88,8 @@ with game() as g:
         g.tap("Put it on the shelf")
     assert js("save.shown.length") == min(room, 4) and js("save.shown.includes(4)")
     # Broken saves are tidied up.
-    js("window.odd=JSON.parse(JSON.stringify(save));odd.shown=[99,-1,'x',4,4];odd.finds={77:3,4:-2,1:2};odd.local={40:3,1:99};odd.secrets=['nope','pets','pets'];odd.trip={kind:9,until:'x'};odd=revive(JSON.stringify(odd))")
-    assert js("odd.shown.every(i=>odd.finds[i]>0) && !odd.finds[77] && (odd.local[1]||0)<=10 && !odd.local[40] && !(odd.trip.kind>3)"), js("JSON.stringify([odd.shown,odd.finds,odd.local,odd.trip])")
+    js("window.odd=JSON.parse(JSON.stringify(save));odd.shown=[99,-1,'x',4,4];odd.finds={777:3,4:-2,1:2};odd.local={40:3,1:99};odd.secrets=['nope','pets','pets'];odd.trip={kind:9,until:'x'};odd=revive(JSON.stringify(odd))")
+    assert js("odd.shown.every(i=>odd.finds[i]>0) && !odd.finds[777] && (odd.local[1]||0)<=10 && !odd.local[40] && !(odd.trip.kind>3)"), js("JSON.stringify([odd.shown,odd.finds,odd.local,odd.trip])")
 
     # ---- Secrets: no page until the first is found, then hints.
     js("closePanel();save.secrets=[];openPanel('Goals')")

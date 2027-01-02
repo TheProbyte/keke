@@ -41,7 +41,7 @@ function devTown(i, clean) {
   if (!clean) return;
   // Like after a normal move, only without the beans
   const base = fresh();
-  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "stock", "jar", "boosts", "meter", "kettle", "brew", "shop", "lv"]) save[k] = base[k];
+  for (const k of ["cash", "run", "timers", "recipes", "staff", "rank", "open", "cafe", "decor", "roof", "stock", "jar", "boosts", "meter", "kettle", "brew", "shop", "lv"]) save[k] = base[k];
   save.climb = 1, save.climb = climbFor(), save.owed = 0;
 }
 // The road up to and including this stop. What's skipped is filled in the way somebody
@@ -207,7 +207,7 @@ const devSheets = {
   town({ title, field, act }) {
     title(places[save.place][0]);
     act("Finish this town", () => {
-      save.shop = improvements.length, save.open = 1, save.cafe = fittings.length, save.decor = comforts.length, save.staff = Math.max(2, save.staff), save.stats.opened = Math.max(1, stat("opened")), save.kettle = Math.max(save.kettle, 3);
+      save.shop = improvements.length, save.open = 2, save.roof = roofing.length, save.cafe = fittings.length, save.decor = comforts.length, save.staff = Math.max(2, save.staff), save.stats.opened = Math.max(1, stat("opened")), save.kettle = Math.max(save.kettle, 3);
       save.lv = save.lv.map((lv) => Math.max(lv, 25));
       for (let i = 0; localLevels() < 30 && i < 99; i++) { const k = i % locals[save.place].length; save.local[k] = Math.min(10, (save.local[k] || 0) + 1); }
       openShop(), paintLayers(false);

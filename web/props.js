@@ -664,13 +664,23 @@ const upgradeModels = {
     for (const [x, y, t] of [[-7, -15, "#ff9a78"], [7, -10, "#ffce65"]]) m.next().ball(x, y, 6.5, 7, t, { gloss: 1 }).dot(x - 6, y, 13, 1, ramp(t)[2]).dot(x - 5, y - 4, 11, 1, ramp(t)[2]).dot(x - 5, y + 4, 11, 1, ramp(t)[2]).next().slab(x - 3, y - 8, 7, 2, inkTone).slab(x - 3, y + 7, 7, 2, inkTone);
   },
   shop11: (m) => upgradeModels.cafe5(m),
+  // Up on the roof
+  terrace: (m) => { m.slab(-15, -6, 31, 6, roofWood, { corner: 0 }); for (let i = 0; i < 4; i++) m.dot(-14 + i * 8, -6, 1, 6, solid("#8a5f48")); for (const x of [-13, 13]) m.next().limb(x, -6, 1.1, x, -25, 1.1, "#8a5f48"); m.next().slab(-15, -14, 31, 2, "#e0b088", { corner: 0 }); for (let i = 0; i < 6; i++) m.dot(-12 + i * 5, -12, 1, 6, solid("#8d8290")); for (let i = 0; i < 5; i++) m.next().ball(-9 + i * 4.6, -23 + (i % 4 ? 2.5 : 1), 1.8, 1.8, "#ffdf8a", { gloss: 1 }); },
+  roof0: (m) => { for (let i = 0; i < 12; i++) m.limb(-16 + i * 2.7, -20 + Math.sin((i / 12) * Math.PI) * 8, 0.5, -13.3 + i * 2.7, -20 + Math.sin(((i + 1) / 12) * Math.PI) * 8, 0.5, "#3b2c38"); for (let i = 0; i < 5; i++) m.next().ball(-12 + i * 6, -14 + Math.sin(((i + 0.7) / 5) * Math.PI) * 7, 2.8, 3.2, "#ffdf8a", { gloss: 1 }); },
+  roof1: (m) => { for (let i = 0; i < 16; i++) m.ball(-13 + ((i * 7) % 27), -10 - ((i * 5) % 7), 3.6, 3, leafy[i % 3], { tilt: i }); for (const [x, y, t] of [[-10, -17, "#ff7f9c"], [-1, -20, "#fff4d8"], [9, -16, "#ffce65"]]) bloom(m, x, y, t, 1.3); m.next().slab(-15, -8, 31, 8, "#a8683f", { corner: 1 }); },
+  roof2: (m) => { const t = townCloth[save.place] || "#f0a08a"; for (let i = 0; i < 30; i++) m.slab(-15 + i, -24 + i * 0.35, 1, Math.max(1, 20 - i * 0.66), Math.floor(i / 5) % 2 ? "#fff6e6" : t, { corner: 0, round: 0.3 }); m.next().limb(-15, 0, 1.2, -15, -26, 1.2, "#8a5f48").limb(15, 0, 1.2, 15, -15, 1.2, "#8a5f48"); },
+  roof3: (m) => { for (let i = 0; i < 7; i++) m.ball(-12 + i * 4, -4, 3.4, 3.6, i % 2 ? "#9a94a2" : "#837d8c"); m.next().ball(0, -12, 6, 8, "#ff7a3c").next().ball(0, -11, 4, 6, "#ffbe4a").next().ball(0, -9, 2, 4, "#fff0a0"); },
+  roof4: (m) => { m.limb(0, -8, 1.4, 0, -16, 1.2, "#8a6244").next(); for (let i = 0; i < 11; i++) m.ball(Math.cos(i * 2.4) * (3 + (i % 4) * 2), -19 + Math.sin(i * 2.4) * (3 + (i % 4) * 1.5), 3.8, 3.2, leafy[i % 3], { tilt: i }); m.next().slab(-6, -9, 13, 9, "#cbb08a", { corner: 2, round: 0.9 }); },
+  roof5: (m) => { const t = townCloth[save.place] || "#e88f6a"; m.slab(-15, -19, 31, 12, "#b98a5a", { corner: 4 }).next().slab(-12, -17, 12, 9, "#fff4e2", { corner: 3 }).slab(1, -17, 12, 9, "#fff4e2", { corner: 3 }).next().slab(-5, -16, 8, 8, t, { corner: 2 }).next().slab(-16, -9, 33, 6, "#f6e6cc", { corner: 2 }).next().slab(-15, -3, 31, 3, "#96693f", { corner: 0 }); },
+  roof6: (m) => { for (const k of [-7, 0, 7]) m.limb(0, -13, 1, k, 0, 0.9, "#8a5f48"); m.next().limb(-10, -12, 2.4, 3, -18, 3, "#e9e4f0", { gloss: 1 }).next().limb(3, -18, 3.4, 10, -22, 4, "#c98a3c", { gloss: 1 }).dot(11, -25, 2, 4, solid("#a8e4ff")); },
+  roof7: (m) => { m.slab(-16, -18, 33, 1, "#3b3240").slab(-16, -4, 33, 1, "#3b3240"); for (const [a, b, w, h] of [[-13, -17, 11, 3], [-13, -17, 3, 13], [-5, -17, 3, 13], [-13, -7, 11, 3], [5, -17, 8, 3], [7, -17, 3, 13], [5, -7, 8, 3]]) m.next().slab(a, b, w, h, "#ffd06a", { corner: 0, gloss: 1 }); },
 };
 function upgradePicture(id) {
   if (id === "kettle") return machinePicture("kettle");
   if (id === "staff") return crewPicture(Math.min(save.staff, crew.length - 1));
   if (id.startsWith("local")) return localPicture(+id.slice(5));
   if (id.startsWith("recipe")) return drinkPicture(+id.slice(6));
-  const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : id === "decor" ? "decor" + save.decor : id,
+  const k = id === "shop" ? "shop" + save.shop : id === "cafe" ? "cafe" + save.cafe : ["decor", "roof"].includes(id) ? id + save[id] : id,
     area = k === "rank" ? [-9, -9, 18, 18] : [-18, -29, 37, 33];
   return picture("up" + k, area, upgradeModels[k]);
 }

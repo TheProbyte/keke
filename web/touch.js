@@ -30,7 +30,7 @@ function upgraded(id) {
     return steam(spot[0], spot[1] - spot[2] - 4, 2);
   }
   if (id === "staff") return nudge("bar"), nudge("floor"), glint(save.staff > 1 ? floorSpot()[0] : hunterX(), save.staff > 1 ? floorSpot()[1] - 30 : 140);
-  if (["rank", "shop", "cafe", "decor", "open"].includes(id)) return [-54, -18, 18, 54].forEach((x) => glint(x, 92, 14));
+  if (["rank", "shop", "cafe", "decor", "open", "terrace", "roof"].includes(id)) return [-54, -18, 18, 54].forEach((x) => glint(x, 92, 14));
   nudge(id === "kettle" ? "drip" : "cups");
   nudge("drip");
   glint(dripX(), 150);
@@ -103,7 +103,7 @@ function touchWorld(x, y) {
   if (Object.keys(save.stock).length && within(x, y, (inside() ? pickup - 10 : kekeX() + 12), barTop - 12, 22, 16)) return nudge("cups");
   if (flowersOut() && within(x, y, vaseSpot()[0] - 8, vaseSpot()[1] - 25, 16, 26)) return nudge("vase"), flutter("petal", bunches[save.flowers.kind], vaseSpot()[0], vaseSpot()[1] - 16, 3), say("rustle");
   if (!lulu.inBed && within(x, y, bx - 15, by - 10, 30, 13)) return nudge("bed"), say("pat");
-  return inside() ? touchShop(x, y, say) : touchStreet(x, y, say);
+  return onRoof() ? touchRoof(x, y, say) : inside() ? touchShop(x, y, say) : touchStreet(x, y, say);
 }
 function touchShop(x, y, say) {
   const front = Math.min(H - 6, Math.max(296, Math.round(floorLine) - 5));
@@ -174,7 +174,7 @@ function touchStreet(x, y, say) {
   if (Math.abs(x) > 74 && y < 184) return flutter(save.place === 2 ? "petal" : "leaf", save.place === 2 ? ["#ffb3c0", "#ffd8de"] : leafMix, x, y), say("rustle");
   if (y > 212) {
     const snowy = save.place === 3 || winter;
-    dust(x, y, snowy ? "#ffffff" : { 6: "#c8d0f4", 7: "#f0b088", 8: "#ffe4f0" }[save.place] || "#e9dfcf");
+    dust(x, y, snowy ? "#ffffff" : { 6: "#c8d0f4", 7: "#f0b088", 8: "#ffe4f0" }[save.place] || farTown()?.dust || "#e9dfcf");
     return say(snowy ? "crunch" : "pat");
   }
 }

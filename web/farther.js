@@ -487,6 +487,7 @@ function paintSupply(s) {
 }
 // In front of everybody: dust on Mars, glitter at the ranch, and the zoomies
 function townDust(s) {
+  if (farTown()) return void farTown().front?.(s);
   const L = W / 2;
   if (save.place === 7) for (let i = 0; i < 12; i++) {
     const x = ((s * (26 + (i % 4) * 9) + i * 47) % (W + 30)) - L - 15, y = 70 + ((i * 67) % 240) + Math.sin(s + i) * 4;
@@ -500,7 +501,7 @@ function townDust(s) {
 }
 // All of them, at once, for no reason at all
 function zoomies(s) {
-  if (save.place !== 9 || !momentOn() || inside() || menu || home) return;
+  if (save.place !== 9 || !momentOn() || underRoof() || menu || home) return;
   const gone = 25 - momentLeft() / 1000;
   for (let i = 0; i < 7; i++) {
     const lap = W + 150, run = gone * (78 + (i % 3) * 9) - i * 27, turn = Math.floor(run / lap);
@@ -517,6 +518,7 @@ function farWindow(s) {
   c.save();
   c.beginPath(), c.rect(-L, 72, L - 50, 80), c.clip();
   c.translate(-L + 22, -38);
+  if (farTown()) farTown().window(s, gone);
   if (save.place === 6) for (const [k, x] of [[0, -12], [2, 10]]) jumper([...jumpers[k].slice(0, 3), x, k], s, 1.7);
   if (save.place === 7) c.translate(-supplyAt, 0), paintSupply(s);
   if (save.place === 8) discoBall(0, 132, 11, s);
@@ -525,6 +527,7 @@ function farWindow(s) {
 }
 // Sparks while it lasts
 function farMoment(x) {
+  if (farTown()) return void farTown().spark(x, 70 + Math.random() * 70);
   const y = 70 + Math.random() * 70;
   if (save.place === 6) add("spark", x, y + 60, { vy: -26, life: 1.3, color: boingTones[Math.floor(Math.random() * 6)] });
   else if (save.place === 7) add("fleck", x, y, { vy: 14, vx: 10, life: 1.6, size: 1, color: ["#ffe0a8", "#ffb87a", "#ffffff"][Math.floor(Math.random() * 3)] });
@@ -609,6 +612,7 @@ const farMurals = [
 
 // ---- What answers to a tap out there
 function touchFar(x, y, say) {
+  if (farTown()) return farTown().touch?.(x, y, say);
   const L = W / 2;
   if (save.place === 6 && y > 100 && y < 190 && Math.abs(x) > 40) {
     for (let i = 0; i < 5; i++) add("spark", x + spread(12), y, { vx: spread(16), vy: -18, life: 0.8, color: boingTones[i] });

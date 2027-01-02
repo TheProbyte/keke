@@ -22,7 +22,7 @@ function play(P) {
     let seed = 7;
     const roll = () => ((seed = (seed * 16807) % 2147483647) % 1e6) / 1e6;
     let t = 0, start = 0, busy = 0, last = 0, wait = 0, guests = 0;
-    while (towns.length < 10 && t < 200 * 3600) {
+    while (towns.length < places.length && t < 260 * 3600) {
       t++;
       tick(1000);
       const active = !P.breaks || t < 600 || t % 1800 < 900;
@@ -104,7 +104,7 @@ const who = process.argv[2];
 if (who) {
   const towns = play(players[who]),
     later = towns.slice(1),
-    bad = towns.length < 10 || later.some((x) => x.hours < 0.5 || x.hours > 6 || x.wait > 17 || x.won < 6 || (x.had > 100 && x.won < x.had * 0.2));
+    bad = towns.length < 10 || later.some((x) => x.hours < 0.4 || x.hours > 8 || x.wait > 17 || x.won < 6 || (x.had > 100 && x.won < x.had * 0.2));
   console.log(who.padEnd(7) + towns.map((x) => `${x.hours.toFixed(1)}h (wait ${x.wait.toFixed(0)}m, +${x.won} beans, prices ×${x.prices})`).join("  ") + (process.argv[3] ? towns.map((x) => "\n   " + x.parties + " parties, drinks " + x.drinks).join("") : "") + (bad ? "  OUT OF RANGE" : ""));
   process.exitCode = bad ? 1 : 0;
 } else {

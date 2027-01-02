@@ -38,7 +38,7 @@ function barHand(x, s, floor) {
       : shy ? { ...idlePose(f / 8), turn: -0.3, eyes: f < 4 ? "down" : "open", handL: [-9, -15], handR: [11, -31 - (f % 2)] }
       : busy ? { ...rest, turn: 0.08, eyes: "down", head: f % 4 === 1 ? 1 : 0, handL: [-3 + Math.sin(a) * 2.5, -18], handR: [7 + Math.sin(a) * 2.5, -19 + Math.cos(a)], after: (n, p) => n.next().slab(p.handR[0] - 4, p.handR[1] - 5, 8, 7, "#c3cdd8", { corner: 1, gloss: 1 }).dot(p.handR[0] - 3, p.handR[1] - 5, 6, 1, solid("#fff8ea")) }
       : { ...idlePose(f / 8), handL: [-9, -15], handR: [9, -15] };
-  litBy(0, () => stamp(["bar", who.id, wife, shy, busy, f].join(), x, floor + hopOf("bar") + down * down * 46, [-26, -64, 52, 66], (m) => figure(m, who.look, pose)));
+  litBy(0, () => stamp(["bar", who.id, wife, shy, busy, f, glare()].join(), x, floor + hopOf("bar") + down * down * 46, [-26, -64, 52, 66], (m) => figure(m, dimmed(who.look), pose)));
 }
 
 // ---- On the floor, beside the pickup side, with a tray. They walk off, and the next
@@ -64,8 +64,8 @@ function floorHand(s) {
   c.save();
   c.translate(snap(x), snap(y));
   sunShadow(0, 0, 18, 13);
-  const body = () => stamp(["floor", who.id, way, busy, f, blink].join(), 0, hopOf("floor"), [-26, -60, 52, 64], (m) =>
-    figure(m, who.look, {
+  const body = () => stamp(["floor", who.id, way, busy, f, blink, glare()].join(), 0, hopOf("floor"), [-26, -60, 52, 64], (m) =>
+    figure(m, dimmed(who.look), {
       ...base,
       handL: [lead - 6, -15], handR: busy ? [5 + wipe, -18] : [lead + 7, -15],
       after: (n, p, by) => {

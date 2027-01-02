@@ -192,9 +192,16 @@ function watchDrinks() {
 const newsDue = () => save.news < newsNow;
 const newsHold = 4000;
 let newsFrom = -1e9;
-const newsTitle = "Version 3 is out!";
+const newsTitle = "The map got bigger!";
 const newsHeld = () => panel === newsTitle && performance.now() - newsFrom < newsHold;
 const newsLines = [
+  ["Travel", "More towns. Some you’ll know. One is very warm."],
+  ["Upgrade", "Every shop has one more floor. The view is worth it."],
+  ["heart", "There’s a big wooden frame somewhere. You’ll know what to do."],
+  ["lock", "And a few more things nobody’s going to tell you about."],
+];
+// For whoever missed the road
+const roadNews = [
   ["bus", "The last town isn’t the end anymore."],
   ["Travel", "Places nobody’s put on a map."],
   ["Upgrade", "Machines you’ve never seen, and the old ones keep getting prettier."],
@@ -219,7 +226,7 @@ function tellNews() {
 }
 sheets[newsTitle] = (list) => {
   list.append(node("Changes and additions", "empty"));
-  [...newsLines, ...(save.news < 1 ? olderNews : [])].forEach(([art, text], k) => {
+  [...newsLines, ...(save.news < 2 ? roadNews : []), ...(save.news < 1 ? olderNews : [])].forEach(([art, text], k) => {
     const row = node(icon(art) + "<div><small>" + text + "</small></div>", "row news");
     row.style.animationDelay = 0.25 + k * 0.4 + "s";
     list.append(row);

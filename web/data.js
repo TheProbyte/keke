@@ -84,8 +84,22 @@ const comforts = [
   ["Long table", 72e15, "Room for everybody"],
   ["Neon cup", 102e15, "It glows in the window"],
 ];
+// Then the stairs go up once more: a terrace on the roof, with the whole town around it.
+// Every town has to have one before Keke moves on. Each piece shows, and adds a quarter.
+const roofCost = 150e15;
+const roofing = [
+  ["Festoon lights", 180e15, "From post to post to post"],
+  ["Flower boxes", 220e15, "All along the edge"],
+  ["Shade sails", 270e15, "In this town’s colors"],
+  ["Fire pit", 330e15, "For when it cools down"],
+  ["Terrace trees", 400e15, "Somehow they got up the stairs"],
+  ["Lounge corner", 490e15, "Deep cushions, no hurry"],
+  ["Telescope", 600e15, "Have a good look around"],
+  ["ORIGIN, in lights", 740e15, "You can see it from everywhere"],
+];
 // After the plaza every town has its own stripes
-const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0", "#7fb4ee", "#ffb928", "#d9582f", "#ff84b4", "#3fae9e"];
+const townCloth = ["", "#5fa6cc", "#f3a0b6", "#c9454c", "#8d7be0", "#7fb4ee", "#ffb928", "#d9582f", "#ff84b4", "#3fae9e",
+  "#4f8a5c", "#e08a3c", "#3f9aa8", "#f2b90f", "#c8413a", "#e0902c", "#ff7a1f", "#5a4fd0"];
 const canopy = [
   "#fffbee", "#ff927f", "#93cfb4", "#97a8ee", "#e695b9", "#ffce65",
 ];
@@ -102,11 +116,19 @@ const places = [
   ["Mars", "Red dust, blue sunsets, strong coffee.", 78125],
   ["Rhinestone Ranch", "Pink barn, big hats, one very shiny ball.", 390625],
   ["Lulu Land", "Small dogs everywhere. Guess who’s the mayor.", 1953125],
+  ["Yosemite", "Granite, giants and a bear who likes croissants.", 5 ** 10],
+  ["Capybara Springs", "Warm water. Nobody is in a hurry.", 5 ** 11],
+  ["Carmel-by-the-Sea", "White sand, crooked cypress, storybook roofs.", 5 ** 12],
+  ["New York", "It never sleeps. Now you know why.", 5 ** 13],
+  ["Downtown Fresno", "Old neon, warm nights, mountains out back.", 5 ** 14],
+  ["Kissing Booth Gate", "One big wooden frame, and the trail begins.", 5 ** 15],
+  ["The Sun", "Bring sunscreen. All of it.", 5 ** 16],
+  ["Mid Space", "Nothing for light-years. Still a line.", 5 ** 17],
 ];
 
 // ---- What makes every town its own. The drink it loves pays three times as much.
-const townDrink = [-1, 4, 7, 3, 8, 6, 5, 9, 0, 2];
-const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon", "Cloud", "Boing", "Mars", "Ranch", "Lulu"];
+const townDrink = [-1, 4, 7, 3, 8, 6, 5, 9, 0, 2, 3, 7, 6, 0, 5, 2, 4, 6];
+const townShort = ["Plaza", "Pier", "Hill", "Village", "Moon", "Cloud", "Boing", "Mars", "Ranch", "Lulu", "Yosemite", "Springs", "Carmel", "New York", "Fresno", "Gate", "Sun", "Space"];
 // What happens there every few minutes: name, what people shout
 const townEvents = [
   ["Market bells", "The bells! Everybody’s out!"],
@@ -119,6 +141,14 @@ const townEvents = [
   ["The supply rocket", "Rocket! Stand back!"],
   ["Line dance", "Line dance! Grab a hat!"],
   ["The zoomies", "ZOOMIES!"],
+  ["The firefall", "The waterfall’s on fire!"],
+  ["Soak hour", "Everybody in the water!"],
+  ["Kite hour", "Wind’s up! Grab a kite!"],
+  ["The parade", "A parade! A parade!"],
+  ["Cruise night", "Here they come! Cruise night!"],
+  ["Superbloom", "Look! It’s all in bloom!"],
+  ["Solar flare", "Flare! Sunglasses on!"],
+  ["The comet", "Comet! Make a wish!"],
 ];
 // Local know-how: name, what it does, how much a level adds, tier. Ten levels each. A
 // tier stays a secret until enough of the ones before it is bought.
@@ -164,6 +194,38 @@ const locals = [
     ["Fetch and carry", "orders", 0.06, 1], ["Squeaky floor", "event", 0.03, 1], ["Sunny spots", "all", 0.03, 1],
     ["Buried supplies", "cheap", 0.01, 2], ["Laps for everyone", "all", 0.04, 2],
     ["The mayor approves", "all", 0.05, 3], ["Belly up", "taps", 0.1, 3]],
+  [["Camp stove moka", "d3", 0.15, 0], ["Trail maps", "all", 0.03, 0], ["Chalked hands", "taps", 0.06, 0],
+    ["Bear-proof boxes", "all", 0.03, 1], ["Orders by mule", "orders", 0.06, 1], ["Sunset lookout", "event", 0.03, 1],
+    ["Meltwater kettle", "cheap", 0.01, 2], ["Under the giants", "all", 0.04, 2],
+    ["Top of the dome", "all", 0.05, 3], ["Free climbers", "taps", 0.1, 3]],
+  [["Yuzu matcha", "d7", 0.15, 0], ["Warm towels", "all", 0.03, 0], ["No rush at all", "taps", 0.06, 0],
+    ["Floating trays", "orders", 0.06, 1], ["Oranges for hats", "all", 0.03, 1], ["Longer soaks", "event", 0.03, 1],
+    ["Heat from below", "cheap", 0.01, 2], ["Everybody’s friend", "all", 0.04, 2],
+    ["Total calm", "all", 0.05, 3], ["Pruney fingers", "taps", 0.1, 3]],
+  [["Sea foam flat white", "d6", 0.15, 0], ["Driftwood stools", "all", 0.03, 0], ["Sandy toes", "taps", 0.06, 0],
+    ["Dogs welcome", "all", 0.03, 1], ["Picnic baskets", "orders", 0.06, 1], ["More kites", "event", 0.03, 1],
+    ["Gallery leftovers", "cheap", 0.01, 2], ["Fairy tale roof", "all", 0.04, 2],
+    ["The lone cypress", "all", 0.05, 3], ["Golden hour", "event", 0.04, 3]],
+  [["Regular coffee", "d0", 0.15, 0], ["Corner spot", "all", 0.03, 0], ["New York minute", "taps", 0.06, 0],
+    ["Whole office orders", "orders", 0.06, 1], ["Pigeon patrol", "all", 0.03, 1], ["Extra confetti", "event", 0.03, 1],
+    ["A guy who knows a guy", "cheap", 0.01, 2], ["Express train", "all", 0.04, 2],
+    ["Name in lights", "all", 0.05, 3], ["Never sleeps", "taps", 0.1, 3]],
+  [["Tower espresso", "d5", 0.15, 0], ["Shade and misters", "all", 0.03, 0], ["Hot hands", "taps", 0.06, 0],
+    ["Orchard boxes", "orders", 0.06, 1], ["Parking for classics", "event", 0.03, 1], ["Neon repair kit", "all", 0.03, 1],
+    ["Straight from the farm", "cheap", 0.01, 2], ["Art hop", "all", 0.04, 2],
+    ["Water tower view", "all", 0.05, 3], ["Encore at midnight", "event", 0.04, 3]],
+  [["Trailhead pour-over", "d2", 0.15, 0], ["Good boots", "all", 0.03, 0], ["A kiss for luck", "taps", 0.06, 0],
+    ["Backpack orders", "orders", 0.06, 1], ["Wildflower seeds", "event", 0.03, 1], ["Shady oak", "all", 0.03, 1],
+    ["Reclaimed wood", "cheap", 0.01, 2], ["River at the bottom", "all", 0.04, 2],
+    ["Names in the frame", "all", 0.05, 3], ["One more kiss", "taps", 0.1, 3]],
+  [["Ice in everything", "d4", 0.15, 0], ["SPF one million", "all", 0.03, 0], ["Oven mitts", "taps", 0.06, 0],
+    ["Flare warnings", "event", 0.03, 1], ["Orders at light speed", "orders", 0.06, 1], ["Very big umbrella", "all", 0.03, 1],
+    ["Free heating", "cheap", 0.01, 2], ["Sun tea", "all", 0.04, 2],
+    ["Eight minutes to Earth", "taps", 0.1, 3], ["Center of everything", "all", 0.05, 3]],
+  [["Floating siphon", "d8", 0.15, 0], ["Magnet cups", "all", 0.03, 0], ["No up, no down", "taps", 0.06, 0],
+    ["Signal to everyone", "orders", 0.06, 1], ["Comet calendar", "event", 0.03, 1], ["Very quiet hours", "all", 0.03, 1],
+    ["Drifting parts", "cheap", 0.01, 2], ["Starlight roast", "all", 0.04, 2],
+    ["First contact", "all", 0.05, 3], ["Slingshot", "taps", 0.1, 3]],
 ];
 const localCosts = [[600, 1800, 5e3], [1e6, 3e6, 9e6], [3e10, 1e11], [2e14, 6e14]],
   localGrowth = [2.8, 3.1, 3.1, 2.4];
@@ -225,6 +287,14 @@ const finds = [
   ["Red pebble", "all", 0.02, 0], ["Freeze-dried latte", "orders", 0.08, 0], ["Rover wheel", "cheap", 0.01, 1], ["Tiny flag", "golden", 0.2, 2], ["Somebody’s antenna", "beans", 0.06, 3],
   ["Bandana", "all", 0.02, 0], ["Loose rhinestone", "golden", 0.12, 0], ["Lucky horseshoe", "golden", 0.18, 1], ["Belt buckle", "orders", 0.16, 2], ["Mirror ball", "event", 0.15, 3],
   ["Chewed slipper", "taps", 0.04, 0], ["Squeaky toy", "all", 0.02, 0], ["Good bone", "d2", 0.15, 1], ["Best in show", "away", 0.1, 2], ["Key to the city", "all", 0.08, 3],
+  ["Pine cone", "all", 0.02, 0], ["Bear bell", "event", 0.05, 0], ["Carabiner", "taps", 0.06, 1], ["Chip of granite", "cheap", 0.01, 2], ["Ranger’s hat", "all", 0.08, 3],
+  ["Floating orange", "all", 0.02, 0], ["Wooden bucket", "orders", 0.08, 0], ["Rubber capybara", "taps", 0.06, 1], ["Hot stone", "away", 0.1, 2], ["Golden yuzu", "golden", 0.25, 3],
+  ["Sand dollar", "golden", 0.1, 0], ["Sea glass", "all", 0.02, 0], ["Tiny watercolor", "event", 0.08, 1], ["Crooked door knob", "orders", 0.16, 2], ["Otter’s best rock", "beans", 0.06, 3],
+  ["Subway token", "taps", 0.04, 0], ["Pizza slice", "all", 0.02, 0], ["Taxi light", "orders", 0.12, 1], ["Playbill", "event", 0.1, 2], ["Little green lady", "all", 0.08, 3],
+  ["Box of raisins", "all", 0.02, 0], ["Valley peach", "taps", 0.04, 0], ["Hood ornament", "event", 0.08, 1], ["Neon letter", "golden", 0.2, 2], ["Key to the water tower", "away", 0.12, 3],
+  ["Poppy", "all", 0.02, 0], ["Walking stick", "taps", 0.04, 0], ["Trail marker", "orders", 0.12, 1], ["Initials in wood", "d2", 0.2, 2], ["Lipstick kiss", "all", 0.08, 3],
+  ["Melted ice cube", "d4", 0.1, 0], ["Cool sunglasses", "taps", 0.04, 0], ["Empty sunscreen", "all", 0.03, 1], ["Sunspot", "away", 0.1, 2], ["Piece of corona", "beans", 0.06, 3],
+  ["Floating spoon", "taps", 0.04, 0], ["Space dust", "all", 0.02, 0], ["Satellite dish", "orders", 0.12, 1], ["Wish from a comet", "golden", 0.2, 2], ["Pocket galaxy", "all", 0.1, 3],
 ];
 // How many can stand on the shelf, once this many different ones are found
 const shelfRoom = [0, 0, 4, 10, 18];
@@ -547,7 +617,12 @@ const goals = [
   ["Off the map", "Open 15 stops", "stops", 15, 15],
   ["Boing!", "Visit 7 towns", "towns", 7, 7],
   ["Farther still", "Visit 8 towns", "towns", 8, 8],
-  ["Every town there is", "Visit all 10 towns", "towns", 10, 15],
+  ["Top dog", "Visit 10 towns", "towns", 10, 15],
+  ["Top floor", "Build a rooftop terrace", "roofs", 1, 5],
+  ["State of mind", "Visit 14 towns", "towns", 14, 15],
+  ["Too close to the sun", "Visit 17 towns", "towns", 17, 15],
+  ["Every town there is", "Visit all 18 towns", "towns", 18, 20],
+  ["Queen of the rooftops", "Finish 8 rooftop terraces", "roofsDone", 8, 20],
 ];
 
 // Features arrive one at a time. id, when, icon, title, how it works
@@ -566,5 +641,6 @@ const features = [
   ["drinks", () => save.trips > 0, "medal", "Signature drinks", "Your drinks have a name by now. Every cup you’ve ever sold of a drink makes it worth more, and that comes along to every town. See how far each one is in Upgrade, under the medal."],
   ["bakery", () => stat("opened") >= 1 && (save.cafe >= 1 || save.trips > 0), "bakery", "The bakery", "There’s a second counter next door! Swipe left to see it. Brady, Mikayla and Gabby bake there day and night, and everything they learn adds to all sales, in every town."],
   ["travel", () => stat("opened") >= 1 || save.trips > 0, "Travel", "New towns", "Finish the shop here first; Travel shows what’s left. Then move to a new town and earn Golden Beans, which buy permanent perks. You start a fresh cart there, but everything grows faster."],
+  ["roof", () => save.open === 1 && save.cafe >= fittings.length && save.decor >= comforts.length, "Upgrade", "One more floor", "There’s a ladder behind the bar, and nobody ever asked where it goes. Up there is a whole empty roof, with the best view in town. Build the terrace in Upgrade: every shop gets one before you move on."],
   ["road", () => (save.place === 5 && save.lv.every((lv) => lv > 0)) || (save.place !== 5 && save.towns.includes(5)), "bus", "A letter for Keke", "“This old bus has been in my barn for years. She runs, mostly. Take her wherever there’s coffee missing.” The keys are taped to the back. Tap the bus on the right to drive. The road has a till of its own, and nothing on it ever starts over: every stop you open stays yours and keeps earning."],
 ];

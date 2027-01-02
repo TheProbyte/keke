@@ -162,8 +162,8 @@ function interior() {
   const L = Math.ceil(W / 2),
     night = phase() === "night",
     gold = save.cafe >= 6,
-    green = townWall[save.place],
-    tan = ["#d3b98f", "#dcdfd6", "#ecd2cb", "#c39c80", "#a5a2c6", "#e6e2ee", "#f4e4b4", "#e8c8a8", "#f8dfe2", "#f4e8c8"][save.place];
+    green = townWall[save.place] ?? farTown().wall,
+    tan = ["#d3b98f", "#dcdfd6", "#ecd2cb", "#c39c80", "#a5a2c6", "#e6e2ee", "#f4e4b4", "#e8c8a8", "#f8dfe2", "#f4e8c8"][save.place] ?? farTown().tan;
   seed = 84;
   ceiling(L);
   // Two flat colours and one big window
@@ -199,8 +199,22 @@ function interior() {
   concrete(L, night);
   if (save.cafe >= 3) hanging(-83, 58, 22), hanging(82, 52, 7);
   if (save.decor < 3) for (const s of [-1, 1]) floorPlant(s * (L - 8), 214);
+  shopBar();
+  if (save.decor >= 3) for (const s of [-1, 1]) pottedTree(s * (L - 1), 224);
+  polish(L, night);
+  if (night) {
+    c.save();
+    c.globalCompositeOperation = "multiply";
+    r(-L, 0, W + 2, H, "#c4aec8");
+    c.restore();
+  }
+  for (const x of [-60, -21, 21, 60]) pendant(x, 48);
+  if (save.decor >= 10) glow(-70, 104, 22, night ? "#ff7fae80" : "#ff9fc040");
+}
+// The bar itself, in the shop and up on the roof
+function shopBar() {
   // The bar: oak slats under one long pale stone
-  const oak = ["#c79a68", "#6f9fb6", "#dd9ca6", "#8f5a45", "#8a82c4", "#e6cfa4", "#f0a648", "#a8604c", "#f0a4be", "#d8a866"][save.place];
+  const oak = ["#c79a68", "#6f9fb6", "#dd9ca6", "#8f5a45", "#8a82c4", "#e6cfa4", "#f0a648", "#a8604c", "#f0a4be", "#d8a866"][save.place] ?? farTown().oak;
   for (let i = 0; i < 6; i++) r(-88 + i * 2, 206 + i, 177 - i * 4, 1, "#23202a50");
   box(-86, barTop, 173, 35, oak, shade(oak, 0));
   for (let x = -85; x < 86; x += 4) {
@@ -222,16 +236,6 @@ function interior() {
     box(x - 21, barTop + 12, 43, 14, "#2f3439", "#e2b36a");
     lettering(label, x, barTop + 15, "#ffe6a8");
   }
-  if (save.decor >= 3) for (const s of [-1, 1]) pottedTree(s * (L - 1), 224);
-  polish(L, night);
-  if (night) {
-    c.save();
-    c.globalCompositeOperation = "multiply";
-    r(-L, 0, W + 2, H, "#c4aec8");
-    c.restore();
-  }
-  for (const x of [-60, -21, 21, 60]) pendant(x, 48);
-  if (save.decor >= 10) glow(-70, 104, 22, night ? "#ff7fae80" : "#ff9fc040");
 }
 // What stands along the front, on a layer of its own so people walk behind it.
 function shopFront(canvas) {
@@ -284,7 +288,7 @@ function pottedTree(x, y) {
   // Blossom on the hill, fairy lights in the snow, and something that glows on the moon
   const at = save.place,
     leaves = [["#4d8550", "#639d58", "#86b963"], ["#4f8a6a", "#6aa87c", "#93c795"], ["#d9708f", "#f294ae", "#ffc0cf"], ["#2f6b50", "#3f8060", "#5a9c78"], ["#4a7fa8", "#5fb0b8", "#8fe0cc"], ["#8ab8e8", "#b4d6f8", "#eaf4ff"],
-      ["#35a89c", "#4fc4a8", "#a0e4b8"], ["#7a8a4a", "#98a85a", "#c4c47a"], ["#d86aa4", "#f08cc0", "#ffc4e0"], ["#5a9a50", "#78b85c", "#a4d878"]][at];
+      ["#35a89c", "#4fc4a8", "#a0e4b8"], ["#7a8a4a", "#98a85a", "#c4c47a"], ["#d86aa4", "#f08cc0", "#ffc4e0"], ["#5a9a50", "#78b85c", "#a4d878"]][at] ?? farTown(at).leaves;
   stamp("pottedtree" + at, x, y, [-22, -64, 45, 67], (m) => {
     m.limb(0, -12, 1.7, 0, -34, 1.3, "#8a6244");
     for (let i = 0; i < 17; i++) {
@@ -455,7 +459,7 @@ function originFrame(s, t) {
   c.beginPath();
   c.rect(-W, 60, W * 2, barTop - 60);
   c.clip();
-  if (save.place === 5 && momentOn()) {
+  if (save.place === 5 && momentOn() && underRoof()) {
     const L = Math.ceil(W / 2);
     c.save();
     c.beginPath();
@@ -464,7 +468,7 @@ function originFrame(s, t) {
     paintWhale(s, 112);
     c.restore();
   }
-  farWindow(s);
+  if (underRoof()) farWindow(s);
   if (owned(9)) machineLive(9, 79, barTop + 1 + hopOf("m9"), 0.9, s);
   barHand(46, s, barTop + 12 + shiftUp() * 46);
   kadeWorks(s, barTop + 12);

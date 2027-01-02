@@ -129,7 +129,7 @@ with game() as g:
     assert js("JSON.stringify(copy.road)===JSON.stringify(save.road)")
     assert js("(()=>{const r=mendRoad({open:3,at:9,cash:NaN,bus:99,stops:[{u:-1,lv:['x',5],boss:0},{u:5,lv:[2.5,1],boss:0,t:9}],book:{thumbs:7,nope:1}});return r.stops.length===3&&r.at===2&&r.cash===0&&r.bus===12&&r.stops[1].boss===-1&&r.stops[1].t===5&&r.stops[1].lv[0]===2&&r.book.thumbs===1&&!r.book.nope})()")
     # A new town leaves the road alone.
-    js("save.run=1e300;save.decor=comforts.length;save.local={0:9,1:9,2:9,3:9};window.road=JSON.stringify([save.road.open,save.road.stops]);window.won=travel(0);openShop();page()")
+    js("save.run=1e300;save.decor=comforts.length;save.open=2;save.roof=roofing.length;save.local={0:9,1:9,2:9,3:9};window.road=JSON.stringify([save.road.open,save.road.stops]);window.won=travel(0);openShop();page()")
     assert js("won>0 && save.place===0 && JSON.stringify([save.road.open,save.road.stops])===road")
 
     # ---- The end of the road, and what comes after

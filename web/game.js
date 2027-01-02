@@ -59,13 +59,15 @@ function resize() {
   for (const there of [false, true, "bakery", "road"]) if (there !== home) pages[there].seen = "";
   paintLayers(false);
 }
-const layerKey = () => [home, phase(), save.place, menu, save.open, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home === true && roomKey(), atBakery() && bakeKey(), atRoad() && roadKey()].join();
+const layerKey = () => [home, phase(), save.place, menu, save.open, save.roof, dressKey(), racked().join("+"), inside() && [1, 3, 7].filter(owned).join("+"), home === true && roomKey(), atBakery() && bakeKey(), atRoad() && roadKey()].join();
 function paintLayers(fade) {
   layers.oldBack = fade ? layers.back : null;
   layers.oldFront = fade ? layers.front : null;
+  layers.near = null;
   layers.fade = fade ? 0 : 1;
   layers.seen = layerKey();
-  for (const name of ["back", "front"]) {
+  const roof = onRoof() && !home && !menu;
+  for (const name of roof ? ["back", "front", "near"] : ["back", "front"]) {
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -74,6 +76,9 @@ function paintLayers(fade) {
     c.translate(Math.floor(W / 2), 0);
     if (home) {
       if (name === "back") atRoad() ? roadRoom(canvas) : atBakery() ? bakeryRoom() : room();
+    } else if (roof) {
+      if (name === "back") roofBack();
+      else name === "front" ? roofFront(canvas) : roofNear(canvas);
     } else if (inside() && !menu) {
       if (name === "back") interior();
       else shopFront(canvas);
@@ -126,10 +131,11 @@ function stampLayer(name, old, top = 0) {
   lay(layers[name]);
   c.globalAlpha = 1;
 }
-const lightNow = () => (atRoad() ? ({ dusk: "dusk", night: "lantern" }[phase()] || "") : atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : inside() && !menu ? (phase() === "night" ? "inside" : "") : save.place !== 4 && phase() !== "day" ? phase() : "");
+const lightNow = () => (atRoad() ? ({ dusk: "dusk", night: "lantern" }[phase()] || "") : atBakery() ? (phase() === "night" ? "inside" : "") : home ? "" : underRoof() && !menu ? (phase() === "night" ? "inside" : "") : save.place !== 4 && !farTown()?.dark && phase() !== "day" ? (farTown()?.bright ? "dusk" : phase()) : "");
 function paint(t, dt) {
   const s = t / 1000,
-    inShop = inside() && !menu && !home;
+    inShop = inside() && !menu && !home,
+    roof = inShop && onRoof();
   if (layers.seen !== layerKey()) paintLayers(true);
   if (layers.fade < 1) {
     layers.fade = Math.min(1, layers.fade + dt * (layers.oldBack ? 1.4 : 9));
@@ -158,7 +164,17 @@ function paint(t, dt) {
   }
   // The Moon is lit the same all day.
   shadeNow = lightNow();
-  if (inShop) (originFrame(s, t), motes(s));
+  if (roof) {
+    driftClouds(s, layers.fade);
+    blow("back");
+    // The town carries on down there, behind the railing
+    c.save(), c.beginPath(), c.rect(-W, 0, W * 2, 186), c.clip();
+    townLife(s), paintWhale(s);
+    c.restore();
+    stampLayer("front", "oldFront");
+    roofLive(s);
+    originFrame(s, t);
+  } else if (inShop) (originFrame(s, t), motes(s));
   else {
     driftClouds(s, layers.fade);
     blow("back");
@@ -186,14 +202,15 @@ function paint(t, dt) {
     paintDay(s, true);
     if (!inShop) paintVan(s);
     // The shop's furniture along the front stands nearest to us.
-    if (inShop && save.decor >= 4) stampLayer("front", "oldFront", layers.oldFront ? 0 : 220);
+    if (roof) layers.near && (c.globalAlpha = layers.fade, c.drawImage(layers.near, 0, 220, W, H - 220, -Math.floor(W / 2), 220, W, H - 220), c.globalAlpha = 1, roofFire(s));
+    else if (inShop && save.decor >= 4) stampLayer("front", "oldFront", layers.oldFront ? 0 : 220);
     paintStaffTalk(t);
   }
   shadeNow = "";
-  if (!inShop) {
+  if (!inShop || roof) {
     daylight();
     weather(s);
-    if (phase() === "night" && save.place !== 3 && save.place !== 7) fireflies(s);
+    if (phase() === "night" && save.place !== 3 && save.place !== 7 && !farTown()?.bright) fireflies(s);
   }
   if (!menu) paintParty(s);
   if (inRush() && !menu) paintRush();

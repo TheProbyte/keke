@@ -8,7 +8,7 @@ with game() as g:
     # Nobody leaves the first town before the shop is finished, and the list says why.
     assert js("pendingBeans()>0 && !shopReady() && travel(1)===0 && save.trips===0")
     js("openPanel('Travel')")
-    assert js("document.querySelectorAll('.todo > div').length===6 && document.querySelectorAll('.todo .done').length===5")
+    assert js("document.querySelectorAll('.todo > div').length===7 && document.querySelectorAll('.todo .done').length===5")
     assert js("[...document.querySelectorAll('.town button')].every(b=>b.disabled)")
     js("closePanel()")
     # Every comfort can be bought, shows in the shop and raises sales.
@@ -16,12 +16,25 @@ with game() as g:
         if(u.name!==comforts[i][0]||!upgradePicture('decor'))out.push('list '+i);buyUpgrade(u);paintLayers(false);
         if(Math.abs(perSecond()/before-1.15)>1e-6)out.push('sales '+i);if(look()===had)out.push('look '+i)}return out})()""")
     assert seen == [], seen
-    assert js("!cartUpgrades().some(u=>u.id==='decor') && shopReady()")
+    assert js("!cartUpgrades().some(u=>u.id==='decor')")
+    # Then up onto the roof: nobody moves on without the whole terrace, and every piece shows.
+    assert js("!shopReady() && travel(1)===0 && underRoof() && cartUpgrades().some(u=>u.id==='terrace')")
+    seen = js("""(()=>{const out=[],before=perSecond();buyUpgrade(cartUpgrades().find(u=>u.id==='terrace'));if(!onRoof()||underRoof()||!inside()||Math.abs(perSecond()/before-1.5)>1e-6||stat('roofs')!==1)out.push('terrace');
+        closePanel();paintLayers(false);
+        for(let i=0;i<roofing.length;i++){const before=perSecond(),u=cartUpgrades().find(u=>u.id==='roof'),look=()=>{paint(performance.now(),.016);return layers.back.toDataURL()+layers.front.toDataURL()+(layers.near?layers.near.toDataURL():'')},had=look();
+        if(shopReady())out.push('early '+i);if(u.name!==roofing[i][0]||!upgradePicture('roof'))out.push('list '+i);buyUpgrade(u);paintLayers(false);
+        if(Math.abs(perSecond()/before-1.25)>1e-6)out.push('sales '+i);if(look()===had&&i!==3)out.push('look '+i)}return out})()""")
+    assert seen == [], seen
+    assert js("shopReady() && stat('roofsDone')===1 && !cartUpgrades().some(u=>u.id==='roof'||u.id==='terrace')")
+    # Everything up there answers to a finger, and the picture of it is remembered.
+    js("for(let x=-90;x<=90;x+=15)for(let y=44;y<310;y+=14)touchRoof(x,y,()=>true)")
+    assert js("(()=>{const s=revive(JSON.stringify({...save,open:7,roof:99})),t=revive(JSON.stringify({...save,open:1,roof:5}));return [s.open,s.roof,t.open,t.roof].join()})()") == "2,8,1,0"
     js("openPanel('Travel')")
     assert js("!document.querySelector('.todo') && document.querySelector('.town:nth-of-type(3) button, .town button:not([disabled])')!==null")
     js("closePanel()")
     # Players who already travelled can leave any town as before.
     assert js("(()=>{const kept=[save.trips,save.decor];save.trips=1;save.decor=0;const ok=shopReady();[save.trips,save.decor]=kept;return ok})()")
+    js("for(let place=0;place<places.length;place++)for(const sky of ['day','dusk','night']){Object.assign(save,{place,sky,open:2,roof:place%9});paintLayers(false);paint(performance.now(),.016)}Object.assign(save,{place:0,sky:'day',open:1,roof:0})")
     # Every place, light and stage of the shop draws, and people take food along.
     js("for(const place of [0,1,2,3,4])for(const sky of ['day','dusk','night'])for(const decor of [0,5,10]){Object.assign(save,{place,sky,decor});paintLayers(false);paint(performance.now(),.016)}save.place=0;save.sky='day';save.decor=10")
     foods = js("(()=>{const s=new Set();for(let i=0;i<60;i++){save.stats.cups=i;s.add(treatFor(i%9))}return [...s].sort().join()})()")

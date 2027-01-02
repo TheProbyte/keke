@@ -9,8 +9,9 @@ function edgeFor(x) {
   if (home === true) return lampLit() ? (atFlat() ? "warm-r" : "warm-l") : "";
   // Outdoors and in the shop the light hangs overhead, so it stays put as they walk by.
   if (home === "road") return phase() === "night" ? "warm-c" : phase() === "dusk" ? "gold-l" : "";
-  if ((inside() || home) && !menu) return phase() === "night" ? "warm-c" : "";
-  if (save.place === 4 || (save.place === 7 && phase() === "dusk")) return "earth-l";
+  if ((underRoof() || home) && !menu) return phase() === "night" ? "warm-c" : "";
+  if (airless() || (save.place === 7 && phase() === "dusk")) return "earth-l";
+  if (farTown()?.bright) return phase() === "day" ? "gold-l" : "warm-c";
   if (phase() === "night") return save.shop >= 4 ? "warm-c" : "moon-l";
   return phase() === "dusk" ? "gold-l" : "";
 }
@@ -106,7 +107,7 @@ function sunbeams() {
   return beamSheet;
 }
 function daylight() {
-  if (inside() || save.place === 4 || phase() !== "day") return;
+  if (underRoof() || airless() || farTown()?.bright || phase() !== "day") return;
   const { morning, late } = hours();
   if (morning) {
     r(-W, 0, W * 2, H, "#ffb98a" + hex2(34 * morning));
@@ -120,7 +121,7 @@ const hex2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padSt
 // Dust turning over in the light: in the shop's sunbeams, and round her lamp.
 function motes(s) {
   const lamp = home === true;
-  if (lamp ? !lampLit() : !inside() || phase() !== "day") return;
+  if (lamp ? !lampLit() : !underRoof() || phase() !== "day") return;
   for (let i = 0; i < (lamp ? 9 : 20); i++) {
     const life = (s * (0.05 + (i % 4) * 0.012) + i * 0.37) % 1,
       sway = Math.sin(s * 0.5 + i * 2.1) * 5,
@@ -136,12 +137,12 @@ function motes(s) {
 // moves from left to right through leaves, flags, flowers and hair.
 let airTime = 0;
 function gust(x = 0) {
-  if (home || inside() || save.place === 4) return 0;
+  if (home || underRoof() || airless()) return 0;
   const k = Math.max(0, Math.cos(airTime * 0.23 - x * 0.006)) ** 4 * (0.8 + 0.2 * Math.sin(airTime * 5.2 - x * 0.05));
   return k;
 }
 // The same breeze without its flutter, for people: a pose that keeps changing its mind looks like a flicker.
-const breeze = (x) => (home || inside() || save.place === 4 ? 0 : Math.max(0, Math.cos(airTime * 0.23 - x * 0.006)) ** 4);
+const breeze = (x) => (home || underRoof() || airless() ? 0 : Math.max(0, Math.cos(airTime * 0.23 - x * 0.006)) ** 4);
 const swaying = { back: [], front: [] };
 let planting = "";
 // Painted into the scene once, and again on top whenever the air moves it.
@@ -261,7 +262,7 @@ function water(s) {
 let mirrorNow = 0;
 function mirrored(draw, lift = 0) {
   // The shop has a polished floor, so everybody shows in it a little.
-  mirrorNow = home ? 0 : inside() ? 0.62 : wetNow;
+  mirrorNow = home ? 0 : onRoof() ? 0 : inside() ? 0.62 : wetNow;
   if (!mirrorNow) return;
   c.save();
   c.translate(0, lift + 1);

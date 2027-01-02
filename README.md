@@ -1,6 +1,6 @@
 # Origin
 
-[Download the Android v3.1.1 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
+[Download the Android v3.2.0 APK](https://github.com/TheProbyte/keke/raw/refs/heads/main/downloads/Keke-Origin-2.apk)
 
 A portrait pixel-art idle game about Keke and a small coffee pop-up that gets out of hand. Made for Android 8+ with an up-to-date Android System WebView. It works offline: the art is drawn in code, and the songs and recordings are built in. When it opens, it asks GitHub whether a newer version exists. That’s the only time it goes online.
 
@@ -23,11 +23,12 @@ It starts with a white tent, one guest at a time and nothing to do but tap. New 
 - **Lulu digs** things up now and then. Tap beside her to help: coins, a lost sock, or once a day perhaps a Dream Point.
 - **Tap along** when Meghan sings on live music days. One tap to every beat pays up to ×4, and fast tapping still pays what it always does.
 - **Every day is different**: live music, market day, a visiting puppy, a food critic, a street fair and more, Santa stopping for coffee in December, with the seasons dressing the stand.
-- **Ten towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village, Moon Base Mocha and, past the moon, Cloud Nine. After that four more open one by one: a trampoline park, Mars, Rhinestone Ranch and Lulu Land. The first one can be left once the shop is finished; Travel shows what’s still missing. Every town after it works the same way, priced for how strong you are when you arrive, so it’s always worth a few hours. Moving earns Golden Beans.
-- **Every town is its own thing.** The machines get new enamel and trim, the canopy and counter new colors, and one drink pays ×3 there. Each town has ten pieces of local know-how on their own page in Upgrade, which only show up a few at a time, and its own moment every few minutes: market bells, the ferry, a petal storm, lights in the sky, shooting stars, and later on a rocket, a line dance and the zoomies.
+- **Eighteen towns**: Origin Plaza, Harbor Pier, Blossom Hill, Snowglow Village, Moon Base Mocha and, past the moon, Cloud Nine. After that twelve more open one by one: a trampoline park, Mars, Rhinestone Ranch, Lulu Land, Yosemite, Capybara Springs, Carmel-by-the-Sea, New York, Downtown Fresno, Kissing Booth Gate, the Sun (bring sunscreen) and Mid Space. A town can be left once the shop is finished; Travel shows what’s still missing. Every town after it works the same way, priced for how strong you are when you arrive, so it’s always worth a few hours. Moving earns Golden Beans.
+- **Three looks in every town**: the stand, then the café, then a rooftop terrace on top of it with the whole view behind the bar. Festoon lights, flowers, shade sails, a fire pit, a telescope and a big ORIGIN in lights go up there, and the terrace has to be finished before moving on.
+- **Every town is its own thing.** The machines get new enamel and trim, the canopy and counter new colors, and one drink pays ×3 there. Each town has ten pieces of local know-how on their own page in Upgrade, which only show up a few at a time, and its own moment every few minutes: market bells, the ferry, a petal storm, lights in the sky, shooting stars, and later on a rocket, a line dance, the zoomies, a fire that falls down a cliff, a parade, a hillside full of poppies and a comet.
 - **Machines grow grander** at level 25, 50, 100 and 200: cork, brass, marble, and gold with stars. At 300 they turn to crystal, at 500 to starlight, at 1,000 to every color there is.
 - **The van** goes out with one of the regulars, even while the app is closed, and brings back finds. There are five for every town and one for every stop on the road. More of the same make one better, and the best stand on the shelf and help the shop.
-- **Four medals** wait in every town, and 41 secrets nobody tells you about.
+- **Four medals** wait in every town, and 49 secrets nobody tells you about.
 - **The bakery** opens next door once the shop has its bakery case. Swipe left to get there, right to go home. Brady, Mikayla and Gabby bake day and night, and you can tap and hold to help. Treats buy eight bakes with a hundred levels each and ten kitchen tools. Every ten levels add 5% to all sales, in every town, and the bakery stays when you move.
 - **The open road** starts once all ten machines are running in Cloud Nine. A letter comes with the keys to an old bus, which becomes a rolling café. Eight stops, from Toadstool Woods to Origin Street, each with two machines of its own, five things to put up, a local to talk to and something that happens only there. The bus has its own till, nothing on the road ever starts over, and every stop keeps earning and helps the towns too. Put a regular in charge of each: everybody is good at something, and every place likes somebody else. Twelve pieces go on the bus, stamps buy your way through a small map of upgrades, and after everybody has come together on Origin Street the road goes on without an end, every stop a new mix of scenery, colors, weather and a twist.
 - **Parties**: guests ask for coffee at their picnic, movie night or 5K. Say yes to one in Guests and get three things ready; there's no deadline, and cups count while you're away. Twelve hosts, five parties each, every one bigger. Each adds 3% to all sales for good.
@@ -69,6 +70,8 @@ Settings, at the very bottom, has **Secret Dev Settings**: go to any town or sto
 | `economy.js` | Save format, carrying over older saves, and all formulas |
 | `rig.js` | The renderer that shades every character and object from simple parts |
 | `places.js`, `farther.js`, `props.js`, `origin.js`, `room.js` | Towns, the stand and machines, the shop interior and Keke’s room |
+| `yonder.js`, `beyond.js` | The newer towns, each one object with its view, its moment and what it leaves on the machines and the shop |
+| `terrace.js` | The rooftop: everything up there and how it lights up at night |
 | `flat.js`, `games.js`, `whose.js` | The apartment and everything in it; the four mini games |
 | `locals.js` | How each town dresses its machines, its know-how, its moment and its medals |
 | `trips.js`, `secrets.js` | The van, the finds and their shelf; the secrets |

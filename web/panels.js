@@ -171,15 +171,15 @@ function buyUpgrade(item) {
   save.cash -= item.cost;
   item.buy();
   nextUp = null;
-  const opening = item.id === "open";
-  if (["shop", "rank", "cafe", "decor", "open"].includes(item.id)) paintLayers(!opening);
+  const opening = item.id === "open" || item.id === "terrace";
+  if (["shop", "rank", "cafe", "decor", "open", "terrace", "roof"].includes(item.id)) paintLayers(!opening);
   celebrate(item.name + "!");
   upgraded(item.id);
   if (opening) {
     closePanel();
     openShop();
     confetti(0, 120, 50, 150);
-    notice("Welcome to Origin Coffee!");
+    notice(item.id === "open" ? "Welcome to Origin Coffee!" : "Look at that view!");
   } else if (panel === "Upgrade") openPanel("Upgrade");
   persist();
   hudNow();
@@ -493,10 +493,17 @@ sheets.Travel = (list) => {
     if (!now !== !won) reopen();
   });
   if (shopReady()) list.append(intro);
-  places.forEach(([name, desc, bonus], i) => {
-    const here = save.place === i,
+  // Once there are many, the next new one comes first: nobody should have to look for it
+  const order = [...places.keys()],
+    next = order.find((i) => townUnlocked(i) && !save.towns.includes(i));
+  if (save.towns.length > 6 && next !== undefined) order.unshift(...order.splice(next, 1));
+  order.forEach((i) => {
+    const [name, desc, bonus] = places[i],
+      here = save.place === i,
       open = townUnlocked(i);
+    const fresh = i === next && order[0] === i && i > 0;
     const card = node('<div class="view"></div><div class="info"><b>' + (open ? name : "???") + "</b><small>" + (open ? desc : "Move once more to discover it") + "</small><small>All sales ×" + short(here ? townBonus(i) : bonus) + "</small>" + (open ? (townDrink[i] < 0 ? "" : "<small>Loves " + stations[townDrink[i]][1] + ": ×3</small>") + medalRow(i) : "") + "</div>", "town" + (open ? "" : " shut") + (here ? " here" : ""));
+    if (fresh) card.append(node("Next", "tag"));
     if (here && !won) card.append(node("You are here", "tag"));
     else if (open) {
       const b = button(here ? "Start fresh here" : shopReady() ? "Move here" : "Finish this shop first", () => askTravel(i));

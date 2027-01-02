@@ -28,7 +28,7 @@ const repaint = (color, to, from) => {
   return css(fromHsl(h, sat, Math.max(0.08, Math.min(0.95, l + (was - from) * 0.8))));
 };
 function dressMachine(m, i, place = save.place, tier = machineTier(i)) {
-  const f = townFinish[place];
+  const f = townFinish[place] || farTown(place)?.finish;
   if (f && tier < 5) for (const p of m.parts) {
     if (p.kind === 3 || typeof p.color !== "string" || neverPainted.has(p.color)) continue;
     const [h, sat, l] = toHsl(p.color);
@@ -107,7 +107,7 @@ function runMoment(now, dt) {
     else if (save.place === 3) add("fleck", x, 70 + Math.random() * 60, { vy: 6, life: 2.2, size: 1 + Math.floor(Math.random() * 2), color: ["#6effc0", "#5fd8ff", "#c98aff"][Math.floor(Math.random() * 3)] });
     else if (save.place === 5) add("spark", x, 70 + Math.random() * 70, { vy: 8, life: 1.8, color: ["#ffffff", "#bfe4ff", "#ffe9a0"][Math.floor(Math.random() * 3)] });
     else if (save.place > 5) farMoment(x);
-    else if (!inside()) add("shoot", x + 40, 14 + Math.random() * 60, { vx: 150, vy: 110, life: 0.8 });
+    else if (!underRoof()) add("shoot", x + 40, 14 + Math.random() * 60, { vx: 150, vy: 110, life: 0.8 });
     else add("fleck", x, 60 + Math.random() * 60, { vy: 10, life: 1.6, size: 2, color: "#fff6c8" });
     return;
   }

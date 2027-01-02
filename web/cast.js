@@ -520,7 +520,7 @@ function figure(m, look, pose) {
     if (style === "keke") {
       kekeHair(m, hx, hy, t, side, look, p.sway);
       m.next();
-      kekeGlasses(m, hx + t * 5, hy + 1, t, 5 - Math.abs(t) * 0.6);
+      kekeGlasses(m, hx + t * 5, hy + 1, t, 5 - Math.abs(t) * 0.6, look.dim);
     }
     else fringe(m, hx, hy, t, side, hair, style, look, p.sway);
   }
@@ -606,15 +606,20 @@ function face(m, x, y, look, p) {
     if (look.tint) m.dot(g, y - 2, 1, 2, solid(between(look.skin, look.tint, 0.5))).dot(g + 4, y - 2, 1, 2, solid(between(look.skin, look.tint, 0.5)));
     m.dot(g, y - 3, 5, 1, rim).dot(g, y + 2, 5, 1, rim).dot(g - 1, y - 2, 1, 4, rim).dot(g + 5, y - 2, 1, 4, rim);
   }
+  if (look.dim && look.extra !== "shades") {
+    for (const k of [-1, 1]) m.dot(Math.round(x + k * gap - 2), y - 2, 5, 4, solid("#3a3050")).dot(Math.round(x + k * gap - 2) - (look.glasses ? 0 : 1), y - 2, look.glasses ? 5 : 7, 2, solid("#3a3050")).dot(Math.round(x + k * gap - 1), y - 2, 2, 1, solid("#a898d8"));
+    m.dot(x - 2, y - 2, 4, 1, solid("#3a3050"));
+  }
 }
 // Big olive frames.
-function kekeGlasses(m, x, y, t, gap) {
+function kekeGlasses(m, x, y, t, gap, dim) {
   const rim = solid("#575a44"),
     lit = solid("#8b8f6c");
   for (const k of [-1, 1]) {
     const thin = Math.abs(t) > 0.5 && Math.sign(t) === k,
       w = thin ? 5 : 7,
       g = Math.round(x + k * (gap + 0.4) - w / 2);
+    if (dim) m.dot(g, y - 3, w, 6, solid("#3a3a48")).dot(g + 1, y - 3, 2, 1, solid("#a8b0c8"));
     m.dot(g, y - 4, w, 1, lit).dot(g + 1, y + 3, w - 2, 1, rim).dot(g, y + 2, 1, 1, rim).dot(g + w - 1, y + 2, 1, 1, rim).dot(g - 1, y - 4, 1, 6, rim).dot(g + w, y - 4, 1, 6, rim);
     m.dot(k < 0 ? g - 1 : g + w, y - 4, 1, 1, glint);
   }
@@ -1014,9 +1019,9 @@ function guest(id, x, y, mode, k, { holding = null, treat = "", way = -1, second
   }
   pose.k = k;
   // Everyone bounds along on the Moon, a little on Mars, and on trampolines most of all.
-  const floaty = { 4: 9, 6: momentOn() ? 15 : 10, 7: 5 }[save.place];
+  const floaty = { 4: 9, 6: momentOn() ? 15 : 10, 7: 5, 16: 3, 17: 11 }[save.place];
   if (floaty && !home && !(save.place === 6 && inside()) && mode === "walk") lift = snap(Math.abs(Math.sin(k * Math.PI)) * floaty);
-  const body = () => stamp("g" + id + slot, 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, look, pose), undefined, feet);
+  const body = () => stamp("g" + id + slot + (glare() ? "g" : ""), 0, 0, brolly ? [-34, -80, 62, 84] : guestArea, (m) => figure(m, dimmed(look), pose), undefined, feet);
   if (floorPass !== "body") sunShadow(0, 0, 20, 14), mirrored(body, lift);
   if (floorPass === "mirror") return c.restore();
   c.translate(0, -lift);
@@ -1122,7 +1127,7 @@ function kekeModel(m, kind, f, eyes, from, k = 1, air = 0) {
   if (pose.cup) pose.after = (n, p, by) => cupInHand(n, p.handR[0], p.handR[1] + by + 1, "#8a4f38");
   if (pose.juice) pose.after = (n, p, by) => juiceBox(n, p.handR[0], p.handR[1] + by + 1);
   if (pose.cloth) pose.after = (n, p, by) => n.next().slab(p.handR[0] - 4, p.handR[1] + by + 1, 9, 4, "#fff4e2", { corner: 1 }).dot(p.handR[0] - 3, p.handR[1] + by + 3, 7, 1, solid("#f09a8c"));
-  figure(m, kekeLook(), pose);
+  figure(m, dimmed(kekeLook()), pose);
 }
 // Three in-between drawings carry her from one thing to the next.
 const acting = { now: ["idle", 0], from: null, at: -1e4 };
@@ -1136,7 +1141,7 @@ function barista(x, s, floor = 180) {
     blink = !from && s % 4.3 < 0.14,
     [kind, f] = next,
     air = kind === "idle" && !from ? Math.round(breeze(x) * 2) : 0;
-  litBy(0, () => stamp(["keke", save.apron, save.kettle, indoors(), kind, f, blink, air, from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
+  litBy(0, () => stamp(["keke", save.apron, save.kettle, indoors(), kind, f, blink, air, glare() ? "g" : "", from ? from + "/" + tween : ""].join(), x, floor, [-34, -60, 68, 62], (m) =>
     kekeModel(m, kind, f, blink, from, [0.3, 0.6, 0.85][tween], air)));
 }
 // ---- Drinks

@@ -32,7 +32,7 @@ function skyFill(day, dusk, night, to = 120) {
 function starfield(n, deep = 90) {
   const all = Array.from({ length: n }, () => [rand() * W - W / 2, rand() * deep, pick([cream, "#c9c4ff", "#8f8ac8"])]);
   const paint = () => all.forEach(([x, y, tone]) => r(x, y, 1, 1, tone));
-  if (save.place === 4) paint();
+  if (airless()) paint();
   else lights.push(paint);
 }
 function moonDisc(x, y, size = 10) {
@@ -208,7 +208,7 @@ function paintTown() {
   openSky();
   if (seasonal()) settledGround();
   findGlass();
-  if (save.place !== 4) {
+  if (save.place !== 4 && !farTown()?.bright) {
     // Evenings on Mars are blue.
     if (dusk) r(-W, 0, W * 2, H, save.place === 7 ? "#4a7ac83a" : "#ff7a3c26");
     if (night) nightfall(c);

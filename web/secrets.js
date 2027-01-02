@@ -29,6 +29,14 @@ const secrets = [
   ["blue", "The wrong color", "Stay for the evening, very far from home", () => save.place === 7 && phase() === "dusk" && !home],
   ["disco", "It still spins", "Something shiny hangs over the ranch", () => stat("discos") >= 5],
   ["mayor", "Madam Mayor", "Pay your respects to the golden one", () => stat("mayor") >= 3],
+  ["bear", "Don’t feed the bear", "He already has one. Scratch his ears instead", () => stat("bears") >= 5],
+  ["capy", "No thoughts", "Nobody is calmer than they are. Keep petting", () => stat("capys") >= 15],
+  ["castle", "Building inspector", "By the sea, somebody built something small and very grand", () => stat("castles") >= 5],
+  ["pigeon", "Finders keepers", "Somebody in the city isn’t letting go of lunch", () => stat("pigeons") >= 5],
+  ["honk", "Honk honk", "A classic is parked downtown", () => stat("honks") >= 5],
+  ["kiss", "Right under the beam", "You know what the gate is for", () => stat("kisses") >= 7],
+  ["cream", "Better safe", "Where it’s warmest, put some more on", () => stat("creams") >= 5],
+  ["signal", "Is anybody there?", "Keep listening, far from everything", () => stat("signals") >= 9],
   ["steve", "Out of the workshop", "Somebody rarely has time for coffee", () => save.visits[45] >= 1],
   ["party", "Two at once", "A rush at a party", () => save.boosts.party?.until > Date.now() && inRush()],
   ["fireflies", "Old friends", "Someone lives in the red one", () => stat("folk_moss") >= 5],
@@ -73,7 +81,7 @@ function goalTabs() {
 // Nobody hears about the road before the bus is there.
 const roadSecrets = ["fireflies", "double", "dave", "paw", "encore", "bees", "moonnap", "firstagain", "parcel", "crowned"];
 // Nor about a town before anybody has been there.
-const farSecrets = { glow: 6, blue: 7, disco: 8, mayor: 9 };
+const farSecrets = { glow: 6, blue: 7, disco: 8, mayor: 9, bear: 10, capy: 11, castle: 12, pigeon: 13, honk: 14, kiss: 15, cream: 16, signal: 17 };
 function secretPage(list) {
   const shown = secrets.filter(([id]) => save.secrets.includes(id) || (id in farSecrets ? save.towns.includes(farSecrets[id]) : save.road.open || !roadSecrets.includes(id)));
   list.append(node("Found <b>" + save.secrets.length + "</b> of " + shown.length + ". Each adds 1% to all sales.", "empty"));
